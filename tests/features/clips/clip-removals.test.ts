@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getClip } from "../../../src/features/clips/clips-repository.ts";
+import { getClip, insertPartClipWrite } from "../../../src/features/clips/clips-repository.ts";
 import { deleteVideo } from "../../../src/features/videos/video-removal-service.ts";
 import { getVideo } from "../../../src/features/videos/videos-repository.ts";
 import { form, makeClient } from "../../helpers/app.ts";
@@ -25,11 +25,31 @@ const count = (deps: Awaited<ReturnType<typeof setup>>["deps"], status: string) 
 	deps.db.prepare("SELECT COUNT(*) AS n FROM clip_removal_requests WHERE status = ?").bind(status).first<number>("n");
 
 describe("clip removal", () => {
-	it("a parent can make a clip but not delete it, even their own: they ask, like everyone else", async () => {
+	it("a parent who made a clip deletes it themselves (Stream copy too), and can't ask: they delete", async () => {
 		const { deps, gameId, watcher } = await setup();
-		expect((await watcher("/clips/1/delete", form({ confirm: "yes" }))).status).toBe(403);
-		expect(await getClip(deps.db, deps.team.id, 1)).not.toBeNull();
-		expect((await watcher("/clips/1/removal-requests", form({ reason: "blurry" }))).headers.get("Location")).toBe(`/games/${gameId}?done=clipremoval`);
+		expect((await watcher("/clips/1/removal-requests", form({ reason: "blurry" }))).status).toBe(409);
+		expect(await count(deps, "open")).toBe(0);
+		const res = await watcher("/clips/1/delete", form({ confirm: "yes" }));
+		expect(res.headers.get("Location")).toBe(`/games/${gameId}?done=clipdeleted`);
+		expect(deps.stream.deleted).toEqual(["clip-1"]);
+		expect(await getClip(deps.db, deps.team.id, 1)).toBeNull();
+	});
+	it("its maker deleting the clip closes others' open requests for it", async () => {
+		const { deps, watcher, other } = await setup();
+		await other("/clips/1/removal-requests", form({ reason: "not my kid's best moment" }));
+		await watcher("/clips/1/delete", form({ confirm: "yes" }));
+		expect(await count(deps, "open")).toBe(0);
+		expect(await count(deps, "clip_deleted")).toBe(1);
+	});
+	it("an external app's further part is the game's footage, not a clip someone made: only a team manager deletes it", async () => {
+		const { deps, watcher, admin } = await setup();
+		const p = await deps.db.prepare("SELECT id FROM members WHERE email = 'p@x.com'").first<number>("id");
+		await insertPartClipWrite(deps.db, deps.team.id, { videoStreamUid: "u1", label: "Live stream, more from 7:10pm", endSeconds: 2400, streamUid: "part-0", createdBy: p }).run();
+		expect((await watcher("/clips/2/delete", form({ confirm: "yes" }))).status).toBe(403);
+		expect(await getClip(deps.db, deps.team.id, 2)).not.toBeNull();
+		expect((await watcher("/clips/2/removal-requests", form({}))).status).toBe(303);
+		await admin("/clips/2/delete", form({ confirm: "yes" }));
+		expect(await getClip(deps.db, deps.team.id, 2)).toBeNull();
 	});
 	it("other parents and coaches can't delete it, but can ask; the admin deletes it from Members", async () => {
 		const { deps, gameId, other, coach, admin } = await setup();
@@ -59,9 +79,9 @@ describe("clip removal", () => {
 		expect(await count(deps, "kept")).toBe(1);
 	});
 	it("a team manager deleting the clip closes every open request for it; a team manager can't ask, they delete", async () => {
-		const { deps, watcher, other, admin } = await setup();
+		const { deps, coach, other, admin } = await setup();
 		await other("/clips/1/removal-requests", form({}));
-		await watcher("/clips/1/removal-requests", form({}));
+		await coach("/clips/1/removal-requests", form({}));
 		expect((await admin("/clips/1/removal-requests", form({}))).status).toBe(409);
 		await admin("/clips/1/delete", form({ confirm: "yes" }));
 		expect(await count(deps, "clip_deleted")).toBe(2);

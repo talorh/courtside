@@ -88,13 +88,15 @@ player their own highlights at the end of the season.
 ${shot("clip-make", "Make a highlight clip, filled in: Start 1:42 and End 1:52 with Mark start and Mark end, the label Q3 Jordan's steal and layup, #9 Jordan ticked under Who's in it, and Save clip", 358, 797)}</li>
 <li>It shows next to the game a minute or two later. To keep it on an iPhone, tap <b>Save</b> on it, then <b>Save
 Video</b>.
-${shot("clip-make-done", "The game's Highlight clips: Q3 Jordan's steal and layup, 10 seconds long, tagged #9 Jordan, with Watch, Download and Favourite", 358, 302)}</li></ol>
+${shot("clip-make-done", "The game's Highlight clips: Q3 Jordan's steal and layup, 10 seconds long, tagged #9 Jordan, with Watch, Download, Favourite, Change players and Delete", 358, 302)}</li></ol>
 <p class="small">Forgot to tick someone? Whoever made the clip (or ${h.c.ask}) can tap <b>Add players</b> or <b>Change
 players</b> on it.</p>
+<p class="small">Made one by mistake? Whoever made a clip (or ${h.c.ask}) can tap <b>Delete</b> on it, then <b>Yes, delete
+it</b>. For a clip someone else made, tap <b>Ask to remove</b>.</p>
 <p class="small">A game can have 50 clips. Each clip is stored as a video of its own, so to keep room for every team's
 games, each person can make up to an hour of clips a day and each team up to 5 hours, and a team keeps up to 5 hours of
-clips in all. Past that, the site says when there's room again; once a team's clips come to 5 hours, ${h.c.ask} can
-delete some to make room.</p>`)}
+clips in all. Past that, the site says when there's room again; once a team's clips come to 5 hours, whoever made
+some (or ${h.c.ask}) can delete them to make room.</p>`)}
 ${faqItem("labels", "What do Ready to watch, Processing and the other labels mean?", html`<ul class="steps">
 <li>${label("ready", "Ready to watch")} (green): tap the game to play it. <span class="t new">New</span> means you haven't opened it yet.</li>
 <li><b>Live now</b> or ${label("live", "Live stream")} (red): someone is streaming the game right now. Tap it to watch.</li>

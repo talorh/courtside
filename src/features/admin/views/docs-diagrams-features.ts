@@ -9,7 +9,7 @@ export function clipDiagram(): SafeHtml {
 	return figure("clip", {
 		w: 760, h: 320, min: 640, title: "A highlight clip's path",
 		desc: "A member marks a start and an end on the game's video with a label; the Worker asks Stream to cut that part as a clip of its own; the 5-minute job asks Stream how it's going, and once it's ready starts its MP4; the clip shows beside the player with the players in it.",
-		caption: "A clip is its own video in Stream, deleted with the game's video or by a team manager. Its maker or a team manager can change who's in it.",
+		caption: "A clip is its own video in Stream, deleted with the game's video, by its maker or by a team manager. Its maker or a team manager can change who's in it.",
 	}, html`${d.lane(member, 140, "Member", 300, "person")}${d.lane(worker, 140, "Worker", 300, "worker")}${d.lane(stream, 140, "Stream", 300, "service")}${d.lane(job, 140, "5-minute job", 300, "job")}
 ${d.message(member, worker, 100, "a start, an end and a label")}
 ${d.message(worker, stream, 146, "cut it from the game's video")}
@@ -31,7 +31,7 @@ ${d.box({ x: 265, y: 140, w: 230, title: "Deleted", sub: "every open request for
 ${d.box({ x: 520, y: 140, w: 230, title: "Kept", sub: "the request closed, with a note", kind: "done" })}
 ${d.arrow([[240, 58], [263, 58]])}${d.arrow([[495, 58], [518, 58]])}
 ${d.arrow([[635, 86], [635, 138]])}${d.arrow([[590, 86], [590, 112], [380, 112], [380, 138]])}
-${d.label(10, 222, "A team manager can also delete a clip or photo straight from its page; whoever added a photo can delete their own.")}`);
+${d.label(10, 222, "A team manager can also delete a clip or photo straight from its page; whoever made a clip or added a photo can delete their own.")}`);
 }
 
 export function askDiagram(): SafeHtml {

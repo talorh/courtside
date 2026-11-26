@@ -53,7 +53,7 @@ export async function resolveClipRequest(db: D1Database, teamId: string, id: num
 	assertChanged(result, "clip removal request");
 }
 
-/** Closes every open request for a clip, when a team manager deletes it or it goes with its game video: batched with the
+/** Closes every open request for a clip, when it's deleted (by its maker or a team manager) or it goes with its game video: batched with the
  * delete. */
 export const resolveRequestsForClipWrite = (db: D1Database, teamId: string, clipId: number, r: Resolution) => db
 	.prepare("UPDATE clip_removal_requests SET status = ?, note = ?, resolved_by = ?, resolved_at = ? WHERE team_id = ? AND clip_id = ? AND status = 'open'")

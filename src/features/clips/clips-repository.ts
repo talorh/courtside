@@ -9,20 +9,22 @@ export interface Clip {
 	status: ClipStatus;
 	streamUid: string | null;
 	createdBy: number | null;
+	/** Another part of an external app's stream: the game's own footage, saved by the site, not a clip someone made. */
+	part: boolean;
 }
 
 interface ClipRow {
 	id: number; video_id: number; label: string; start_seconds: number; end_seconds: number; status: ClipStatus;
-	stream_uid: string | null; created_by: number | null;
+	stream_uid: string | null; created_by: number | null; part: number;
 }
 
-const COLUMNS = "id, video_id, label, start_seconds, end_seconds, status, stream_uid, created_by";
+const COLUMNS = "id, video_id, label, start_seconds, end_seconds, status, stream_uid, created_by, part";
 // A clip whose place is taken but Stream hasn't made it yet has no Stream uid (clip-limits-repository.ts): not one yet.
 const ACTIVE = "team_id = ? AND deleted_at IS NULL AND stream_uid IS NOT NULL";
 
 const toClip = (r: ClipRow): Clip => ({
 	id: r.id, videoId: r.video_id, label: r.label, startSeconds: r.start_seconds, endSeconds: r.end_seconds,
-	status: r.status, streamUid: r.stream_uid, createdBy: r.created_by,
+	status: r.status, streamUid: r.stream_uid, createdBy: r.created_by, part: r.part === 1,
 });
 
 async function many(db: D1Database, where: string, ...params: unknown[]): Promise<Clip[]> {

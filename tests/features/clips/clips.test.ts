@@ -104,10 +104,11 @@ describe("highlight clips", () => {
 		expect(await runSync(deps)).toMatchObject({ clipsFailed: 1 });
 		expect((await getClip(deps.db, deps.team.id, 1))?.status).toBe("failed");
 	});
-	it("only a team manager deletes a clip (Stream copy too): not even the coach who made it", async () => {
+	it("a team manager deletes anyone's clip (Stream copy too); another coach can't delete one they didn't make", async () => {
 		const { deps, gameId, videoId, coach } = await setup();
 		await coach(`/videos/${videoId}/clips`, form({ start: "0:10", end: "0:20" }));
-		expect((await coach("/clips/1/delete", form({ confirm: "yes" }))).status).toBe(403);
+		await deps.db.prepare("INSERT INTO members (team_id, email, name, role) VALUES (?, 'coach2@x.com', 'Coach two', 'coach')").bind(deps.team.id).run();
+		expect((await makeClient(deps, "coach2@x.com")("/clips/1/delete", form({ confirm: "yes" }))).status).toBe(403);
 		const res = await makeClient(deps)("/clips/1/delete", form({ confirm: "yes" }));
 		expect(res.headers.get("Location")).toBe(`/games/${gameId}?done=clipdeleted`);
 		expect(deps.stream.deleted).toEqual(["clip-1"]);
@@ -137,7 +138,7 @@ describe("highlight clips", () => {
 });
 
 describe("clips on the game page", () => {
-	it("everyone sees every clip and the clip maker; only a team manager gets Delete, everyone else Ask to remove", async () => {
+	it("everyone sees every clip and the clip maker; its maker and a team manager get Delete, everyone else Ask to remove", async () => {
 		const { deps, gameId, videoId, coach, watcher } = await setup();
 		await coach(`/videos/${videoId}/clips`, form({ start: "0:10", end: "0:25", label: "Fast break" }));
 		await coach(`/videos/${videoId}/clips`, form({ start: "5:00", end: "5:10", label: "Block" }));
@@ -164,10 +165,10 @@ describe("clips on the game page", () => {
 		expect(coachPage).toContain("Make a highlight clip");
 		expect(coachPage).toContain(`action="/videos/${videoId}/clips"`);
 		expect(coachPage).toContain('data-mark="clip-start" hidden>Mark start</button>');
-		// The coach made it: they can change who's in it and ask for it to go, but not delete it.
+		// The coach made it: they can change who's in it and delete it, so there's nothing to ask.
 		expect(coachPage).toContain('action="/clips/1/players"');
-		expect(coachPage).not.toContain('action="/clips/1/delete"');
-		expect(coachPage).toContain('action="/clips/1/removal-requests"');
+		expect(coachPage).toContain('action="/clips/1/delete"');
+		expect(coachPage).not.toContain('action="/clips/1/removal-requests"');
 		const adminPage = await (await makeClient(deps)(`/games/${gameId}`)).text();
 		expect(adminPage).toContain('action="/clips/1/delete"');
 		expect(adminPage).not.toContain('action="/clips/1/removal-requests"');

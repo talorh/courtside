@@ -207,7 +207,7 @@ describe("5 hours of clips kept for each team", () => {
 		expect(res.status).toBe(429);
 		const text = await res.text();
 		expect(text).toContain("A team keeps up to 5 hours of clips, to keep video storage free for games, and the team&#39;s clips come to 5 hours now.");
-		expect(text).toContain("This one can be made once a team manager deletes some clips.");
+		expect(text).toContain("This one can be made once some clips are deleted (by whoever made them, or a team manager).");
 		expect(deps.clipper.requests).toEqual([]);
 		expect(await rows(deps)).toBe(60);
 	});
@@ -218,7 +218,7 @@ describe("5 hours of clips kept for each team", () => {
 		await made(deps, videoId, q, ago(48 * HOUR), 300, 2, true);
 		const res = await watcher(`/videos/${videoId}/clips`, clip("1:00", "4:00"));
 		expect(res.status).toBe(429);
-		expect(await res.text()).toContain("This one can be made once a team manager deletes some clips, or one up to 2 minutes long now.");
+		expect(await res.text()).toContain("This one can be made once some clips are deleted (by whoever made them, or a team manager), or one up to 2 minutes long now.");
 		await deps.db.prepare("UPDATE videos SET deleted_at = ? WHERE team_id = ? AND id = ?").bind(ago(HOUR), deps.team.id, first).run();
 		expect((await watcher(`/videos/${videoId}/clips`, clip("1:00", "4:00"))).status).toBe(303);
 	});

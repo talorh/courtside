@@ -8,6 +8,10 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 26 Nov 2026
+
+- [Enhancement] **Clips:** Whoever made a highlight clip can now delete it themselves, as with photos. Anyone else still asks for it to be removed.
+
 ## 21 Nov 2026
 
 - [Fix] **Go live:** Fixed an issue where the 3am clean-up could delete an external app's stream recordings while their save was still waiting.

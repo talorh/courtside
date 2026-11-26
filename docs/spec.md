@@ -244,16 +244,16 @@ as an MP4.
 - **Who's in it:** ticking players while making a clip ("#9 Jordan", in number order; optional, any number), shown on
  the clip. The clip's maker or a team manager can change them later. The players are the team manager's, on Manage team,
  so each player's clips can be gathered into a reel at the season's end.
-- **Removing:** only a team manager deletes a clip; anyone
- else, its maker and coaches included, asks for it to be removed, and the team manager deletes or keeps it on
- Manage team. Clips are deleted with their game's video.
+- **Removing:** a clip's maker or a team manager deletes it, as with photos; anyone else asks for it to be removed, and
+ the team manager deletes or keeps it on Manage team. An external app's further parts are the game's footage, so only
+ a team manager deletes those. Clips are deleted with their game's video.
 - **Limits:** each clip is a video of its own in Stream, whose storage every team shares (when it's full, no team can
  upload or go live). So a game has at most 50 clips, each person makes at most an hour of clips in any 24 hours and
  each team at most 5 hours (deleted clips count; clips Stream couldn't make, and an external app's other parts, which
  the site makes, don't), and a
  team keeps at most 5 hours of clips however long ago they were made (deleted and failed clips, and a deleted video's,
  don't count). A clip past a limit is refused (the 50 with 409, a day's minutes or the 5 hours kept with 429) with
- which limit it is and when there's room again (for the 5 hours kept, once a team manager deletes some clips), or how
+ which limit it is and when there's room again (for the 5 hours kept, once some clips are deleted by whoever made them or a team manager), or how
  long a clip fits now.
 
 ### Coaches' notes

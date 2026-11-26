@@ -93,9 +93,9 @@ export async function requireClip(db: D1Database, teamId: string, id: number): P
 	return clip;
 }
 
-/** Only a team manager deletes a clip (only the team manager deletes anything); everyone else,
- * its maker too, asks for it to be removed. */
-export const canDeleteClip = (member: Member) => member.role === "manager";
+/** Its maker, or a team manager, deletes a clip; everyone else asks for it to be removed. An external app's further part
+ * is the game's footage, which only a team manager deletes, as with the game's video. */
+export const canDeleteClip = (member: Member, clip: Pick<Clip, "createdBy" | "part">) => member.role === "manager" || (!clip.part && clip.createdBy === member.id);
 
 /** Its maker, or a team manager, can change who's in a clip. */
 export const canEditClip = (member: Member, clip: Clip) => member.role === "manager" || clip.createdBy === member.id;

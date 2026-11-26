@@ -6,7 +6,7 @@ Each team is one season's squad. A person can be in several teams, with a role i
 
 | Role | Can do |
 | --- | --- |
-| Watch only | Watch, download, make highlight clips, star favourites, add photos and delete their own, and ask for something to be removed |
+| Watch only | Watch, download, make highlight clips and add photos (and delete their own), star favourites, and ask for something to be removed |
 | Watch and film | Everything Watch only can, plus upload a game's video and Go live (the usual role for a parent) |
 | Coach | Everything Watch and film can, plus private notes on each game |
 | Team manager | Runs the team: people, players, the fixture, the roster, scores, deleting things and removal requests |

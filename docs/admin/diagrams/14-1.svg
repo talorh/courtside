@@ -37,4 +37,4 @@
 <text class="dg-t" x="635" y="165">Kept</text><text class="dg-s" x="635" y="182">the request closed, with a note</text></g>
 <path class="dg-arrow" d="M240 58 L263 58" marker-end="url(#ah-removal)"/><path class="dg-arrow" d="M495 58 L518 58" marker-end="url(#ah-removal)"/>
 <path class="dg-arrow" d="M635 86 L635 138" marker-end="url(#ah-removal)"/><path class="dg-arrow" d="M590 86 L590 112 L380 112 L380 138" marker-end="url(#ah-removal)"/>
-<text class="dg-label" x="10" y="222">A team manager can also delete a clip or photo straight from its page; whoever added a photo can delete their own.</text></svg>
+<text class="dg-label" x="10" y="222">A team manager can also delete a clip or photo straight from its page; whoever made a clip or added a photo can delete their own.</text></svg>

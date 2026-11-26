@@ -30,13 +30,13 @@ API, with a token that can only use Stream (${code("STREAM_API_TOKEN")}).</li>
 clips Stream couldn't make and an external app's other parts don't), and a team keeps up to 5 hours of clips however long ago they were made (deleted and
 failed clips, and a deleted video's, don't count). The clip's place is taken against all four in one database statement
 before Stream is asked, so posts sent together can't pass them, and given back if Stream refuses. A refusal says which
-limit and when there's room again: for the 5 hours kept, once a team manager deletes some clips. A place Stream's clip never filled (the Worker stopped) is given back by the next
+limit and when there's room again: for the 5 hours kept, once some clips are deleted (by whoever made them, or a team manager). A place Stream's clip never filled (the Worker stopped) is given back by the next
 5-minute run after ten minutes.</li>
 <li><b>Ready:</b> each 5-minute run asks Stream how processing clips are going; a ready one has its MP4 started, so it
 can be downloaded, and a failed one is marked failed.</li>
 <li><b>Who's in it:</b> players ticked when it's made, or later by its maker or a team manager. At the season's end
 the pack lists each player's clips under their name.</li>
-<li><b>Removing:</b> only a team manager deletes a clip; anyone else, its maker included, asks for it to be removed.
+<li><b>Removing:</b> its maker or a team manager deletes a clip; anyone else asks for it to be removed. An external app's further parts are the game's footage, so only a team manager deletes those.
 Deleting takes Stream's copy first, so a failure leaves the clip to try again, and a game's clips go with its video.</li></ul>
 <h3>Coaches' notes</h3>
 <p>Private notes on a game, for members whose role is exactly Coach: not Watch only, Watch and film or team managers,

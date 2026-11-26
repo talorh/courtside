@@ -33,7 +33,8 @@ An AI tracking camera? <a href="#ai-cameras">Filming with an AI tracking camera<
 /** Deleting clips and photos, and deciding removal requests. */
 export const managerRemovals = () => html`<h2 class="faqgroup">Removal requests</h2>
 ${faqItem("g-clips", "Highlight clips", html`<p>Anyone in the team can make one on a game's page and tick who's in it. To take one
-off, tap <b>Delete</b> on it, then <b>Yes, delete it</b>.</p>`)}
+off, tap <b>Delete</b> on it, then <b>Yes, delete it</b>. As team manager you can delete anyone's clips. Everyone else can
+delete only the ones they made.</p>`)}
 ${faqItem("g-photos", "Deleting a photo", html`<p>Open the photo and tap <b>Delete photo</b>, then <b>Yes, delete it</b>. As team
 manager you can delete anyone's photos. Everyone else can delete only their own.</p>`)}
 ${faqItem("g-requests", "A request to remove something", html`<p>Requests show at the top of <b>Manage team</b>, with the reason

@@ -50,7 +50,7 @@ export function registerClipRoutes(router: Router): void {
 
 	router.post("/clips/:id/delete", "watcher", async ({ params, member, deps }) => {
 		const clip = await requireClip(deps.db, deps.team.id, idParam(params.id, "Clip"));
-		if (!canDeleteClip(member)) throw forbidden("Only a team manager can delete a clip. You can ask for it to be removed.");
+		if (!canDeleteClip(member, clip)) throw forbidden("Only the person who made a clip, or a team manager, can delete it. You can ask for it to be removed.");
 		const video = await requireVideo(deps.db, deps.team.id, clip.videoId);
 		await deleteClip(deps, clip, member.id);
 		return redirect(`/games/${video.gameId}?done=clipdeleted`);

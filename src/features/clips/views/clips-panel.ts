@@ -33,7 +33,7 @@ function editPlayers(c: ClipCard, players: Player[]): SafeHtml | "" {
 
 const length = (c: Clip) => formatDuration(c.endSeconds - c.startSeconds);
 
-/** Ask a team manager to take a clip down (only a team manager deletes clips). */
+/** Ask a team manager to take a clip down (for a clip someone else made). */
 function askToRemove(clip: Clip): SafeHtml {
 	return html`<details class="askremove"><summary class="btn quiet">Ask to remove</summary>
 <form method="post" action="/clips/${clip.id}/removal-requests" class="stack"><label>Reason (optional)
@@ -51,9 +51,9 @@ function clipRow(c: ClipCard, gameId: number, currentId: number | null, member: 
 	const actions = clip.status === "ready"
 		? html`<a class="btn quiet" href="/games/${gameId}?clip=${clip.id}">Watch</a><a class="btn quiet" href="/clips/${clip.id}/download" data-save-clip="${clip.id}">Download <span>MP4</span></a>${starButton(`/clips/${clip.id}/favourite`, stars.starred.has(clip.id), stars.back)}`
 		: html`<span class="small">${clip.status === "failed" ? "Couldn't make this clip" : "Getting ready…"}</span>`;
-	// Its maker (or a team manager) can change who's in it; only a team manager deletes it, everyone else asks.
+	// Its maker (or a team manager) can change who's in it and delete it; everyone else asks.
 	const edit = canEditClip(member, clip) ? editPlayers(c, players) : "";
-	const remove = canDeleteClip(member)
+	const remove = canDeleteClip(member, clip)
 		? confirmButton({ action: `/clips/${clip.id}/delete`, label: "Delete", question: "Delete this clip?", consequence: "It can't be brought back." }) : askToRemove(clip);
 	const who = c.players.length ? html`<span class="who-in">${c.players.map((p) => html`<span class="t src">${playerLabel(p)}</span>`)}</span>` : "";
 	return html`<li class="clip"${current}>${thumb(c.thumbUrl)}<div class="clipmeta"><b>${clip.label}</b>${meta}${who}
@@ -77,7 +77,7 @@ export function clipMaker(videoId: number, players: Player[]): SafeHtml {
 <button class="btn quiet mark" type="button" data-mark="clip-${name}" hidden>Mark ${name}</button></span></label>`;
 	return html`<details class="panel" open><summary class="eyebrow">Make a highlight clip</summary>
 <form method="post" action="/videos/${videoId}/clips" class="clipmaker">
-<p class="small">Play the game, tap <b>Mark start</b> at the moment, then <b>Mark end</b>. Or type the times. Clips are 3 seconds to 5 minutes, and everyone in the team can watch and download them. Tick who's in it for their end-of-season reel. To have one taken down, tap Ask to remove under it.</p>
+<p class="small">Play the game, tap <b>Mark start</b> at the moment, then <b>Mark end</b>. Or type the times. Clips are 3 seconds to 5 minutes, and everyone in the team can watch and download them. Tick who's in it for their end-of-season reel. To take down one you made, tap Delete under it; for anyone else's, tap Ask to remove.</p>
 <div class="clipgrid">${time("start", "Start")}${time("end", "End")}</div>
 <label>Label<input name="label" type="text" maxlength="80" placeholder="Q4, the comeback"></label>
 ${playerPicker(players)}

@@ -225,7 +225,7 @@ Good places to start:
 - [AGENTS.md](AGENTS.md), the rules every change follows
 - [Terraform](docs/runbooks/terraform.md), for a club that manages its Cloudflare account with it
 
-Every change has to pass all 2,331 unit tests and 233 browser tests before it ships. The unit tests include two teams
+Every change has to pass all 2,333 unit tests and 233 browser tests before it ships. The unit tests include two teams
 going through every page to prove neither can see the other's. The browser tests run Go live on Android, iPhone and
 Firefox.
 

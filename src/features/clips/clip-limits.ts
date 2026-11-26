@@ -43,7 +43,7 @@ async function keptRefusal(deps: TeamDeps, seconds: number): Promise<HttpError |
 	const kept = await keptClipSeconds(deps.db, deps.team.id);
 	if (kept + seconds <= TEAM_CLIP_SECONDS_KEPT) return null;
 	return new HttpError(429, "clip_limit", `A team keeps up to ${lengthWords(TEAM_CLIP_SECONDS_KEPT)} of clips, to keep video storage free for games, `
-		+ `and the team's clips come to ${lengthWords(kept)} now. This one can be made once a team manager deletes some clips${shorterNow(TEAM_CLIP_SECONDS_KEPT - kept)}.`);
+		+ `and the team's clips come to ${lengthWords(kept)} now. This one can be made once some clips are deleted (by whoever made them, or a team manager)${shorterNow(TEAM_CLIP_SECONDS_KEPT - kept)}.`);
 }
 
 /** Why a clip was refused, and when it can be made: a member's hour first, then the team's five hours, then what it keeps. */

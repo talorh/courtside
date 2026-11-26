@@ -561,8 +561,8 @@ to 5 minutes, inside the video) and the players ticked, then:
  pass a count read before any is saved. Clips made count by `created_at`, deleted ones too; failed ones (Stream
  couldn't make them, so they hold no storage) and an external app's other parts (`part = 1`, made by the site) don't. Refused, it reads why: 409 "This game already has 50 clips.", or 429
  (`clip_limit`) naming the hour or the 5 hours, what's been made, when the oldest clips turning a day old make room,
- and how long a clip fits now; or, for the 5 hours kept, what the team's clips come to and that a team manager
- deleting some makes room.
+ and how long a clip fits now; or, for the 5 hours kept, what the team's clips come to and that deleting some
+ (whoever made them, or a team manager) makes room.
 2. **Asks Stream** for the clip (`clipper.clip`, REST, with the team in its metadata). If Stream refuses, the place is
  given back (the row deleted) and the page says so (`stream_storage_full` 503, or `clip_failed` 502).
 3. **Fills the place** (`fillClip`): the Stream uid and who's in it, in one batch. If that fails, the row goes and

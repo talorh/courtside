@@ -10,7 +10,7 @@ import { canDeleteClip, deleteClip, requireClip } from "./clips-service.ts";
 export async function requestClipRemoval(deps: TeamDeps, member: Member, clipId: number, reason: string): Promise<number> {
 	const { db } = deps;
 	const clip = await requireClip(db, deps.team.id, clipId);
-	if (canDeleteClip(member)) throw conflict("You can delete this clip yourself.");
+	if (canDeleteClip(member, clip)) throw conflict("You can delete this clip yourself.");
 	const video = await requireVideo(db, deps.team.id, clip.videoId);
 	const created = await createClipRemovalRequest(db, { teamId: deps.team.id, clipId, memberId: member.id, reason, nowIso: deps.now().toISOString() });
 	if (created) await record(deps, { kind: "clip_removal_requested", gameId: video.gameId, memberId: member.id, detail: reason ? `${clip.label}: ${reason}` : clip.label });

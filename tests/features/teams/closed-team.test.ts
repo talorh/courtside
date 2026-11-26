@@ -1,5 +1,5 @@
-// A closed season is read-only: watching, downloads, removal requests and the team
-// manager's deletions still work; nothing new can be added.
+// A closed season is read-only: watching, downloads, removal requests and deletions (the team manager's, and a
+// member's own clips and photos) still work; nothing new can be added.
 import { describe, expect, it } from "vitest";
 import { ROLES } from "../../../src/auth/permissions.ts";
 import { buildRouter } from "../../../src/app/routes.ts";
@@ -9,10 +9,10 @@ import { addMember, addTeam, G14_5, teamSnapshot } from "../../helpers/two-teams
 import { opens, ROUTES } from "../../isolation/route-table.ts";
 import { twoTeams } from "../../isolation/setup.ts";
 
-/** The writes a closed team still takes: asking for removals and deciding them, the team manager's deletes, a member's
- * own favourites and Hide scores, Ask, cancelling an upload, asking the site's admins for help, and letting someone
- * who asked for too many codes sign in (a closed team's people still sign in for its videos). Every other write is
- * refused. */
+/** The writes a closed team still takes: asking for removals and deciding them, deletes (the team manager's, and a
+ * member's own clips and photos), a member's own favourites and Hide scores, Ask, cancelling an upload, asking the
+ * site's admins for help, and letting someone who asked for too many codes sign in (a closed team's people still sign
+ * in for its videos). Every other write is refused. */
 const ALLOWED = [
 	"POST /videos/:id/removal-requests", "POST /clips/:id/removal-requests", "POST /photos/:id/removal-requests",
 	"POST /removal-requests/:id/keep", "POST /clip-removal-requests/:id/keep", "POST /photo-removal-requests/:id/keep",
