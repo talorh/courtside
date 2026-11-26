@@ -10,6 +10,7 @@ Builds) sends the top line, in plain words, as its message.
 
 ## 26 Nov 2026
 
+- [Enhancement] **Log:** Deleting a highlight clip is now a line in the Log, whoever deletes it, and so is a video or clip deleted or kept for a removal request.
 - [Enhancement] **Clips:** Whoever made a highlight clip can now delete it themselves, as with photos. Anyone else still asks for it to be removed.
 
 ## 21 Nov 2026

@@ -1,10 +1,11 @@
 // What admins did, and what team managers change on their teams, for the admin area's Log page.
 import { ALL_TIME, type LogRange } from "../../shared/time.ts";
 
-/** What people do on their team (features/admin/team-log.ts): a team manager's changes, Go live, photos; a line each, with who did it. */
+/** What people do on their team (features/admin/team-log.ts): a team manager's changes, Go live, photos, deleted or kept clips and videos; a line each, with who did it. */
 export const TEAM_ACTIONS = ["member_added", "member_changed", "member_removed", "member_let_in", "player_added", "player_changed", "player_removed",
 	"game_added", "game_changed", "game_deleted", "video_deleted", "video_moved", "live_app_chosen", "live_app_camera", "live_app_stopped",
-	"game_lines_changed", "live_started", "live_ended", "live_test", "live_saved", "live_continued", "video_joined", "join_failed", "first_part_kept", "photo_added", "photo_deleted", "photo_kept"] as const;
+	"game_lines_changed", "live_started", "live_ended", "live_test", "live_saved", "live_continued", "video_joined", "join_failed", "first_part_kept", "photo_added", "photo_deleted", "photo_kept",
+	"clip_deleted", "clip_part_deleted", "clip_kept", "video_kept"] as const;
 export type TeamAction = typeof TEAM_ACTIONS[number];
 
 export type AdminAction = "team_onboarded" | "team_edited" | "team_closed" | "team_reopened" | "delete_scheduled" | "delete_cancelled"

@@ -23,7 +23,7 @@
 .dg-zone rect{fill:none;stroke:#E1E5E2;stroke-width:1.5;stroke-dasharray:7 5}
 .dg-zone text{fill:#5D6862;font-size:12px;font-weight:700}</style>
 <rect width="760" height="235" fill="#FFFFFF"/>
-<title id="dg-removal-t">A removal request&#39;s path</title><desc id="dg-removal-d">Any member asks for a video, clip or photo to be removed, with a reason; the request waits on the team manager&#39;s Manage team and shows in Notifications and on the admins&#39; Insights; the team manager deletes it, which closes every open request for it, or keeps it with a note.</desc>
+<title id="dg-removal-t">A removal request&#39;s path</title><desc id="dg-removal-d">Any member asks for a video, clip or photo to be removed, with a reason; the request waits on the team manager&#39;s Manage team and shows in Notifications and on the admins&#39; Insights; the team manager deletes it, which closes every open request for it, or keeps it. Either is a line in the admin Log.</desc>
 <defs><marker id="ah-removal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
 <g class="dg-box k-person"><rect x="10" y="30" width="230" height="56" rx="10"/>
 <text class="dg-t" x="125" y="55">Ask for it to be removed</text><text class="dg-s" x="125" y="72">a video, clip or photo, any member</text></g>
@@ -34,7 +34,7 @@
 <g class="dg-box k-stop"><rect x="265" y="140" width="230" height="56" rx="10"/>
 <text class="dg-t" x="380" y="165">Deleted</text><text class="dg-s" x="380" y="182">every open request for it closed</text></g>
 <g class="dg-box k-done"><rect x="520" y="140" width="230" height="56" rx="10"/>
-<text class="dg-t" x="635" y="165">Kept</text><text class="dg-s" x="635" y="182">the request closed, with a note</text></g>
+<text class="dg-t" x="635" y="165">Kept</text><text class="dg-s" x="635" y="182">the request closed, the item stays</text></g>
 <path class="dg-arrow" d="M240 58 L263 58" marker-end="url(#ah-removal)"/><path class="dg-arrow" d="M495 58 L518 58" marker-end="url(#ah-removal)"/>
 <path class="dg-arrow" d="M635 86 L635 138" marker-end="url(#ah-removal)"/><path class="dg-arrow" d="M590 86 L590 112 L380 112 L380 138" marker-end="url(#ah-removal)"/>
 <text class="dg-label" x="10" y="222">A team manager can also delete a clip or photo straight from its page; whoever made a clip or added a photo can delete their own.</text></svg>

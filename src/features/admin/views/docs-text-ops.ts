@@ -31,8 +31,8 @@ reminders. Two checks of the same thing at once (a job's run and Check again) st
 ${alertDiagram()}
 <p>The admin area's <b>Log</b> starts with what's happening right now in every team, then shows what admins and team
 managers change (teams, people and players, letting someone sign in, games added, changed or deleted, and videos deleted
-or moved), the teams' videos and photos (uploads, processing, clips, Go live, photos added and deleted, removal
-requests), and every sign-in attempt from the last month, with the internet address it came from: a code sent, a wrong
+or moved), the teams' videos and photos (uploads, processing, clips made and deleted, Go live, photos added and deleted, removal
+requests and whether each was deleted or kept), and every sign-in attempt from the last month, with the internet address it came from: a code sent, a wrong
 code, an email on no list, a limit reached, a failed robot check, a Request access try. It also says which view each signed-in device uses,
 the mobile view or the desktop one, when a device's first page says and whenever it switches, and which device every
 line from a person came from. Its <b>Problems</b> are anything that failed: a page or request that failed, a job's

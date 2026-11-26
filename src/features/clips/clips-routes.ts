@@ -8,6 +8,7 @@ import { downloadBaseName, slug } from "../games/game-format.ts";
 import { requireGame } from "../games/games-service.ts";
 import { logMediaDownloads } from "../videos/downloads-repository.ts";
 import { requireVideo } from "../videos/watch-service.ts";
+import { logClip } from "./clip-log.ts";
 import { deleteClipForRequest, keepClip, requestClipRemoval } from "./clip-removals-service.ts";
 import { canDeleteClip, canEditClip, clipFormSchema, clipPlayersSchema, createClip, deleteClip, requireClip, saveClipPlayers } from "./clips-service.ts";
 import type { Team } from "../teams/team.ts";
@@ -53,6 +54,7 @@ export function registerClipRoutes(router: Router): void {
 		if (!canDeleteClip(member, clip)) throw forbidden("Only the person who made a clip, or a team manager, can delete it. You can ask for it to be removed.");
 		const video = await requireVideo(deps.db, deps.team.id, clip.videoId);
 		await deleteClip(deps, clip, member.id);
+		await logClip(deps, member, "clip_deleted", clip);
 		return redirect(`/games/${video.gameId}?done=clipdeleted`);
 	}, { confirm: true });
 

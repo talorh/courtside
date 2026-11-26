@@ -3,6 +3,7 @@ import { conflict, notFound } from "../../app/errors.ts";
 import { record } from "../activity/activity-service.ts";
 import type { Member } from "../members/members-repository.ts";
 import { requireVideo } from "../videos/watch-service.ts";
+import { logClip } from "./clip-log.ts";
 import { createClipRemovalRequest, getOpenClipRequestClipId, resolveClipRequest } from "./clip-removals-repository.ts";
 import { canDeleteClip, deleteClip, requireClip } from "./clips-service.ts";
 
@@ -26,10 +27,13 @@ async function requireOpenClipRequest(deps: TeamDeps, requestId: number): Promis
 /** Deleting the clip also closes every open request for it (see deleteClip). */
 export async function deleteClipForRequest(deps: TeamDeps, actor: Member, requestId: number): Promise<void> {
 	const clipId = await requireOpenClipRequest(deps, requestId);
-	await deleteClip(deps, await requireClip(deps.db, deps.team.id, clipId), actor.id);
+	const clip = await requireClip(deps.db, deps.team.id, clipId);
+	await deleteClip(deps, clip, actor.id);
+	await logClip(deps, actor, "clip_deleted", clip, { note: "" });
 }
 
 export async function keepClip(deps: TeamDeps, actor: Member, requestId: number, note: string): Promise<void> {
-	await requireOpenClipRequest(deps, requestId);
+	const clip = await requireClip(deps.db, deps.team.id, await requireOpenClipRequest(deps, requestId));
 	await resolveClipRequest(deps.db, deps.team.id, requestId, { status: "kept", note, resolvedBy: actor.id, nowIso: deps.now().toISOString() });
+	await logClip(deps, actor, "clip_kept", clip, { note });
 }

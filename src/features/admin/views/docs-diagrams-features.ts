@@ -22,13 +22,13 @@ export function removalDiagram(): SafeHtml {
 	const d = draw("removal");
 	return figure("removal", {
 		w: 760, h: 235, min: 640, title: "A removal request's path",
-		desc: "Any member asks for a video, clip or photo to be removed, with a reason; the request waits on the team manager's Manage team and shows in Notifications and on the admins' Insights; the team manager deletes it, which closes every open request for it, or keeps it with a note.",
+		desc: "Any member asks for a video, clip or photo to be removed, with a reason; the request waits on the team manager's Manage team and shows in Notifications and on the admins' Insights; the team manager deletes it, which closes every open request for it, or keeps it. Either is a line in the admin Log.",
 		caption: "Families can always ask; only a team manager decides. A request stays on record even after what it named has gone.",
 	}, html`${d.box({ x: 10, y: 30, w: 230, title: "Ask for it to be removed", sub: "a video, clip or photo, any member", kind: "person" })}
 ${d.box({ x: 265, y: 30, w: 230, title: "Waiting on Manage team", sub: "in Notifications and Insights too", kind: "service" })}
 ${d.box({ x: 520, y: 30, w: 230, title: "Team manager decides", sub: "the reason beside it", kind: "step" })}
 ${d.box({ x: 265, y: 140, w: 230, title: "Deleted", sub: "every open request for it closed", kind: "stop" })}
-${d.box({ x: 520, y: 140, w: 230, title: "Kept", sub: "the request closed, with a note", kind: "done" })}
+${d.box({ x: 520, y: 140, w: 230, title: "Kept", sub: "the request closed, the item stays", kind: "done" })}
 ${d.arrow([[240, 58], [263, 58]])}${d.arrow([[495, 58], [518, 58]])}
 ${d.arrow([[635, 86], [635, 138]])}${d.arrow([[590, 86], [590, 112], [380, 112], [380, 138]])}
 ${d.label(10, 222, "A team manager can also delete a clip or photo straight from its page; whoever made a clip or added a photo can delete their own.")}`);

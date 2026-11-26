@@ -35,8 +35,8 @@ view each phone or computer uses, the mobile one or the desktop one, is noted on
 kept a month too.</p>
 <p>It also notes which videos you open, for a month (that's how it shows what's new), and which you download, for two
 years. What you do on the team (an upload, a live stream, a photo, a removal request) is noted with the phone or
-computer it came from, and kept 90 days. Live streams and photos also go in the site's admin Log, as a team manager's
-changes do, and the Log keeps its lines for good. Nothing is sold or shared, and there are no ads or trackers.</p>
+computer it came from, and kept 90 days. Live streams, photos and deleted clips also go in the site's admin Log, as a
+team manager's changes do, and the Log keeps its lines for good. Nothing is sold or shared, and there are no ads or trackers.</p>
 <p class="small">Want something changed or taken off? Ask ${h.c.ask}.</p>`);
 
 /** The desktop view: a sidebar on a computer, and the switch to the phone's layout and back. */

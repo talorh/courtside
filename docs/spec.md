@@ -246,7 +246,9 @@ as an MP4.
  so each player's clips can be gathered into a reel at the season's end.
 - **Removing:** a clip's maker or a team manager deletes it, as with photos; anyone else asks for it to be removed, and
  the team manager deletes or keeps it on Manage team. An external app's further parts are the game's footage, so only
- a team manager deletes those. Clips are deleted with their game's video.
+ a team manager deletes those. Clips are deleted with their game's video. Each delete, and each clip kept after a
+ request, is a line in the admin Log, naming the game and the clip; an external app's part says it was the stream's,
+ and one that goes with its video has the video's line.
 - **Limits:** each clip is a video of its own in Stream, whose storage every team shares (when it's full, no team can
  upload or go live). So a game has at most 50 clips, each person makes at most an hour of clips in any 24 hours and
  each team at most 5 hours (deleted clips count; clips Stream couldn't make, and an external app's other parts, which
@@ -470,7 +472,8 @@ back), keeping its space so the row doesn't move.
 
 For team managers: what's uploading, processing or waiting for its HD MP4, and a 30-day feed (uploads, ready, failed,
 HD ready, clips, and removal requests for videos, clips and photos). It refreshes every 2 minutes. The admin Log shows
-the same for every team: its Right now, and the feed as Videos and Photos lines.
+the same for every team: its Right now, and the feed as Videos and Photos lines. What the team manager did with each
+removal request is a line there too: the video, clip or photo deleted or kept.
 
 ### Help, and Ask Virtual Team Manager
 
@@ -615,8 +618,8 @@ counts beside Insights (alerts that aren't ok) and Support (tickets waiting). An
  place of Activity and the Log as two. First its **Right now**: every team's live streams, uploads,
  processing and HD downloads, and removal requests waiting, each with Open; it follows the Team filter alone. Then
  everything that happened, in six groups: Admins (and the site); Teams (people, players, games, game lines); Videos
- (uploads, processing, clips, Go live: who went live, how the game ended, a test thrown away, a stream saved; removal
- requests); Photos (added, deleted, removal requests and what the team manager did; one person's run of photos within
+ (uploads, processing, clips made and deleted, Go live: who went live, how the game ended, a test thrown away, a stream
+ saved; removal requests and what the team manager did); Photos (added, deleted, removal requests and what the team manager did; one person's run of photos within
  half an hour is one line); Sign-ins; and **Problems**, failures of any kind: a page or request that
  failed, a job's step, an email that didn't send, Stream, PlayHQ, Images, Cloudflare or the AI not answering, and what
  the phones report (Go live's camera or sound lost, its connection dropping, Go live refused, an upload or photos that
