@@ -12,7 +12,7 @@ The admin area's **Log** starts with what's happening right now in every team, t
 
 | Watched | Warns | Urgent |
 | --- | --- | --- |
-| Stream's minutes left | Under 300 a running team | Under 150 a team |
+| Stream's minutes left | Under 120 (2 games of 60 minutes) a running team | Under 60 (1 game) a team |
 | Photos in Images (of 100,000) | 80,000 | 95,000 |
 | The database's size (of 10 GB) | 4 GB | 9 GB |
 | Server errors |  | 10 or more in an hour |

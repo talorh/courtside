@@ -1,5 +1,7 @@
 // The Documentation page's sections on running the site: the data, monitoring, recovery and the code.
 import { html } from "../../../shared/html.ts";
+import { MINUTES_A_GAME } from "../game-day-checks.ts";
+import { WARN_GAMES_A_TEAM } from "../storage-check.ts";
 import { code, type DocSection, table } from "./docs-blocks.ts";
 import { dataDiagram } from "./docs-diagram-data.ts";
 import { alertDiagram, recoveryDiagram } from "./docs-diagrams-more.ts";
@@ -43,7 +45,7 @@ unless today, yesterday or the last month is chosen, or any two dates typed in (
 at most). What admins and team managers changed is kept for good; the teams' videos and photos lines 90 days; the
 sign-in's lines and problems, a month.</p>
 ${table(["Watched", "Warns", "Urgent"], [
-		["Stream's minutes left", "Under 300 a running team", "Under 150 a team"],
+		["Stream's minutes left", `Under ${WARN_GAMES_A_TEAM * MINUTES_A_GAME} (${WARN_GAMES_A_TEAM} games of ${MINUTES_A_GAME} minutes) a running team`, `Under ${MINUTES_A_GAME} (1 game) a team`],
 		["Photos in Images (of 100,000)", "80,000", "95,000"],
 		["The database's size (of 10 GB)", "4 GB", "9 GB"],
 		["Server errors", "", "10 or more in an hour"],

@@ -4,6 +4,7 @@ import { html } from "../../../shared/html.ts";
 import { code, type DocSection, table } from "./docs-blocks.ts";
 import { fiveMinuteDiagram, nightlyDiagram } from "./docs-diagrams-ops.ts";
 import { HOURS_AHEAD, MINUTES_A_GAME } from "../game-day-checks.ts";
+import { WARN_GAMES_A_TEAM } from "../storage-check.ts";
 
 export const jobs = (): DocSection => ({ id: "jobs", title: "Background jobs", body: html`
 <p>Two scheduled jobs keep things moving, one every five minutes and one at 3am local time, and the 5-minute job
@@ -45,7 +46,7 @@ run), records that the run happened, and runs the checks below (a check that fai
 and every failure of the run reaches the Log's Problems). Steps share one budget of 200 calls to outside
 services a run; work past it isn't a failure, it's counted as deferred and the next run picks it up.</p>
 ${table(["Check, every run", "Warns", "Urgent", "Clears"], [
-		["Stream's minutes left (at most hourly)", "Under 300 minutes a running team", "Under 150 a team", "50 above the warning"],
+		["Stream's minutes left (at most hourly)", `Under ${WARN_GAMES_A_TEAM * MINUTES_A_GAME} minutes (${WARN_GAMES_A_TEAM} games) a running team`, `Under ${MINUTES_A_GAME} (1 game) a team`, "50 above the warning"],
 		["Server errors this hour and last", "", "10 or more", "Under 3"],
 		["Emails waiting (a ticket's or an alert's)", "", "One waiting over an hour", "None waiting"],
 		["The month's emails, of the 3,000 included", "2,400", "2,850", "Under 2,300"],

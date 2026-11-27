@@ -121,7 +121,7 @@ describe("the admin area's Documentation", () => {
 			cloudflare: ["Cloudflare Containers", "standard-1", "4 GiB of memory", "8 GB of disk", "sleeps after thirty quiet minutes", "JOINER"],
 			video: ["<h3>If the page closes mid-game</h3>", "<h3>How the parts become one video</h3>", "Carry on streaming", "Cloudflare Containers", "about ten minutes longer",
 				"golive-kept.js", "recording_segments", "Keep the first part", "tried again every ten minutes", "read back from R2", "video_joined"],
-			jobs: ["<th scope=\"row\">Joins</th>", "<th scope=\"row\">The video joiner</th>", "two small test files", "join given up on after six tries", "<h3>The game check</h3>", "150 minutes free for each game checked", "8 hours before each game's tip-off"],
+			jobs: ["<th scope=\"row\">Joins</th>", "<th scope=\"row\">The video joiner</th>", "two small test files", "join given up on after six tries", "<h3>The game check</h3>", "60 minutes free for each game checked", "8 hours before each game's tip-off"],
 			admin: ["<th scope=\"row\">Video joiner</th>", "<th scope=\"row\">Game check</th>", "Platform&#39;s Run the game check now"],
 			monitoring: ["<th scope=\"row\">The video joiner</th>", "Not answering its nightly test", "The game check (each live game 8 hours before tip-off, and Platform&#39;s button)"],
 			costs: ["<th scope=\"row\">Containers (the video joiner)</th>", "25 GiB-hours"],
@@ -204,7 +204,7 @@ describe("the admin area's Documentation", () => {
 		const html = await page();
 		expect(html).toContain("<h3>The 5-minute job</h3>");
 		expect(html).toContain("<h3>The 3am job</h3>");
-		for (const words of ["the quiet teams take turns, 12 a run", "Processing to ready", "Final scores", "one budget of 200 calls", "Under 300 minutes a running team",
+		for (const words of ["the quiet teams take turns, 12 a run", "Processing to ready", "Final scores", "one budget of 200 calls", "Under 120 minutes (2 games) a running team",
 			"Six failed runs in a row", "No run for 26 hours", "backups/d1/courtside-&lt;date&gt;.sql", "no key table (teams, members, games, players) emptied",
 			"At most 20 deletes a night", "80,000 warns, 95,000 is urgent", "4 GB of the 10 it can hold warns"]) {
 			expect(html, words).toContain(words);

@@ -95,11 +95,11 @@ describe("the Platform page", () => {
 		// Stream's storage is checked as the page opens: fine with the fake's minutes, then running low, with its ticket.
 		expect(watchRow(fresh, "Video storage (Stream)")).toContain('<span class="t src">Ok</span>');
 		expect(watchRow(fresh, "Video storage (Stream)")).toContain('<p class="small">1,035 minutes left for 1 team.</p>');
-		deps.live.usage = { usedMinutes: 950, limitMinutes: 1100 };
+		deps.live.usage = { usedMinutes: 1000, limitMinutes: 1100 };
 		await deps.db.prepare("INSERT INTO platform_alerts (kind, level, detail, checked_at) VALUES ('sync_job', 'ok', 'The last run was fine', '2026-10-14T23:55:00.000Z')").run();
 		const page = await platform(deps);
 		expect(watchRow(page, "Video storage (Stream)")).toContain('<span class="t warn">Running low</span>');
-		expect(watchRow(page, "Video storage (Stream)")).toMatch(/<p class="small">150 minutes left for 1 team\. Since [^<]+\. <a href="\/admin\/support\/1">Ticket #1<\/a><\/p>/);
+		expect(watchRow(page, "Video storage (Stream)")).toMatch(/<p class="small">100 minutes left for 1 team\. Since [^<]+\. <a href="\/admin\/support\/1">Ticket #1<\/a><\/p>/);
 		expect(watchRow(page, "The 5-minute job")).toContain('<span class="t src">Ok</span>');
 		expect(watchRow(page, "The 5-minute job")).toContain('<p class="small">The last run was fine.</p>');
 	});

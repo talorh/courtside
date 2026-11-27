@@ -32,7 +32,7 @@ Two scheduled jobs keep things moving, one every five minutes and one at 3am loc
 
 | Check, every run | Warns | Urgent | Clears |
 | --- | --- | --- | --- |
-| Stream's minutes left (at most hourly) | Under 300 minutes a running team | Under 150 a team | 50 above the warning |
+| Stream's minutes left (at most hourly) | Under 120 minutes (2 games) a running team | Under 60 (1 game) a team | 50 above the warning |
 | Server errors this hour and last |  | 10 or more | Under 3 |
 | Emails waiting (a ticket's or an alert's) |  | One waiting over an hour | None waiting |
 | The month's emails, of the 3,000 included | 2,400 | 2,850 | Under 2,300 |
@@ -68,7 +68,7 @@ Each run of the 5-minute job looks at every running team's live games in the nex
 
 | Checked | Warns | Urgent |
 | --- | --- | --- |
-| Stream |  | Not answering, or fewer than 150 minutes free for each game checked |
+| Stream |  | Not answering, or fewer than 60 minutes free for each game checked |
 | Each game's Go live input | Set up but gone from Stream (Go live sets up a new one) |  |
 | The video joiner | Not answering, or its test join failed |  |
 | The 5-minute job |  | No run for 15 minutes (staging has none, and isn't asked) |

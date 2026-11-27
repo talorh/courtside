@@ -177,9 +177,12 @@ describe("the game check: each live game, 8 hours before tip-off", () => {
 		await checkGames(deps);
 		expect(await alert(deps)).toMatchObject({ level: "urgent", detail: expect.stringContaining("Stream didn't answer") });
 		deps.live.down = false;
-		deps.live.usage = { usedMinutes: 1000, limitMinutes: 1100 };
+		deps.live.usage = { usedMinutes: 1041, limitMinutes: 1100 };
 		await checkGames(deps);
-		expect(await alert(deps)).toMatchObject({ level: "urgent", detail: expect.stringContaining("only 100 minutes free for 1 game") });
+		expect(await alert(deps)).toMatchObject({ level: "urgent", detail: expect.stringContaining("only 59 minutes free for 1 game (about 60 each)") });
+		deps.live.usage = { usedMinutes: 1040, limitMinutes: 1100 };
+		await checkGames(deps);
+		expect(await alert(deps)).toMatchObject({ level: "ok", detail: expect.stringContaining("Stream answered with 60 minutes free") });
 		deps.live.usage = { usedMinutes: 65, limitMinutes: 1100 };
 		await deps.db.prepare("UPDATE platform_alerts SET checked_at = '2026-11-12T20:00:00.000Z' WHERE kind = 'sync_job'").run();
 		await checkGames(deps);

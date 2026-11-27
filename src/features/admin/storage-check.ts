@@ -9,17 +9,17 @@ import { logProblem } from "./problem-log.ts";
 import { alert, banded, thousands } from "./usage-checks.ts";
 
 const HOUR_MS = 3_600_000;
-// A game night's room (the urgent level) and about three weeks of an hour's game: the warning's notice to buy more.
-const WARN_MINUTES_A_TEAM = 300;
+// Two games a team left warns: room for the next two weeks, the notice to buy more.
+export const WARN_GAMES_A_TEAM = 2;
 
-/** The alert from Stream's figure. Scaled by the running teams (one at least), as each films about a game a week: under
- * 300 minutes a team left warns (two to three weeks before urgent; buying more is the admin's), under 150 a team is
- * urgent (one game night won't fit, the game check's own figure), and 50 above the warning clears. */
+/** The alert from Stream's figure. Scaled by the running teams (one at least), as each films about a game a week, at
+ * MINUTES_A_GAME a game: under 2 games a team left warns (buying more is the admin's), under 1 a team is urgent (one
+ * game night won't fit, the game check's own figure), and 50 above the warning clears. */
 export async function storageAlert(deps: AppDeps, usage: { usedMinutes: number; limitMinutes: number }): Promise<void> {
 	const left = Math.max(0, Math.floor(usage.limitMinutes - usage.usedMinutes));
 	const [prev, running] = await Promise.all([getAlert(deps.db, "stream_storage"), countRunningTeams(deps.db)]);
 	const teams = Math.max(1, running);
-	const [warn, urgent] = [teams * WARN_MINUTES_A_TEAM, teams * MINUTES_A_GAME];
+	const [warn, urgent] = [teams * WARN_GAMES_A_TEAM * MINUTES_A_GAME, teams * MINUTES_A_GAME];
 	// As minutes used, so higher is worse.
 	const level = banded(-left, prev?.level ?? "ok", { urgent: -(urgent - 1), warn: -(warn - 1), clear: -(warn + 49) });
 	const detail = `${left === 0 ? "No minutes left" : `${thousands(left)} minutes left`} for ${teams} ${teams === 1 ? "team" : "teams"}`;

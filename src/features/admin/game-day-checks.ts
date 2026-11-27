@@ -2,7 +2,7 @@
 // hours of tip-off (again if it's moved later, and every hour after while the alert isn't ok); Platform's button checks
 // the week's without counting as any game's 8-hour check, and its verdict stands until a game's 8-hour check (or the
 // week is up), checked again every hour while it isn't ok. The site is asked what they'll need: Stream answering with
-// minutes to spare, each game's Go live input still there, the video joiner joining its test files, the 5-minute job
+// an hour free for each game, each game's Go live input still there, the video joiner joining its test files, the 5-minute job
 // running, and no other alert up that would touch a game. One alert, game_day: ok says what was found, warn or urgent
 // raises a ticket for the admins (alerts-service.ts), and a fine check, or no live game left in the next 8 hours (the
 // week, for the button's), clears it. A run whose outside calls are used up leaves it all to the next run. Never throws.
@@ -16,8 +16,8 @@ import { setAlert } from "./alerts-service.ts";
 import { type LiveGame, liveGamesBetween, markReadyChecked } from "./game-day-repository.ts";
 import { alertFailed } from "./problem-log.ts";
 
-/** Stream minutes a game should have free: a long game and Stream's own margin. */
-export const MINUTES_A_GAME = 150;
+/** Stream minutes a game takes: about an hour, the length of a game. */
+export const MINUTES_A_GAME = 60;
 /** The 5-minute job is counted as stopped after this long without a run (usage-checks.ts says the same). */
 const SYNC_LATE_MS = 15 * 60_000;
 /** How long before tip-off a live game is checked, and how often again while the alert isn't ok. */

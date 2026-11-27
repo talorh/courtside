@@ -30,24 +30,24 @@ describe("Stream storage, from the 5-minute job at most hourly", () => {
 		return levels;
 	};
 
-	it("scales with the running teams: warns under 300 minutes a team, is urgent under 150 a team, clears 50 above the warning", async () => {
+	it("scales with the running teams: warns under 2 games a team (120 minutes), is urgent under 1 game a team (60), clears 50 above the warning", async () => {
 		const { deps, later } = clocked();
 		for (const code of ["g14.5", "b14.7", "b16.2"]) await addTeam(deps.db, { ...G14_5, id: `${code}-2026`, code });
 		await addTeam(deps.db, { ...G14_5, id: "b10.1-2026", code: "b10.1", status: "closed", closedAt: "2026-10-01T00:00:00.000Z" });
-		expect(await levelsFor(deps, later, [1201, 1199, 600, 599, 0, 1240, 1249, 1250, 1220])).toEqual(["ok", "warn", "warn", "urgent", "urgent", "warn", "warn", "ok", "ok"]);
-		expect((await getAlert(deps.db, "stream_storage"))?.detail).toBe("1,220 minutes left for 4 teams");
+		expect(await levelsFor(deps, later, [481, 479, 240, 239, 0, 520, 529, 530, 500])).toEqual(["ok", "warn", "warn", "urgent", "urgent", "warn", "warn", "ok", "ok"]);
+		expect((await getAlert(deps.db, "stream_storage"))?.detail).toBe("500 minutes left for 4 teams");
 	});
 
-	it("with one team: under 300 warns, under 150 is urgent, 350 clears", async () => {
+	it("with one team: under 120 warns, under 60 is urgent, 170 clears", async () => {
 		const { deps, later } = clocked();
-		expect(await levelsFor(deps, later, [301, 299, 149, 349, 350])).toEqual(["ok", "warn", "urgent", "warn", "ok"]);
-		expect((await getAlert(deps.db, "stream_storage"))?.detail).toBe("350 minutes left for 1 team");
+		expect(await levelsFor(deps, later, [121, 120, 119, 59, 169, 170])).toEqual(["ok", "ok", "warn", "urgent", "warn", "ok"]);
+		expect((await getAlert(deps.db, "stream_storage"))?.detail).toBe("170 minutes left for 1 team");
 	});
 
 	it("asks Stream at most once an hour, and leaves the alert as it was when Stream doesn't answer", async () => {
 		const { deps, later } = clocked();
 		const storage = vi.spyOn(deps.live, "storage");
-		deps.live.usage = { usedMinutes: 900, limitMinutes: 1100 };
+		deps.live.usage = { usedMinutes: 1000, limitMinutes: 1100 };
 		await checkStreamStorage(deps);
 		later(30);
 		await checkStreamStorage(deps);
@@ -62,21 +62,21 @@ describe("Stream storage, from the 5-minute job at most hourly", () => {
 	it("is set again from Stream as Insights or Platform opens, so minutes just bought show without waiting the hour", async () => {
 		for (const page of ["/admin", "/admin/platform"]) {
 			const { deps, later } = clocked();
-			deps.live.usage = { usedMinutes: 1000, limitMinutes: 1100 };
+			deps.live.usage = { usedMinutes: 1050, limitMinutes: 1100 };
 			await checkStreamStorage(deps);
 			expect(await level(deps, "stream_storage")).toBe("urgent");
 			later(5);
-			deps.live.usage = { usedMinutes: 1000, limitMinutes: 2100 };
+			deps.live.usage = { usedMinutes: 1050, limitMinutes: 2150 };
 			const html = await (await makeClient(deps, MANAGER)(page)).text();
 			expect(await level(deps, "stream_storage"), page).toBe("ok");
 			expect(html, page).toContain("1,100 minutes left for 1 team");
-			expect(html, page).not.toContain("100 minutes left for 1 team. Since");
+			expect(html, page).not.toContain("50 minutes left for 1 team. Since");
 		}
 	});
 
 	it("is left as it was by a page when Stream doesn't answer it", async () => {
 		const { deps, later } = clocked();
-		deps.live.usage = { usedMinutes: 1000, limitMinutes: 1100 };
+		deps.live.usage = { usedMinutes: 1050, limitMinutes: 1100 };
 		await checkStreamStorage(deps);
 		later(5);
 		deps.live.down = true;
