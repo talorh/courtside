@@ -46,7 +46,7 @@ describe("match day message", () => {
 	});
 	it("is laid out like a team's WhatsApp message: the game details, then the uniform, with no arrival time", () => {
 		expect(longDate("2026-10-23T18:30")).toBe("Friday 23 October, 6:30pm");
-		expect(matchMessage({ site: "https://saints.example", game: game({}), slots, names, video: true, uniform: "White" })).toBe(`Hi Team.
+		expect(matchMessage({ site: "https://saints.example", game: game({}), slots, names, video: true, uniform: "White" })).toBe(`Hi all,
 
 Please see below game details.
 
@@ -100,7 +100,7 @@ White uniform, pack Navy just in case.
 		const page = await (await manager("/roster/week/2026-10-19/message?uniform=White")).text();
 		expect(page).toContain("White uniform, pack Navy just in case.\n\n");
 		expect(page).toContain('data-copy="match-message"');
-		expect(page).toContain('href="https://wa.me/?text=Hi%20Team.%0A%0APlease%20see%20below');
+		expect(page).toContain('href="https://wa.me/?text=Hi%20all%2C%0A%0APlease%20see%20below');
 		expect((await makeClient(deps, "c@x.com")("/roster/week/2026-10-19/message")).status).toBe(403);
 		expect((await manager("/roster/week/2026-10-26/message")).status).toBe(404);
 	});

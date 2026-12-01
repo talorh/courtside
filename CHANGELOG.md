@@ -8,6 +8,10 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 2 Dec 2026
+
+- [Enhancement] **Roster:** The match day message for the team chat now starts "Hi all," in place of "Hi Team.".
+
 ## 27 Nov 2026
 
 - [Fix] **Alerts:** Video storage now warns when fewer than two games a team are left and is urgent under one, counting a game as an hour. It warned at five games a team before, which was too early. The game check before each game now wants an hour free for it, not two and a half.

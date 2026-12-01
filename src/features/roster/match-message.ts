@@ -43,7 +43,7 @@ export function matchMessage(o: { site: string; game: Game; slots: Slot[]; names
 		...(o.video && !g.noVideo && duties.video ? [`🎥 Video: ${who("video")} (${filming})`] : []),
 	];
 	return [
-		"Hi Team.", "Please see below game details.", [`Opponent: ${known(g.opponent) || "TBC"}`, known(g.venue) || "Venue TBC", longDate(g.startsAt)].join("\n"),
+		"Hi all,", "Please see below game details.", [`Opponent: ${known(g.opponent) || "TBC"}`, known(g.venue) || "Venue TBC", longDate(g.startsAt)].join("\n"),
 		uniformLine(o.uniform),
 		duty.join("\n"),
 	].join("\n\n");
