@@ -60,11 +60,12 @@ export function registerWatchRoutes(router: Router): void {
 		// Why the last stream wasn't saved (a test, say), while the game still has no video.
 		const last = !video && !open ? await getLatestLiveForGame(db, deps.team.id, game.id) : null;
 		const message = doneMessage(watchMessages(deps.team), url);
-		// A video being processed: since the stream that recorded it stopped, or the upload finished (the card says when
-		// it's usually ready). Never an earlier stream's stop, a test thrown away, say.
-		const stream = video?.status === "processing" ? await getLatestLiveForGame(db, deps.team.id, game.id) : null;
-		const processingSince = video?.status !== "processing" ? null
-			: (stream?.recordingVideoId === video.id ? stream.endRequestedAt : null) ?? await lastActivityAt(db, deps.team.id, game.id, "upload_finished") ?? video.createdAt;
+		// A video being processed: since processing began (a recording saved the next morning, from minutes on a phone, is
+		// dated then, not End game); for a video from before that was kept, since the stream that recorded it stopped, or
+		// the upload finished. Never an earlier stream's stop, a test thrown away, say.
+		const stream = video?.status === "processing" && !video.processingAt ? await getLatestLiveForGame(db, deps.team.id, game.id) : null;
+		const processingSince = video?.status !== "processing" ? null : video.processingAt
+			?? (stream?.recordingVideoId === video.id ? stream.endRequestedAt : null) ?? await lastActivityAt(db, deps.team.id, game.id, "upload_finished") ?? video.createdAt;
 		const liveNote = last?.status === "cancelled" && last.cancelReason ? last.cancelReason : null;
 		// A closed season: nothing new on the page (notes, scores, moving the video, who's in a clip); the banner says why.
 		const open_ = deps.team.status === "active";

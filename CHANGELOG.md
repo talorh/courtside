@@ -10,6 +10,7 @@ Builds) sends the top line, in plain words, as its message.
 
 ## 5 Dec 2026
 
+- [Fix] **Games:** A video saved the morning after its game now says Processing since the time it was saved, not the night before.
 - [Fix] **Go live:** Save what was recorded from another browser now says where the kept minutes are before saving without them.
 - [Fix] **Go live:** Go live now opens on the filmer's own game still to save, even from an earlier day, so Save what was recorded is right there.
 - [Fix] **Live streaming:** The site no longer saves a recording by itself while the phone has just started sending what it kept, and End season waits while minutes of a game are still on a phone.

@@ -60,6 +60,9 @@ describe("game page", () => {
 		await deps.db.prepare("INSERT INTO live_streams (team_id, game_id, live_input_uid, started_by, created_at, status, end_requested_at, recording_video_id) VALUES (?, ?, 'in-2', 1, ?, 'saved', ?, ?)")
 			.bind(deps.team.id, gameId, "2026-10-14T03:15:00.000Z", "2026-10-14T03:20:00.000Z", videoId).run();
 		expect(await since()).toEqual(["2:20pm", "2:45pm"]);
+		// Saved the next morning (minutes that were on the phone): since processing began, not End game the night before.
+		await deps.db.prepare("UPDATE videos SET processing_at = ? WHERE id = ?").bind("2026-10-14T20:32:00.000Z", videoId).run();
+		expect(await since()).toEqual(["7:32am", "7:57am"]);
 	});
 	it("lets admins move (only to a game without video, any of the team's) and delete", async () => {
 		const { deps, gameId, videoId } = await setup();
