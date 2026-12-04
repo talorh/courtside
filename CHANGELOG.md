@@ -8,6 +8,10 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 4 Dec 2026
+
+- [Enhancement] **Live streaming:** When End game leaves minutes of the game still on the filming phone, the site now waits 24 hours, not 12, for that phone to send them before it saves what reached it by itself.
+
 ## 2 Dec 2026
 
 - [Enhancement] **Roster:** The match day message for the team chat now starts "Hi all," in place of "Hi Team.".

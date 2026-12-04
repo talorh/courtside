@@ -24,9 +24,9 @@ export function savingPanel(card) {
 			const waiting = toGo > 0 ? ` ${Math.ceil(toGo / 1e6)} MB to go.` : "";
 			const behind = onPhoneMinutes({ waitingBytes: p.waitingBytes, earlierBytes: p.earlierBytes, bytesPerMinute: p.bytesPerMinute });
 			// On a weak signal: what's still to send is only on this phone (kept there if the page closes). End game told the
-			// site so, and it waits 12 hours for them before saving what reached it by itself (recording-save-service.ts).
+			// site so, and it waits 24 hours for them before saving what reached it by itself (recording-save-service.ts).
 			text.innerHTML = behind >= BEHIND_MINUTES
-				? `<b>Saving the video…</b> Keep this page open until it says Saved: about ${behind} minutes of the game are still only on this phone.${waiting} On Wi-Fi it's quicker. Page closed before then? Open Go live on this phone again within 12 hours of End game and tap <b>Save what was recorded</b>: they're sent first.`
+				? `<b>Saving the video…</b> Keep this page open until it says Saved: about ${behind} minutes of the game are still only on this phone.${waiting} On Wi-Fi it's quicker. Page closed before then? Open Go live on this phone again within 24 hours of End game and tap <b>Save what was recorded</b>: they're sent first.`
 				: `<b>Saving the video…</b> Keep this page open.${waiting}`;
 		},
 		saved() {

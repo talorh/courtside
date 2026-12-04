@@ -159,22 +159,21 @@ describe("saving what was recorded when the phone stopped", () => {
 			expect(await row()).toMatchObject({ status: "saved" });
 		}
 	});
-	it("after End game with minutes of the game still on the phone, it waits 12 quiet hours, as with no End game, so the phone can send them", async () => {
+	it("after End game with minutes of the game still on the phone, it waits 24 quiet hours, not 12, so the phone has a day to send them", async () => {
 		const { deps, gameId, sam, video, later, reached, row } = await filmed();
 		later(60);
 		expect((await sam(`/api/live/${gameId}/end`, jsonBody({ recordedSeconds: 3600, cause: "tapped", keptMinutes: 10 }))).status).toBe(200);
 		reached([1, 2], 1);
-		// The parent locked the phone and drove home: nothing for an hour.
-		later(60);
+		// The parent locked the phone and went home: nothing for 23 hours, past the 12 a recording with no End game gets.
+		later(23 * 60);
 		await runSync(deps);
 		expect((await video()).status).toBe("uploading");
-		// Back on Wi-Fi at 9 hours, Go live sends what the phone kept, then the page is closed before it saves.
-		later(8 * 60);
+		// Back on Wi-Fi the next evening, Go live sends what the phone kept, then the page is closed before it saves.
 		reached([1, 2, 3, 4], 0);
-		later(11 * 60);
+		later(24 * 60 - 1);
 		await runSync(deps);
 		expect((await video()).status).toBe("uploading");
-		later(61);
+		later(2);
 		await runSync(deps);
 		expect(await video()).toMatchObject({ status: "processing", streamUid: "uid-1" });
 		expect(deps.originals.completed[0]?.parts.map((p) => p.partNumber)).toEqual([1, 2, 3, 4]);

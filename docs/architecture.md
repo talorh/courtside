@@ -395,10 +395,11 @@ sequenceDiagram
  again every 20 seconds, saying so beside the button, until it's saved; every
  answer is a `live_save` log line. If nothing reached R2, the recording is deleted and the game is free. The
  5-minute job does the same by itself: half an hour after End game with no part since (the phone had only its last
- parts to send, so its page has gone), or 12 quiet hours after an End game that said minutes of the game were still
- only on the phone (End game's `keptMinutes`, `live_streams.end_kept_minutes`: on a weak signal the parent may lock the
- phone and go home, and reopening Go live there sends them), or, with no End game, once a recording is 12 hours old
- and has been quiet that long (the night for the phone to reach Wi-Fi or better signal and send the rest).
+ parts to send, so its page has gone), or 24 quiet hours after an End game that said minutes of the game were still
+ only on the phone (`KEPT_QUIET_HOURS`; End game's `keptMinutes`, `live_streams.end_kept_minutes`: on a weak signal
+ the parent may lock the phone and go home, and reopening Go live there up to the next evening sends them), or, with
+ no End game, once a recording is 12 hours old and has been quiet that long (the night for the phone to reach Wi-Fi
+ or better signal and send the rest).
 - **Carrying on after the page closed** (`browser-live-continue.ts`, `recording-segments-*.ts`, `join-service.ts`,
  `public/golive-recover.js`, `golive-stream.js`; design: the design notes): the same
  phone, reopening Go live while the stream is open and not ended, is offered **Carry on streaming** (the panel sits
@@ -443,7 +444,7 @@ sequenceDiagram
  left where the browser allows it (`beforeunload`; iPhone Safari doesn't ask). Minutes still on the phone are shown at
  the phone's own rate (`bytesPerMinute`, in the progress and the note, after a minute's recording; an iPhone records at
  about 4.5 Mbps whatever the 2.5 Mbps asked), but End game's `keptMinutes` stays at 2.5 Mbps, as before, so the
- site waits its 12 hours once about 20 MB or more is still on the phone.
+ site waits its 24 hours once about 20 MB or more is still on the phone.
  Families' player (`whep.js`, `whep-wait.js`) asks the game's page whether the stream is over once no frame has come
  for 3 seconds, and again every 5 seconds for the first 20 (and every minute, and when the page is looked at
  again): End game reloads it to the Full time card within seconds. Otherwise, from 5 seconds
@@ -506,7 +507,7 @@ sequenceDiagram
  call to Stream. Not on `/`, `/games` (their Live now cards), `/live` or the live game's own page. A failed read
  leaves the bar off (`live_bar_failed`).
 - **The 5-minute job** (`live-sync.ts`, its first step): connected, once the recording has started and until Stop, logs
- `live_started` once and bumps `last_live_at`; a recording quiet for half an hour after End game, or 12 hours without one or after one that left minutes on the phone, is saved; one that was deleted closes its
+ `live_started` once and bumps `last_live_at`; a recording quiet for half an hour after End game, or 12 hours without one, or 24 after one that left minutes on the phone, is saved; one that was deleted closes its
  row; an input nobody used closes after a day.
 
 ### From an external app (RTMPS)

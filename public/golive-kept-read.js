@@ -11,7 +11,7 @@ const WAIT_MS = 2000;
 export const CHECKING = "Checking what's on this phone…";
 export const UNREADABLE = "This phone's copy of the recording couldn't be read just now, so nothing has been saved yet: "
 	+ "it's still on the phone. Close any other tabs, wait a few seconds, then tap Save again. Left alone, the site saves "
-	+ "what reached it by itself within 12 hours.";
+	+ "what reached it by itself within a day.";
 
 /** Tells the site's log what went wrong on the phone (golive-watch.js sends the rest). */
 export const reportProblem = (gameId, what) => api(`/api/live/${gameId}/events`, { events: [{ s: 0, what: what.slice(0, 160), p: true }] })

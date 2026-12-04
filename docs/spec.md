@@ -153,8 +153,8 @@ recording waits. A camera that comes back carries on by itself; one the phone sw
 landscape, whichever way the phone was held when a camera started. On a weak signal the recording is sent behind the
 game; once minutes of it are only on the phone, the camera screen and the Saving panel say how many, and to keep the
 page open until Saved. A page closed after End game is saved by the site from what reached it half an hour later, or,
-if End game left minutes of the game on the phone, 12 hours later, so reopening Go live on that phone can still send
-them (as with no End game).
+if End game left minutes of the game on the phone, 24 hours later, so reopening Go live on that phone up to the next
+evening can still send them (with no End game, 12 hours).
 
 - **Closed by mistake?** (Safari closed, the phone restarted, the tab killed.) Reopen Go live on the same phone: it
  remembers the recording and offers **Carry on streaming**. The button counts down while the last of the recording

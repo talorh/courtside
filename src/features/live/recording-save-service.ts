@@ -15,14 +15,18 @@ import { stillStreaming } from "./live-log.ts";
 export const STILL_SENDING_SECONDS = 120;
 // The cron saves a recording by itself: with no End game (the page died mid-game), once it's this old and nothing has
 // come from its phone for as long, so a phone has the night to find Wi-Fi. After End game with minutes of the game still
-// only on the phone (a weak signal), the same: the parent may lock it and go home. After End game with none, the phone
-// has only its last parts to send, so this long with none means its page has gone.
+// only on the phone (a weak signal), a day: the parent may lock it, go home and not open Go live until the next evening.
+// After End game with none, the phone has only its last parts to send, so this long with none means its page has gone.
 export const QUIET_HOURS = 12;
+export const KEPT_QUIET_HOURS = 24;
 export const ENDED_QUIET_MINUTES = 30;
 
-/** Whether the cron gives the phone QUIET_HOURS, not ENDED_QUIET_MINUTES: no End game, or one that left minutes on it. */
-export const waitsForPhone = (stream: Pick<LiveStream, "endRequestedAt" | "endKeptMinutes">): boolean =>
-	stream.endRequestedAt === null || (stream.endKeptMinutes ?? 0) > 0;
+/** How long the cron gives the phone: KEPT_QUIET_HOURS after an End game that left minutes on it, QUIET_HOURS with no
+ * End game, ENDED_QUIET_MINUTES after one that left none. */
+export function quietSecondsFor(stream: Pick<LiveStream, "endRequestedAt" | "endKeptMinutes">): number {
+	if (stream.endRequestedAt === null) return QUIET_HOURS * 3600;
+	return (stream.endKeptMinutes ?? 0) > 0 ? KEPT_QUIET_HOURS * 3600 : ENDED_QUIET_MINUTES * 60;
+}
 
 /**
  * A recording whose phone stopped part way (page closed, flat battery) becomes the game video from R2's own list of
@@ -98,13 +102,13 @@ async function decideSave(deps: TeamDeps, member: Member, gameId: number): Promi
 
 /**
  * Cron, for an open stream whose phone isn't streaming: a recording nothing has come from for long enough is saved by
- * itself (flat battery, the page closed for good or closed as Saving appeared). Half an hour after End game; 12 hours
+ * itself (flat battery, the page closed for good or closed as Saving appeared). Half an hour after End game; 24 hours
  * after an End game that left minutes on the phone; without one, 12 hours after Go live. True if it was dealt with.
  */
 export async function saveIfStopped(deps: TeamDeps, stream: LiveStream): Promise<boolean> {
 	const video = stream.recordingVideoId ? await getVideo(deps.db, deps.team.id, stream.recordingVideoId) : null;
 	if (video?.status !== "uploading") return false;
-	const quietSeconds = waitsForPhone(stream) ? QUIET_HOURS * 3600 : ENDED_QUIET_MINUTES * 60;
+	const quietSeconds = quietSecondsFor(stream);
 	const since = Date.parse(stream.endRequestedAt ?? video.createdAt);
 	if (deps.now().getTime() - since < quietSeconds * 1000) return false;
 	const result = await saveRecordedSoFar(deps, stream, video, quietSeconds);
