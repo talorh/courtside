@@ -28,11 +28,13 @@ export function leadingRun(parts: StoredPart[]): StoredPart[] {
 	return run;
 }
 
-/** When the newest part of any still-open segment reached R2, or the newest segment began if that's later (its first
- * part may still be going up). */
+/** When the newest part of any still-open segment reached R2, a phone last asked where to send one, or the newest
+ * segment began, whichever is latest: a part may still be going up. */
 export async function lastPartAt(deps: TeamDeps, video: Video): Promise<string> {
 	const later = await listSegments(deps.db, deps.team.id, video.id);
-	let latest = later.reduce((at, s) => (s.createdAt > at ? s.createdAt : at), video.createdAt);
+	// A part asked for counts too: it may still be going up, so it isn't quiet yet.
+	const start = video.partsAskedAt && video.partsAskedAt > video.createdAt ? video.partsAskedAt : video.createdAt;
+	let latest = later.reduce((at, s) => (s.createdAt > at ? s.createdAt : at), start);
 	for (const s of [{ r2Key: video.r2Key!, r2UploadId: video.r2UploadId }, ...later]) {
 		if (!s.r2UploadId) continue;
 		for (const p of (await deps.presigner.listParts(s.r2Key, s.r2UploadId)) ?? []) if (p.uploaded > latest) latest = p.uploaded;

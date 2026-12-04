@@ -7,7 +7,7 @@ import { gameName } from "../games/game-log.ts";
 import { getGame } from "../games/games-repository.ts";
 import { getActiveMember } from "../members/members-repository.ts";
 
-export type LiveLogAction = "live_started" | "live_ended" | "live_test" | "live_saved" | "live_continued" | "video_joined" | "join_failed" | "first_part_kept";
+export type LiveLogAction = "live_started" | "live_ended" | "live_test" | "live_saved" | "live_continued" | "video_joined" | "join_failed" | "first_part_kept" | "kept_emailed";
 /** How a stream ended, as the Go live page says: End game tapped, or the phone switched the camera off. */
 export type StopCause = "tapped" | "camera";
 

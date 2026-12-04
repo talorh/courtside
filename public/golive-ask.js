@@ -29,3 +29,13 @@ export async function askUntilReady(path, body, button, doing, readying, tell) {
 		button.textContent = was;
 	}
 }
+
+/** The site's answer to a Save from a page that didn't film the game, when End game left minutes on the phone that did:
+ * says where they are, and `button` now offers to save without them. True if that was the answer. */
+export function keptElsewhere(answer, button, tell) {
+	if (answer?.status !== "elsewhere") return false;
+	const n = answer.keptMinutes;
+	tell(`Nothing has been saved yet. End game left about ${n} ${n === 1 ? "minute" : "minutes"} of this game on the phone that filmed it, in the browser it filmed in (usually Safari on an iPhone, Chrome on Android). If that phone hasn't sent them, open Go live there and tap Save what was recorded. If this is that phone and browser, they're no longer on it: tap Save without those minutes.`);
+	button.textContent = "Save without those minutes";
+	return true;
+}

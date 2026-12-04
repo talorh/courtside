@@ -42,6 +42,7 @@ export const EVENTS: Record<LogEvent, { name: string; tone: Tone; kind: LogKind 
 		live_app_chosen: ["External app chosen", "plain"], live_app_camera: ["Back to the camera", "plain"], live_app_stopped: ["App game ended", "plain"],
 		live_started: ["Went live", "plain"], live_ended: ["Game ended", "plain"], live_test: ["Stream thrown away", "warn"], live_saved: ["Stream saved", "plain"],
 		live_continued: ["Stream carried on", "plain"], video_joined: ["Video joined", "plain"], join_failed: ["Join failed", "warn"], first_part_kept: ["First part kept", "warn"],
+		kept_emailed: ["Filmer emailed", "warn"],
 	}),
 	...each("photos", {
 		photo_added: ["Photos added", "plain"], photo_deleted: ["Photos deleted", "warn"], photo_kept: ["Photo kept", "plain"],

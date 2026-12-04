@@ -676,7 +676,7 @@ export const scenarios = [
 		phones: ["android"],
 		async run(t) {
 			await t.openGoLive({ recordingVideoId: VIDEO_ID, mine: true });
-			await t.until(() => t.visible("[data-recover-other]"), "the page to say the recording isn't on this phone");
+			await t.until(() => t.visible("[data-recover-other]"), "the page to say the recording isn't in this browser");
 			await t.tap('[data-act="discard"]');
 			await t.until(() => t.visible("[data-discardask]"), "the page to ask first");
 			t.check(t.harness.calls(`POST /api/uploads/${VIDEO_ID}/abort`).length === 0, "one tap deletes nothing");

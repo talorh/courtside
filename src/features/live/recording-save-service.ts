@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { TeamDeps } from "../../app/deps.ts";
 import { forbidden, notFound } from "../../app/errors.ts";
 import { hasRole } from "../../auth/permissions.ts";
@@ -7,6 +8,7 @@ import { deleteVideo } from "../videos/video-removal-service.ts";
 import { getVideo, type Video } from "../videos/videos-repository.ts";
 import { finishLive, getLatestLiveForGame, getOpenLiveForGame, type LiveStream } from "./live-repository.ts";
 import { switchOff } from "./live-service.ts";
+import { clearKeptMinutes } from "./kept-email-repository.ts";
 import { finishSegments, lastPartAt, leadingRun } from "./recording-segments-service.ts";
 import { listSegments } from "./recording-segments-repository.ts";
 import { stillStreaming } from "./live-log.ts";
@@ -72,16 +74,21 @@ export const ASK_AGAIN_SECONDS = 20;
 /** `sending`: a part arrived in the last 2 minutes (or the recording is newer than that); `streaming`: Stream still has
  * a phone connected (it says so for up to 2 minutes after one has gone). Both ask the page to wait `retryIn` seconds and
  * ask again. `waitLeft`: while sending, the seconds until the last part is two minutes old (the page counts it down). */
-export type SaveAnswer = { status: "saved" | "nothing" } | { status: "sending" | "streaming"; retryIn: number; waitLeft?: number };
+export type SaveAnswer = { status: "saved" | "nothing" } | { status: "sending" | "streaming"; retryIn: number; waitLeft?: number }
+	| { status: "elsewhere"; keptMinutes: number };
+
+/** `here`: from the page that filmed it (it sends what it kept first); `without`: saving knowing End game left minutes
+ * on that phone, which won't be in the video. */
+export const saveSchema = z.object({ here: z.boolean().optional(), without: z.boolean().optional() });
 
 /** Go live's "Save what was recorded": the filmer, from any phone, or a coach or team manager. Asking twice is fine. */
-export async function saveRecording(deps: TeamDeps, member: Member, gameId: number): Promise<SaveAnswer> {
-	const answer = await decideSave(deps, member, gameId);
+export async function saveRecording(deps: TeamDeps, member: Member, gameId: number, o: z.infer<typeof saveSchema> = {}): Promise<SaveAnswer> {
+	const answer = await decideSave(deps, member, gameId, o);
 	console.log(JSON.stringify({ event: "live_save", teamId: deps.team.id, gameId, memberId: member.id, ...answer }));
 	return answer;
 }
 
-async function decideSave(deps: TeamDeps, member: Member, gameId: number): Promise<SaveAnswer> {
+async function decideSave(deps: TeamDeps, member: Member, gameId: number, o: z.infer<typeof saveSchema>): Promise<SaveAnswer> {
 	const { db } = deps;
 	const open = await getOpenLiveForGame(db, deps.team.id, gameId);
 	if (!open) {
@@ -94,6 +101,12 @@ async function decideSave(deps: TeamDeps, member: Member, gameId: number): Promi
 	if (video.uploadedBy !== member.id && !hasRole(member.role, "coach")) throw forbidden("Only the parent who filmed it, a coach or a team manager can save it.");
 	// A phone still streaming it, or one that just stopped (a Stream hiccup reads as not streaming, as on the pages).
 	if (!open.endRequestedAt && await stillStreaming(deps, open)) return { status: "streaming", retryIn: ASK_AGAIN_SECONDS };
+	// End game left minutes on the phone that filmed: saved from anywhere else, they'd be left out for good, and that
+	// phone's page would then let them go. So the page says where they are, and saves without them only when asked to.
+	const kept = open.endKeptMinutes ?? 0;
+	if (kept > 0 && !o.here && !o.without) return { status: "elsewhere", keptMinutes: kept };
+	// The page that filmed it asks after sending what it kept: none is left on the phone, whatever happens to this Save.
+	if (kept > 0 && o.here) await clearKeptMinutes(deps.db, deps.team.id, open.id);
 	const result = await saveRecordedSoFar(deps, open, video, STILL_SENDING_SECONDS);
 	if (result !== "sending") return { status: result };
 	const waitLeft = Math.max(1, Math.ceil(STILL_SENDING_SECONDS - (deps.now().getTime() - Date.parse(await lastPartAt(deps, video))) / 1000));

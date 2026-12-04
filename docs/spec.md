@@ -22,8 +22,8 @@ first; it carries any number of teams, each seeing only its own.
 
 What it isn't: there are no stats, live scores, comments or chat. WhatsApp stays the team chat in most teams (the
 Roster's WhatsApp message is pasted into it), and game analysis is for Superstat (superstat.com.au), to which a team
-manager or coach can send a game's HD download; Help's "What is the aim here?" says both. Who gets access is each team manager's call. The only email a family gets is its
-sign-in code. Players' names appear only on highlight clips and the home page's squad.
+manager or coach can send a game's HD download; Help's "What is the aim here?" says both. Who gets access is each team manager's call. A family gets its sign-in code by email,
+and the parent who filmed a game an email if part of it is still on their phone an hour after End game. Players' names appear only on highlight clips and the home page's squad.
 
 **The most important thing is that uploading is dead simple for non-technical parents.** The same goes for going
 live: no apps, nothing typed, one phone.
@@ -127,7 +127,8 @@ Files first and the camera settings that keep a game to about 4 GB (1080p at 30 
 
 Every live stream starts from the Go live page, the same on iPhone and Android, with no app. The one exception is a game filmed by an AI
 tracking camera, whose own app has to hold the camera: see "From an external app" below. Go live offers only games set to Live stream,
-today's and upcoming ones, and says when today's is set to be recorded instead. It picks the game being filmed, else
+today's and upcoming ones, and says when today's is set to be recorded instead. It picks the game this filmer is filming today, else one of theirs still to save from an
+earlier day, else the game being filmed, else
 today's next game still to finish (one starting within half an hour, in its warm-up, before one under way that nobody
 is streaming), else the next one coming up.
 
@@ -154,7 +155,11 @@ landscape, whichever way the phone was held when a camera started. On a weak sig
 game; once minutes of it are only on the phone, the camera screen and the Saving panel say how many, and to keep the
 page open until Saved. A page closed after End game is saved by the site from what reached it half an hour later, or,
 if End game left minutes of the game on the phone, 24 hours later, so reopening Go live on that phone up to the next
-evening can still send them (with no End game, 12 hours).
+evening can still send them (with no End game, 12 hours). If those minutes still haven't arrived an hour after End
+game, the site emails the parent who filmed it, once: the steps to send them and when the site saves without them.
+It has no link, as an email app may open one in a browser of its own, which doesn't have those minutes: it says to
+open the browser that filmed (usually Safari on an iPhone, Chrome on Android) and type the site's address. Go live
+opens on a filmer's own game still to save, whatever day it was filmed.
 
 - **Closed by mistake?** (Safari closed, the phone restarted, the tab killed.) Reopen Go live on the same phone: it
  remembers the recording and offers **Carry on streaming**. The button counts down while the last of the recording
@@ -730,14 +735,18 @@ and record of the team, except what the download log names (kept its two years).
 
 ## Emails and monitoring
 
-The site sends email from alerts@saints.example, and never to families:
+The site sends email from alerts@saints.example, and to families only their sign-in codes and the filming parent's
+email below:
 
 - to the **site's admins**: support tickets and their replies, the site's own monitoring tickets, admins being added or
  removed, and Platform's test email;
 - to a **new team's team manager**: their welcome (Reply-To the admin who onboarded the team), in the site's style
  (its green bar with Courtside and the logo, a card a section). Only what they need to start:
  signing in, the five setup steps, and Help for the rest;
-- to a **team manager about their own ticket**: the admin's replies and when it's resolved (Reply-To the admin).
+- to a **team manager about their own ticket**: the admin's replies and when it's resolved (Reply-To the admin);
+- to the **parent who filmed a game**, once, when End game left minutes of it on their phone and they haven't reached
+ the site an hour later: how to send them (in the browser that filmed, opened by hand: no link), and when the site saves without them.
+ Replies aren't read, so it says to ask their team manager.
 
 **Monitoring** watches video storage, photos against Images' 100,000, the sign-in (Platform's Sign-ins row, and a ticket when codes are paused), the
 database's size, server errors, emails not going, the month's emails, the 3am and 5-minute jobs, each team against

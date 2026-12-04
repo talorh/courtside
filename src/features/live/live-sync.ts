@@ -5,6 +5,7 @@ import { runEach } from "../../shared/run-each.ts";
 import { advanceAppLive } from "./app-live-sync.ts";
 import { advanceBrowserLive } from "./browser-live-service.ts";
 import { switchOff } from "./live-service.ts";
+import { emailIfKept } from "./kept-email.ts";
 import { saveIfStopped } from "./recording-save-service.ts";
 import { cancelIfUnused, type LiveStream, listOpenLive, setLastLive, wasStreamed } from "./live-repository.ts";
 
@@ -31,8 +32,10 @@ export async function advanceStream(deps: TeamDeps, stream: LiveStream, counts: 
 	const connected = wasStreamed(stream) && !stream.endRequestedAt && await deps.live.isConnected(stream.liveInputUid);
 	if (connected) await noteLive(deps, stream, counts);
 	if (stream.recordingVideoId !== null) {
-		// Its phone stopped part way, long ago (flat battery, page closed for good): what reached R2 is saved.
+		// Its phone stopped part way, long ago (flat battery, page closed for good): what reached R2 is saved. Before
+		// that, a parent whose phone End game left minutes of the game on is emailed what to do.
 		if (!connected && (await saveIfStopped(deps, stream))) return;
+		if (!connected) await emailIfKept(deps, stream);
 		return advanceBrowserLive(deps, stream, connected);
 	}
 	// Checked again as it's written: Go live may have been opened or started since the run read the stream.

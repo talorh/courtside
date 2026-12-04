@@ -1,6 +1,6 @@
 // Email: Cloudflare Email Sending's binding, from the site's one sender address only (the binding
 // refuses any other sender). Thin, like every platform client. features/admin/admin-mail.ts is the only code allowed to
-// use it (scripts/rules.mjs): to the site's admins, and to a team manager about their own team.
+// use it (scripts/rules.mjs): to the site's admins, to a team manager about their own team, and to a game's filmer.
 
 /** `html`: the same email formatted (a team's welcome, a sign-in code), beside its plain text. */
 export interface OutgoingEmail { to: string[]; subject: string; text: string; html?: string; replyTo?: string }

@@ -30,7 +30,7 @@ ${table(["Word", "What it means here"], [
 		["Managed challenge", "Cloudflare's own check on a page load from someone not signed in: a verify-you're-human page when Cloudflare isn't sure."],
 		["Rate limiting", "Too many requests from one address in a short time are blocked for a while: here, more than 60 writes or API calls in 10 seconds."],
 		["HSTS", `A header telling browsers to use HTTPS for ${CLUB.domain} always. Set on the zone and sent by the Worker.`],
-		["Email Sending", `Cloudflare sending email for us from ${mailFrom()}: codes, welcomes, tickets and alerts. Workers Paid includes 3,000 a month.`],
+		["Email Sending", `Cloudflare sending email for us from ${mailFrom()}: codes, welcomes, tickets, alerts, and a filmer's email about minutes still on their phone. Workers Paid includes 3,000 a month.`],
 		["Email Routing", `Cloudflare receiving email for ${CLUB.domain} and forwarding it: security@ goes to the owner.`],
 		["SPF, DKIM, DMARC", `DNS records that let other mail systems check an email really came from ${CLUB.domain}, and tell them to reject one that didn't.`],
 		["Artifacts", "Cloudflare's git hosting. The site's code lives there, in the account (Where the code lives)."],

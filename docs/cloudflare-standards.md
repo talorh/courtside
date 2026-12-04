@@ -172,7 +172,8 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
 
 - Through the Worker's binding (`ADMIN_MAIL`, `bindings.sendEmail`), which only sends from `alerts@saints.example`, on
  saints.example's own records (`cf-bounce.saints.example`). No token or secret.
-- Only `features/admin/admin-mail.ts` sends, and only to the site's admins or a team manager about their own team,
+- Only `features/admin/admin-mail.ts` sends, and only to the site's admins, a team manager about their own team, or a
+ game's filmer about minutes still on their phone,
  read from D1 when it sends. Workers Paid includes 3,000 emails a month, far more than the site sends.
 
 ## Workers AI

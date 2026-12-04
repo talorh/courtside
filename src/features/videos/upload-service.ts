@@ -10,7 +10,7 @@ import type { Member } from "../members/members-repository.ts";
 import { deleteVideo } from "./video-removal-service.ts";
 import { finishUpload } from "./upload-finish.ts";
 import { insertUploadVideo } from "./video-writes-repository.ts";
-import { getActiveVideoForGame, type Video } from "./videos-repository.ts";
+import { getActiveVideoForGame, notePartsAsked, type Video } from "./videos-repository.ts";
 import { record } from "../activity/activity-service.ts";
 import { requireVideo } from "./watch-service.ts";
 import { footageDue } from "../teams/team-code.ts";
@@ -107,6 +107,7 @@ export async function partUrls(deps: TeamDeps, member: Member, videoId: number, 
 	const upload = await requireActiveUpload(deps, member, videoId);
 	checkParts(upload, partNumbers);
 	const target = await uploadFor(deps, upload, segment);
+	await notePartsAsked(deps.db, deps.team.id, videoId, deps.now().toISOString());
 	const entries = await Promise.all(partNumbers.map(async (n) => [n, await deps.presigner.partUrl(target.r2Key, target.r2UploadId, n)] as const));
 	return Object.fromEntries(entries);
 }

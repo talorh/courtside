@@ -27,6 +27,8 @@ interface LivePageProps {
 	mine: boolean;
 	/** End game was tapped: nothing can stream to this game again. */
 	ended: boolean;
+	/** Minutes End game left on the phone that filmed it, while its recording is still to save. */
+	kept?: number;
 	/** The game is set to stream from an external app, not this page's camera: what its card shows. */
 	app: AppLive | null;
 	/** Today's games set to be recorded rather than live streamed (the Fixture): not offered, and the page says why. */
@@ -57,7 +59,7 @@ function useAppButton(p: LivePageProps): SafeHtml | "" {
 
 function streamStep(p: LivePageProps): SafeHtml {
 	if (p.app) return html`<div class="step"><span class="n live" aria-hidden="true">2</span><div class="stack">${appLiveCard(p.selected!.id, p.app)}</div></div>`;
-	return html`<div class="step"><span class="n live" aria-hidden="true">2</span><div class="stack">${webLiveCard(p.selected!.id, p.recordingVideoId, p.ended, p.mine, teamCopy(p.frame.team).ask)}${useAppButton(p)}</div></div>`;
+	return html`<div class="step"><span class="n live" aria-hidden="true">2</span><div class="stack">${webLiveCard(p.selected!.id, p.recordingVideoId, p.ended, p.mine, teamCopy(p.frame.team).ask, p.kept)}${useAppButton(p)}</div></div>`;
 }
 
 const APP_AGAIN = "Streaming from the external app again? Tap Use an external app instead, then copy the Server and Stream key into the camera's app afresh: the ones it saved may not work any more.";

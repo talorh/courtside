@@ -5,7 +5,7 @@ import { keepAwake } from "./awake.js";
 import { dropKept, earlierNoted, minutesOf } from "./golive-kept.js";
 import { CHECKING, UNREADABLE, holdingPage, readKept, reportProblem, sendWhileStreaming, withBar } from "./golive-kept-read.js";
 import { stateKey } from "./golive-rec.js";
-import { askUntilReady } from "./golive-ask.js";
+import { askUntilReady, keptElsewhere } from "./golive-ask.js";
 import { buttonRunner } from "./golive-run.js";
 import { api } from "./upload-net.js";
 import { load } from "./upload-state.js";
@@ -74,6 +74,7 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 		bringOnScreen(panel, btn(canCarryOn ? "continue" : "save"));
 		const others = (busy) => { btn("save").disabled = btn("discard").disabled = btn("discardyes").disabled = btn("continue").disabled = busy; };
 		const ask = panel.querySelector("[data-discardask]");
+		let without = false; // the site said End game left minutes on the phone that filmed, and the next tap saves anyway
 		const asking = (on) => { ask.hidden = !on; btn("discard").hidden = on; };
 		btn("continue").onclick = () => run(btn("continue"), async () => {
 			others(true);
@@ -118,7 +119,7 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 				btn("save").textContent = "Saving…";
 				status = await holdingPage(async () => {
 					if (k?.bytes > 0) await k.send(withBar(tell, bar));
-					return (await askUntilReady(`/api/live/${gameId}/save`, {}, btn("save"), "Saving", "Getting ready to save…", tell)).status;
+					return askUntilReady(`/api/live/${gameId}/save`, { here, without }, btn("save"), "Saving", "Getting ready to save…", tell);
 				}).catch((err) => {
 					// The phone's storage failing part way: nothing is saved, and the next tap reads it afresh.
 					if (!err?.storage) throw err;
@@ -132,9 +133,10 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 				awake.release();
 				btn("save").textContent = label;
 			}
+			if (keptElsewhere(status, btn("save"), tell)) return void (without = true);
 			dropKept(gameId).catch((err) => console.warn(`recording store: ${err}`));
 			ask.hidden = btn("save").hidden = btn("discard").hidden = btn("continue").hidden = true;
-			tell(status === "saved" ? "Saved. What was recorded will be in Watch games in about 20 to 25 minutes."
+			tell(status.status === "saved" ? "Saved. What was recorded will be in Watch games in about 20 to 25 minutes."
 				: "Nothing had reached the site yet, so there was nothing to save. Reload the page to go live again.");
 		});
 		btn("discard").onclick = () => { asking(true); btn("discardno").focus(); };

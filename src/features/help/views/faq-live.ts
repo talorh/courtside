@@ -43,7 +43,10 @@ behind the game: if the page says minutes of the game are only on this phone, ke
 buzzer until it says <b>Saved</b> (on Wi-Fi if you can). Closed it before then? Those minutes are kept on the phone:
 open <b>Go live</b> again on that phone within 24 hours of End game and tap <b>Save what was recorded</b>, and they're
 sent first, with a bar showing how far it's got: keep the page open until it says <b>Saved</b> (the site waits that
-long for them before it saves what reached it by itself). Closed the page just as it
+long for them before it saves what reached it by itself). If they still haven't arrived an hour after End game, the
+site emails you these steps. Open the browser you filmed in yourself (not a link in the email: an email app may open
+it in another browser, which doesn't have them), and tap <b>Go live</b>: it opens on your game. Opened in another
+browser, Go live says where those minutes are rather than saving without them. Closed the page just as it
 said Saving, with nothing left on the phone? It saves itself half an hour later, and the video turns up in Watch games as usual.</li>
 <li><b>Phone getting hot?</b> A whole game of streaming and recording warms a phone up, more so in a case, in the sun
 or while it charges. Before the game, take it out of its case, keep it out of direct sun and turn the screen brightness

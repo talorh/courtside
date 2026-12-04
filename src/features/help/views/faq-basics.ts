@@ -29,7 +29,7 @@ with their own email. The site's admins can also open any team, to help when som
 
 /** What the site keeps about a person, for how long, and who to ask. */
 export const faqKeptAboutMe = (h: HelpFor) => faqItem("about-me", "What does the site keep about me?", html`<p>Your email, to sign
-you in, and the name ${h.c.ask} gives you. For each phone or computer you sign in on, what it is (say, iPhone, Safari),
+you in (and, if you filmed a game and part of it is still on your phone, to tell you how to send it), and the name ${h.c.ask} gives you. For each phone or computer you sign in on, what it is (say, iPhone, Safari),
 until its 30 days are up. Each sign-in attempt, and the internet address it came from, is kept a month to stop misuse. Which
 view each phone or computer uses, the mobile one or the desktop one, is noted once when it's first seen or changes, and
 kept a month too.</p>

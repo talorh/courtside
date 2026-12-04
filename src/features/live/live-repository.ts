@@ -8,8 +8,9 @@ export interface LiveStream {
 	lastLiveAt: string | null;
 	/** The filmer tapped End game: nothing can stream to the game again. */
 	endRequestedAt: string | null;
-	/** Minutes of the game still only on the filming phone at End game, as its page said (null: it didn't say). */
-	endKeptMinutes: number | null;
+	/** Minutes of the game still only on the filming phone at End game, as its page said (null: it didn't say), and when
+	 * its filmer was emailed about them (kept-email.ts). */
+	endKeptMinutes: number | null; keptEmailAt: string | null;
 	createdAt: string;
 	status: "open" | "saved" | "cancelled";
 	/** Why it closed without saving, in words for the filmer. */
@@ -22,14 +23,14 @@ export interface LiveStream {
 
 interface Row {
 	id: number; game_id: number; live_input_uid: string; started_by: number | null; last_live_at: string | null;
-	end_requested_at: string | null; end_kept_minutes: number | null; created_at: string; status: LiveStream["status"]; cancel_reason: string | null;
+	end_requested_at: string | null; end_kept_minutes: number | null; kept_email_at: string | null; created_at: string; status: LiveStream["status"]; cancel_reason: string | null;
 	recording_video_id: number | null; source: LiveSource;
 }
 
-const COLUMNS = "id, game_id, live_input_uid, started_by, last_live_at, end_requested_at, end_kept_minutes, created_at, status, cancel_reason, recording_video_id, source";
+const COLUMNS = "id, game_id, live_input_uid, started_by, last_live_at, end_requested_at, end_kept_minutes, kept_email_at, created_at, status, cancel_reason, recording_video_id, source";
 const toLive = (r: Row): LiveStream => ({
 	id: r.id, gameId: r.game_id, liveInputUid: r.live_input_uid, startedBy: r.started_by, lastLiveAt: r.last_live_at,
-	endRequestedAt: r.end_requested_at, endKeptMinutes: r.end_kept_minutes, createdAt: r.created_at, status: r.status, cancelReason: r.cancel_reason,
+	endRequestedAt: r.end_requested_at, endKeptMinutes: r.end_kept_minutes, keptEmailAt: r.kept_email_at, createdAt: r.created_at, status: r.status, cancelReason: r.cancel_reason,
 	recordingVideoId: r.recording_video_id, source: r.source,
 });
 
@@ -71,7 +72,7 @@ export async function insertLive(
  * from the camera (an app is chosen again each time). */
 export async function reopenLive(db: D1Database, teamId: string, id: number, startedBy: number, nowIso: string): Promise<void> {
 	await db.prepare(`UPDATE live_streams SET status = 'open', started_by = ?, created_at = ?, last_live_at = NULL,
-		end_requested_at = NULL, end_kept_minutes = NULL, finished_at = NULL, cancel_reason = NULL, recording_video_id = NULL, source = 'camera' WHERE team_id = ? AND id = ? AND status = 'cancelled'`)
+		end_requested_at = NULL, end_kept_minutes = NULL, kept_email_at = NULL, finished_at = NULL, cancel_reason = NULL, recording_video_id = NULL, source = 'camera' WHERE team_id = ? AND id = ? AND status = 'cancelled'`)
 		.bind(startedBy, nowIso, teamId, id).run();
 }
 

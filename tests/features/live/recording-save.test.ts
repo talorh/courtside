@@ -48,7 +48,7 @@ describe("asking Go live to start again after a lost answer", () => {
 		const { deps, videoId, sam } = await filmed(ATTEMPT);
 		const mine = await (await sam("/live")).text();
 		expect(mine).toContain(`data-recording="${videoId}" data-mine="1"`);
-		expect(mine).toContain("<b>Your recording of this game isn't on this phone</b>");
+		expect(mine).toContain("<b>Your recording of this game isn't in this browser</b>");
 		for (const other of ["alex@x.com", "coach@x.com"]) {
 			const page = await (await makeClient(deps, other)("/live")).text();
 			expect(page).toContain(`data-recording="${videoId}"`);

@@ -103,3 +103,33 @@ describe("0022 the Log's lines for deleting and keeping clips, and keeping a vid
 		expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
 	});
 });
+
+describe("0023 when a filmer was emailed about the minutes on their phone, and its Log line", () => {
+	it("live_streams gets kept_email_at, and admin_log takes kept_emailed, keeping every line, column and its index", () => {
+		const db = new DatabaseSync(":memory:");
+		db.exec("PRAGMA foreign_keys = ON");
+		const files = readdirSync("migrations").filter((f) => f.endsWith(".sql")).sort();
+		const apply = (f: string) => db.exec(`BEGIN; ${readFileSync(`migrations/${f}`, "utf8")}; COMMIT;`);
+		for (const f of files.filter((f) => f < "0023")) apply(f);
+		db.exec("INSERT INTO teams (id, name, code, season_start) VALUES ('b12.1-2026', 'Saints B12.1', 'b12.1', 2026)");
+		db.exec("INSERT INTO admin_log (admin_email, team_id, action, detail, created_at, team_code, team_season, device) VALUES ('a@x.com', 'b12.1-2026', 'video_kept', 'x', 'then', 'B12.1', 2026, 'iPhone, Safari')");
+		expect(() => db.exec("INSERT INTO admin_log (admin_email, team_id, action, detail, created_at) VALUES ('a', NULL, 'kept_emailed', '', 'now')")).toThrow(/CHECK/);
+		for (const f of files.filter((f) => f >= "0023")) apply(f);
+		expect(db.prepare("SELECT id, admin_email, team_id, action, detail, created_at, team_code, team_season, device FROM admin_log").all()).toEqual([
+			{ id: 1, admin_email: "a@x.com", team_id: "b12.1-2026", action: "video_kept", detail: "x", created_at: "then", team_code: "B12.1", team_season: 2026, device: "iPhone, Safari" },
+		]);
+		db.exec("INSERT INTO admin_log (admin_email, team_id, action, detail, created_at) VALUES ('site', 'b12.1-2026', 'kept_emailed', '', 'now')");
+		expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'admin_log'").all()).toEqual([{ name: "admin_log_created" }]);
+		expect(db.prepare("SELECT dflt_value, \"notnull\" FROM pragma_table_info('live_streams') WHERE name = 'kept_email_at'").all()).toEqual([{ dflt_value: null, notnull: 0 }]);
+		expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+	});
+});
+
+describe("0024 when a phone last asked where to send a part", () => {
+	it("videos gets parts_asked_at, empty until a phone asks", () => {
+		const db = new DatabaseSync(":memory:");
+		const files = readdirSync("migrations").filter((f) => f.endsWith(".sql")).sort();
+		for (const f of files) db.exec(`BEGIN; ${readFileSync(`migrations/${f}`, "utf8")}; COMMIT;`);
+		expect(db.prepare("SELECT dflt_value, \"notnull\" FROM pragma_table_info('videos') WHERE name = 'parts_asked_at'").all()).toEqual([{ dflt_value: null, notnull: 0 }]);
+	});
+});

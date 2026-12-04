@@ -8,6 +8,14 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 5 Dec 2026
+
+- [Fix] **Go live:** Save what was recorded from another browser now says where the kept minutes are before saving without them.
+- [Fix] **Go live:** Go live now opens on the filmer's own game still to save, even from an earlier day, so Save what was recorded is right there.
+- [Fix] **Live streaming:** The site no longer saves a recording by itself while the phone has just started sending what it kept, and End season waits while minutes of a game are still on a phone.
+- [Enhancement] **Live streaming:** The email about minutes still on a phone has no link, as an email app can open a link in another browser: it says to open the browser you filmed in and type the site's address, and gives the right deadline.
+- [Feature] **Live streaming:** When End game leaves minutes of the game on the filming phone and they haven't reached the site an hour later, the site emails the parent who filmed it the steps to send them.
+
 ## 4 Dec 2026
 
 - [Enhancement] **Live streaming:** When End game leaves minutes of the game still on the filming phone, the site now waits 24 hours, not 12, for that phone to send them before it saves what reached it by itself.

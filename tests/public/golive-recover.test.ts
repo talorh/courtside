@@ -20,7 +20,7 @@ async function open(answers: Record<string, () => Promise<unknown>> = {}) {
 	parts["[data-discardask]"] = fake(true);
 	const panel = { ...fake(true), querySelector: (sel: string) => parts[sel] };
 	const card = { dataset: { game: "7", recording: "41", mine: "1" }, querySelector: () => panel };
-	const busy: boolean[] = [], posted: string[] = [];
+	const busy: boolean[] = [], posted: string[] = [], bodies: unknown[] = [];
 	const stored = new Map<string, string>();
 	vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
 	vi.stubGlobal("document", {
@@ -34,14 +34,15 @@ async function open(answers: Record<string, () => Promise<unknown>> = {}) {
 	vi.stubGlobal("removeEventListener", () => {});
 	const reload = vi.fn();
 	vi.stubGlobal("location", { reload });
-	vi.stubGlobal("fetch", async (path: string) => {
+	vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
 		posted.push(path);
+		bodies.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
 		return Response.json({ ok: true, data: await (answers[path]?.() ?? {}) });
 	});
 	// @ts-expect-error: a browser script (plain JS), tested here on its own.
 	const { recordingInTheWay } = await import("../../public/golive-recover.js");
 	const stops = recordingInTheWay(card, { btn: (a: string) => buttons[a], say: () => {}, carryOn: {} });
-	return { stops, buttons, ask: parts["[data-discardask]"]!, note: parts["[data-recover-msg]"]!, busy, posted, reload };
+	return { stops, buttons, ask: parts["[data-discardask]"]!, note: parts["[data-recover-msg]"]!, busy, posted, bodies, reload };
 }
 
 describe("a recording on its way, from another of the filmer's phones", () => {
@@ -70,6 +71,22 @@ describe("a recording on its way, from another of the filmer's phones", () => {
 		expect(page.busy).toEqual([true, false]);
 		expect(page.note.textContent).toMatch(/^Saved\./);
 	});
+	it("from a browser that didn't film it, with minutes left on the phone that did: says where they are, and only a second tap saves without them", async () => {
+		const answers = [{ status: "elsewhere", keptMinutes: 41 }, { status: "saved" }];
+		const page = await open({ "/api/live/7/save": async () => answers.shift() });
+		await page.buttons.save!.onclick!();
+		expect(page.bodies).toEqual([{ here: false, without: false }]);
+		expect(page.note.textContent).toMatch(/^Nothing has been saved yet\. End game left about 41 minutes of this game on the phone that filmed it.*If this is that phone and browser, they're no longer on it: tap Save without those minutes\.$/);
+		expect(page.buttons.save!.textContent).toBe("Save without those minutes");
+		expect(page.buttons.save!.hidden).toBe(false);
+		await page.buttons.save!.onclick!();
+		expect(page.bodies).toEqual([{ here: false, without: false }, { here: false, without: true }]);
+		expect(page.note.textContent).toMatch(/^Saved\./);
+	});
+	it("the card says how many minutes are on the phone that filmed, when End game said so", () => {
+		expect(webLiveCard(7, 41, true, true, "your team manager", 41).__html).toContain("<b>End game left about 41 minutes of this game on the phone that filmed it</b>");
+		expect(webLiveCard(7, 41, true, true, "your team manager").__html).toContain("<b>Your recording of this game isn't in this browser</b>");
+	});
 	it("the card has the question the script opens, with Yes, delete it and Keep it, hidden until Delete is tapped", () => {
 		const card = webLiveCard(7, 41, false, true, "your team manager").__html;
 		expect(card).toMatch(/<div class="confirmpanel" data-discardask role="alertdialog" aria-labelledby="discard-q" hidden><p id="discard-q"><b>Delete the recording\?<\/b>/);
@@ -80,7 +97,7 @@ describe("a recording on its way, from another of the filmer's phones", () => {
 		const card = webLiveCard(7, 41, false, true, "your team manager").__html;
 		expect(card).toContain('<p class="small" data-recover-msg role="status"></p>\n<progress data-recover-bar max="1" value="0" hidden></progress></div>');
 		expect(card).toContain("<b>Phones get hot</b> filming a whole game: take it out of its case, keep it out of the sun and turn the brightness down.");
-		expect(card).toContain("Anything that phone hadn't sent yet is only on it, so save from that phone if you can.");
+		expect(card).toContain("Anything that phone hadn't sent yet is only in the browser that filmed, so save from there if you can.");
 	});
 });
 

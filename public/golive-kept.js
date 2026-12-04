@@ -102,7 +102,8 @@ export async function keptOnPhone(gameId, state, mime) {
 					s.etags[n] = await keepTrying(async () => {
 						const { urls } = await api(`/api/uploads/${s.videoId}/part-urls`, { partNumbers: [n], segment: segmentOf(s) });
 						return putPart(urls[n], blob, undefined, PART_TIMEOUT_MS);
-					}, () => {});
+						// A part that won't go says why (no signal, or a weak one: Wi-Fi), not the same line for ever.
+					}, (why) => { if (why !== "Carrying on…") tell(why, { sent: i - 1, count }); });
 					sentBytes += blob.size;
 				}
 				if (earlier.includes(s)) noteEarlier();

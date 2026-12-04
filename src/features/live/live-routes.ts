@@ -15,7 +15,7 @@ import { getLatestLiveForGame, getOpenLiveForGame, listOpenLive } from "./live-r
 import { appLiveView } from "./app-live-service.ts";
 import { openLive } from "./live-service.ts";
 import { stopSchema } from "./live-test-rule.ts";
-import { saveRecording } from "./recording-save-service.ts";
+import { saveRecording, saveSchema } from "./recording-save-service.ts";
 import { continueBrowserLive, continueSchema } from "./browser-live-continue.ts";
 import { livePage } from "./views/live-page.ts";
 import { seasonOverPage } from "../../ui/closed-banner.ts";
@@ -48,13 +48,16 @@ export function registerLiveRoutes(router: Router): void {
 		const recorded = offered.filter((g) => !games.includes(g) && g.startsAt.startsWith(today));
 		const asked = Number(url.searchParams.get("game"));
 		const nowLocal = localTime(deps.now());
-		// The game being filmed today, else today's game still to finish (one starting in the next half hour, its warm-up,
-		// before one under way that nobody's streaming), else today's, else the next one coming up.
+		// The game this filmer is filming today, else one of theirs whose recording is still to save, whatever day it was
+		// (End game left minutes on their phone: what they've come back for), else the game being filmed today, else
+		// today's game still to finish (one starting in the next half hour, its warm-up, before one under way that
+		// nobody's streaming), else today's, else the next one coming up.
 		const isToday = (g: Game) => g.startsAt.startsWith(today);
 		const toFinish = games.filter((g) => isToday(g) && gamePhase(g.startsAt, nowLocal) !== "complete");
 		const soon = localTime(new Date(deps.now().getTime() + WARM_UP_MS));
-		const selected = games.find((g) => g.id === asked)
-			?? games.find((g) => isToday(g) && filming.has(g.id))
+		const mineToSave = new Set(streams.filter((l) => l.recordingVideoId !== null && l.startedBy === member.id).map((l) => l.gameId));
+		const selected = games.find((g) => g.id === asked) ?? games.find((g) => isToday(g) && mineToSave.has(g.id))
+			?? games.find((g) => mineToSave.has(g.id)) ?? games.find((g) => isToday(g) && filming.has(g.id))
 			?? toFinish.find((g) => g.startsAt > nowLocal && g.startsAt <= soon) ?? toFinish[0]
 			?? games.find(isToday) ?? games.find((g) => g.startsAt > nowLocal) ?? games[0] ?? null;
 		// A sign-in that runs out during the game would stop the recording saving from then on, so it's renewed first:
@@ -90,7 +93,8 @@ export function registerLiveRoutes(router: Router): void {
 		const open = before ?? await getOpenLiveForGame(db, deps.team.id, selected.id);
 		// The filmer's own recording, not made on this phone (or its start didn't finish): the page offers to save it.
 		const mine = recordingVideoId !== null && recording?.uploadedBy === member.id;
-		return htmlResponse(livePage({ frame, games, selected, input, unavailable, lastTry, lastTryApp, recordingVideoId, mine, ended: open?.endRequestedAt != null, app, recorded }));
+		return htmlResponse(livePage({ frame, games, selected, input, unavailable, lastTry, lastTryApp, recordingVideoId, mine, ended: open?.endRequestedAt != null, app, recorded,
+			kept: recordingVideoId !== null ? open?.endKeptMinutes ?? 0 : 0 }));
 	});
 
 	router.post("/api/live/:gameId/browser", "filmer", async ({ req, params, member, deps }) => {
@@ -100,7 +104,8 @@ export function registerLiveRoutes(router: Router): void {
 
 	// Save what was recorded, for a recording whose phone stopped part way: from R2's own list of what reached it, or
 	// "wait and ask again" while the last of it is still arriving (SaveAnswer).
-	router.post("/api/live/:gameId/save", "filmer", async ({ params, member, deps }) => jsonOk(await saveRecording(deps, member, idParam(params.gameId, "Game"))));
+	router.post("/api/live/:gameId/save", "filmer", async ({ req, params, member, deps }) =>
+		jsonOk(await saveRecording(deps, member, idParam(params.gameId, "Game"), await parseJson(req, saveSchema))));
 
 	// Carry on streaming after the page closed (the same phone): a new segment of the same recording, or wait.
 	router.post("/api/live/:gameId/continue", "filmer", async ({ req, params, member, deps }) => {

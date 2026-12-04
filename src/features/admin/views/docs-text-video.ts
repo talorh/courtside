@@ -54,11 +54,16 @@ the phone that was filming is offered it. It first makes sure the closed page ha
 two minutes, with a countdown.</li>
 <li><b>Save what was recorded</b> ends the game there, with whatever reached R2 (it waits, asking again every 20
 seconds, while a part arrived in the last two minutes, the recording began less than two minutes ago (its first part
-may still be going up) or Stream still sees a phone; <b>Delete it and start again</b> is refused then too). If nobody taps either, the
+may still be going up), a phone asked where to send a part in that time (${code("videos.parts_asked_at")}), or Stream still sees a phone; <b>Delete it and start again</b> is refused then too).
+After an End game that left minutes on the phone, only the page that filmed it saves at once: from anywhere else Save
+says where they are (${code("elsewhere")}), and saves without them only when tapped again. Go live opens on the
+filmer's own game still to save, whatever day it was, and End season waits until the site has saved it. If nobody taps either, the
 5-minute job saves it by itself: half an hour after End game with nothing more from the phone (it had only its last
 parts to send), or after 24 quiet hours where End game said minutes of the game were still only on the phone
 (${code("live_streams.end_kept_minutes")}, from a weak signal: the parent may lock it, go home and not open Go live until
-the next evening), or after 12 quiet hours where the page died mid-game with no End game, so a phone has the night to reach Wi-Fi or better signal. Each save's outcome is a ${code("live_save")} line in Workers Logs.</li>
+the next evening; an hour after that End game with nothing more from the phone, the 5-minute job emails the parent who
+filmed it what to do (no link, as a mail app opens one in a browser without those minutes; Go live opens on a filmer's own game still to save) and when it saves without them, once (${code("live_streams.kept_email_at")}, a ${code("kept_emailed")} Log line; a failed send is
+a problem, tried again next run; staging's goes to the admins)), or after 12 quiet hours where the page died mid-game with no End game, so a phone has the night to reach Wi-Fi or better signal. Each save's outcome is a ${code("live_save")} line in Workers Logs.</li>
 <li><b>What the closed page hadn't sent is kept.</b> What a page has recorded but not yet sent sits on the phone
 (IndexedDB, ${code("golive-store.js")}). The reopened page sends it while the game streams again, and keeps it through
 a second close too (${code("golive-kept.js")}). It reads one part at a time, and Save shows a progress bar. If the

@@ -131,7 +131,7 @@ describe("closing a team", () => {
 		deps.presigner.parts.set("old", [{ partNumber: 1, etag: "e", uploaded: "2026-10-14T23:55:00.000Z" }]);
 		const busy = await admin(deps)(`/admin/teams/${G}/close`, form({ when: "due", confirmCode: "" }));
 		expect(busy.status).toBe(409);
-		expect(await busy.text()).toContain("Saints G14.5 has an upload or live stream going: close it once that&#39;s done.");
+		expect(await busy.text()).toContain("Saints G14.5 has an upload or live stream going, or a recording still to come from a phone (the site saves that by itself up to a day after End game): close it once that&#39;s done.");
 		deps.presigner.parts.delete("old");
 		await deps.db.prepare("INSERT INTO live_streams (team_id, game_id, live_input_uid, started_by, created_at, last_live_at) VALUES (?, ?, 'in-1', ?, '2026-10-14T23:00:00.000Z', '2026-10-14T23:58:00.000Z')")
 			.bind(G, game, jane).run();
@@ -151,7 +151,7 @@ describe("closing a team", () => {
 		deps.presigner.parts.set("second", [{ partNumber: 1, etag: "e", uploaded: "2026-10-14T23:55:00.000Z" }]);
 		const busy = await admin(deps)(`/admin/teams/${G}/close`, form({ when: "due", confirmCode: "" }));
 		expect(busy.status).toBe(409);
-		expect(await busy.text()).toContain("Saints G14.5 has an upload or live stream going: close it once that&#39;s done.");
+		expect(await busy.text()).toContain("Saints G14.5 has an upload or live stream going, or a recording still to come from a phone (the site saves that by itself up to a day after End game): close it once that&#39;s done.");
 		expect(await team(deps)).toMatchObject({ status: "active" });
 		deps.presigner.parts.set("second", [{ partNumber: 1, etag: "e", uploaded: "2026-10-14T23:10:00.000Z" }]);
 		expect((await admin(deps)(`/admin/teams/${G}/close`, form({ when: "due", confirmCode: "" }))).status).toBe(303);

@@ -14,8 +14,8 @@ export const MAINTENANCE_QUIET_MINUTES = 2;
 // release go out in the middle of another team's game). A stopped stream (its input switched off) is left out: Stream
 // can go on calling it connected, and its recording's upload is what's left, which the uploads check watches.
 export const OPEN_STREAMS_SQL = "SELECT game_id AS gameId, last_live_at AS lastLiveAt, created_at AS createdAt FROM live_streams WHERE status = 'open' AND end_requested_at IS NULL";
-export const UPLOADING_SQL = `SELECT id, game_id AS gameId, r2_key AS r2Key, r2_upload_id AS r2UploadId, created_at AS createdAt FROM videos
-	WHERE status = 'uploading' AND deleted_at IS NULL AND r2_upload_id IS NOT NULL`;
+export const UPLOADING_SQL = `SELECT id, game_id AS gameId, r2_key AS r2Key, r2_upload_id AS r2UploadId, created_at AS createdAt,
+	parts_asked_at AS partsAskedAt FROM videos WHERE status = 'uploading' AND deleted_at IS NULL AND r2_upload_id IS NOT NULL`;
 // A carried-on recording's later segments, each its own R2 upload (segment 1 is the video's own, above): after Carry on
 // streaming, the phone's parts go to the newest one.
 export const SEGMENTS_SQL = `SELECT v.id, v.game_id AS gameId, v.created_at AS createdAt, s.r2_key AS r2Key, s.r2_upload_id AS r2UploadId
@@ -40,14 +40,14 @@ export function databasesFromConfig(text) {
 }
 
 /**
- * Each uploading video once, with when its newest part reached R2 across all its uploads (as lastPartAt in
- * recording-segments-service.ts). `uploads`: UPLOADING_SQL's rows; `segments`: SEGMENTS_SQL's; `listParts(key, uploadId)`:
+ * Each uploading video once, with when its newest part reached R2 across all its uploads, or its phone last asked where
+ * to send one if that's later (as lastPartAt in recording-segments-service.ts). `uploads`: UPLOADING_SQL's rows; `segments`: SEGMENTS_SQL's; `listParts(key, uploadId)`:
  * R2's parts ({ uploaded }), or null for an upload R2 no longer has.
  */
 export async function withLastParts(uploads, segments, listParts) {
 	const videos = new Map();
 	for (const u of [...uploads, ...segments]) {
-		const v = videos.get(u.id) ?? { id: u.id, gameId: u.gameId, createdAt: u.createdAt, lastPartAt: null };
+		const v = videos.get(u.id) ?? { id: u.id, gameId: u.gameId, createdAt: u.createdAt, lastPartAt: u.partsAskedAt ?? null };
 		for (const p of (await listParts(u.r2Key, u.r2UploadId)) ?? []) if (!v.lastPartAt || p.uploaded > v.lastPartAt) v.lastPartAt = p.uploaded;
 		videos.set(u.id, v);
 	}

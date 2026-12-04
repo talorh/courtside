@@ -78,6 +78,7 @@ const WHAT: Record<AdminAction, (t: string, d: string, line: AdminLogLine) => st
 	video_joined: (t, d) => `${d.includes(REPAIRED) ? "repaired the recording of" : "joined the parts of"} ${t}'s game ${d}`,
 	join_failed: (t, d) => `couldn't join the parts of ${t}'s game ${d}`,
 	first_part_kept: (t, d) => `kept the first part of ${t}'s game ${d}`,
+	kept_emailed: (t, d) => `emailed the parent who filmed ${t}'s game ${d}`,
 	photo_added: (t, _d, l) => photoWords(l, t), photo_deleted: (t, _d, l) => photoWords(l, t), photo_kept: (t, _d, l) => photoWords(l, t),
 };
 

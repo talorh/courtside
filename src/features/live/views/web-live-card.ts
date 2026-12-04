@@ -11,9 +11,9 @@ export const PLAY_ICON = raw('<svg class="stopicon" viewBox="0 0 10 10" aria-hid
  * controls; without JavaScript it says so. `recordingVideoId` is this game's recording still uploading: the phone that
  * made it (golive.js matches it to what it remembers) can carry on streaming or save it; any phone of the filmer's
  * (`mine`) can save it. `ended`: End game was tapped, so the game can't be streamed again; the recording can only be saved. `ask`: who to send
- * footage to (the team's ask name, or "your team manager").
+ * footage to (the team's ask name, or "your team manager"). `kept`: minutes End game left on the phone that filmed it.
  */
-export function webLiveCard(gameId: number, recordingVideoId: number | null, ended: boolean, mine: boolean, ask: string): SafeHtml {
+export function webLiveCard(gameId: number, recordingVideoId: number | null, ended: boolean, mine: boolean, ask: string, kept = 0): SafeHtml {
 	return html`<section class="appcard weblive" aria-labelledby="web-title" data-game="${gameId}" data-recording="${recordingVideoId ?? ""}"${ended ? html` data-ended="1"` : ""}${mine ? html` data-mine="1"` : ""}>
 <h3 id="web-title">Stream from this phone</h3>
 <div class="note warn browsercheck" data-browser role="status" hidden></div>
@@ -23,9 +23,11 @@ records again. The game saves as one video, without the minutes the page was clo
 <p data-recover-here hidden><b>The last recording stopped early</b> (the page was closed). Saving keeps the game up to that
 moment; it can't carry on streaming. <b>Game still going?</b> Record the rest with the phone's Camera app and send it to
 ${ask} afterwards.</p>
-<p data-recover-other hidden><b>Your recording of this game isn't on this phone</b>: it was started on another phone or tab, or its
-start didn't finish. Anything that phone hadn't sent yet is only on it, so save from that phone if you can. If nothing's
-filming it now, save what was recorded, or delete it and start again from here.</p>
+${kept > 0 ? html`<p data-recover-other hidden><b>End game left about ${kept} ${kept === 1 ? "minute" : "minutes"} of this game on the phone that filmed it</b>, in the
+browser it filmed in (usually Safari on an iPhone, Chrome on Android), not this one. If that phone hasn't sent them yet, open
+Go live there and save: that sends them. Save from here and it asks first, then saves without them.</p>` : html`<p data-recover-other hidden><b>Your recording of this game isn't in this browser</b>: it was started on another phone, browser or tab, or its
+start didn't finish. Anything that phone hadn't sent yet is only in the browser that filmed, so save from there if you can. If nothing's
+filming it now, save what was recorded, or delete it and start again from here.</p>`}
 <button class="btn livebtn bigpick" type="button" data-act="continue" hidden>Carry on streaming</button>
 <button class="btn" type="button" data-act="save">Save what was recorded</button>
 <button class="btn quiet" type="button" data-act="discard">Delete it and start again</button>

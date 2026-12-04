@@ -57,8 +57,8 @@ export function sourceProblems(path, text) {
 	}
 	for (const m of text.matchAll(/formmethod/gi)) problems.push(`${path}:${lineOf(text, m.index)}: formmethod (a post must come from its form, which carries the team)`);
 	// Only the admins' mail may email: it writes to the admins table's people, a new team's welcome to the
-	// team manager its members list names, and a support ticket's emails to its own team manager or the admin it's given
-	// to, and nobody else.
+	// team manager its members list names, a support ticket's emails to its own team manager or the admin it's given
+	// to, and a game's filmer about the minutes still on their phone, and nobody else.
 	if (!EMAIL_ALLOWED.has(path)) {
 		if (/from\s+"[^"]*platform\/email\.ts"/.test(text)) problems.push(`${path}: uses the email port (only features/admin/admin-mail.ts may)`);
 		for (const m of text.matchAll(/\bemail\.send\(/g)) problems.push(`${path}:${lineOf(text, m.index)}: uses the email port (only features/admin/admin-mail.ts may)`);

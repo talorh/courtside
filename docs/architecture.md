@@ -393,11 +393,18 @@ sequenceDiagram
  minutes after one has gone), or a part came in during the last 2 minutes, it answers wait (`streaming`, `sending`,
  with `retryIn`, and for `sending` the seconds left in `waitLeft`, which the button counts down) and the page asks
  again every 20 seconds, saying so beside the button, until it's saved; every
- answer is a `live_save` log line. If nothing reached R2, the recording is deleted and the game is free. The
+ answer is a `live_save` log line. A part counts from when a phone asks where to send it (`videos.parts_asked_at`),
+ so neither this nor the cron saves while one is on its way. After an End game that left minutes on the phone, only
+ the page that filmed it saves straight away (`here`, after sending what it kept): anywhere else it answers
+ `elsewhere` with `keptMinutes`, the page says where they are, and a second tap saves without them (`without`).
+ Go live opens on the filmer's own game still to save, whatever day it was filmed. If nothing reached R2, the recording is deleted and the game is free. The
  5-minute job does the same by itself: half an hour after End game with no part since (the phone had only its last
  parts to send, so its page has gone), or 24 quiet hours after an End game that said minutes of the game were still
  only on the phone (`KEPT_QUIET_HOURS`; End game's `keptMinutes`, `live_streams.end_kept_minutes`: on a weak signal
- the parent may lock the phone and go home, and reopening Go live there up to the next evening sends them), or, with
+ the parent may lock the phone and go home, and reopening Go live there up to the next evening sends them; an hour
+ after that End game with no part since, `live/kept-email.ts` emails the parent who filmed it the steps (no link: a
+ mail app opens links in its own browser, without the minutes) and the time it saves without them, once, claimed by `live_streams.kept_email_at` and logged as `kept_emailed`; a failed send is
+ released and logged as a problem, and tried again on the next run; on staging it goes to the admins), or, with
  no End game, once a recording is 12 hours old and has been quiet that long (the night for the phone to reach Wi-Fi
  or better signal and send the rest).
 - **Carrying on after the page closed** (`browser-live-continue.ts`, `recording-segments-*.ts`, `join-service.ts`,
@@ -491,8 +498,8 @@ sequenceDiagram
  the `joiner` alert, and the game page offers team managers **Keep the first part** (`keep-first-service.ts`: segment
  1 becomes the video, the rest deleted, `first_part_kept`); keeping it, or deleting the video, clears the alert. An
  End game that found the first upload empty makes the next whole segment the video's own file in one batch
- (`promoteSegment`). The joiner is tried every night (`joiner-checks.ts`). Another phone (the filmer's or a
- coach's) still gets Save what was recorded or delete and start again. A release counts a join in progress as busy.
+ (`promoteSegment`). The joiner is tried every night (`joiner-checks.ts`). Another phone or browser of the filmer's
+ still gets Save what was recorded or delete and start again (the API also takes a coach's or team manager's Save). A release counts a join in progress as busy.
 - **Watching:** WHEP (`public/whep.js`, muted until Turn the sound on) with a signed token in place of the input's id
  (the bare id is refused, as the input needs signed links). "Live" means the input says `connected` and Stream last saw
  it in the last 2 minutes (`isConnected`: Stream keeps saying connected after the phone has gone, for good on a
@@ -856,8 +863,8 @@ can't be reopened, and is gone from its members' teams.
 
 ## Emails, the support desk and monitoring
 
-The site emails its admins, a new team's team manager their welcome, and a support ticket's own team manager, and
-nobody else. Emails go through Cloudflare Email Sending (the `ADMIN_MAIL` binding, from `alerts@saints.example` only).
+The site emails its admins, a new team's team manager their welcome, a support ticket's own team manager, and a
+game's filmer about minutes still on their phone (`live/kept-email.ts`), and nobody else. Emails go through Cloudflare Email Sending (the `ADMIN_MAIL` binding, from `alerts@saints.example` only).
 `features/admin/admin-mail.ts` is the only code that sends, and it takes the recipients from the `admins` table or the
 team's members list when it sends, never from its caller, and never someone locked (`locked_people`): a locked admin
 gets no admins' email and can't be given a ticket, a locked team manager gets no welcome or ticket reply, and someone
@@ -998,7 +1005,7 @@ section and keeps one More menu open at a time.
  went, with the message to copy and **Email it again**.
  - **Edit**: who to ask, any time; the code and season only until the team's first game (to fix a typo; the id stays).
  - **End season** closes the team: read-only at once, and refused while a phone is sending the team an upload, a
- recording or a live picture (the release's 15 quiet minutes). **Reopen** works until deleting starts, unless an open
+ recording or a live picture (the release's 15 quiet minutes), or while End game's minutes are still on a phone and the site hasn't saved the recording by itself yet. **Reopen** works until deleting starts, unless an open
  team has its code by then, and never once its footage date has passed: the 3am job would close it again with that
  date and it would be deleted that night, so Reopen and Cancel tonight's delete each say so and offer nothing.
 - **Support** (`/admin/support`): the ticket desk (Emails, the support desk and monitoring); its menu link counts
@@ -1163,8 +1170,8 @@ erDiagram
 | game_lines | team_id, kind (upcoming, away, rivals_upcoming, playing, rivals_playing, played, rivals_played, won, won_by_one, lost, drew; one row each), lines (one a row, up to 20), updated_at | A team's own lines for a group its team manager changed on Manage team, Game lines; a group with no row uses the club's (`games/game-lines-club.ts`). Saving the club's lines, or an empty box, deletes the row. Deleted with the team |
 | playhq_fixtures | team_id, competition (the league or Tournament), playhq_team_id, url, name, auto_check, game_count, checked_at, last_error, no_video | Hard delete on Remove (its games stay) |
 | recording_segments | team_id, video_id, n (2 up), r2_key, r2_upload_id (NULL once complete), created_at, completed_at: a carried-on recording's later segments; videos also carry join_tries, join_tried_at, join_failed_at |
-| live_streams | team_id, game_id, live_input_uid, started_by, status (open/saved/cancelled), source (camera/app), last_live_at, end_requested_at, end_kept_minutes (minutes still only on the phone at End game, as its page said), recording_video_id, cancel_reason, created_at, finished_at | One open per game (unique index); a test's row is reopened for the next Go live, with its input; closed rows are kept. started_by is whoever's phone is streaming (set when it starts; until then whoever opened Go live for the game) |
-| videos | team_id, game_id, status, stream_uid, r2_key, r2_upload_id, original_name, original_bytes, duration_seconds, failure_reason, uploaded_by, delete_after, deleted_at, deleted_reason, purge_after, hd_ready_at, hd_failed_at, processing_at, join_tries, join_tried_at, join_failed_at, repair_tried_at (a Go live recording Stream refused, sent to be repaired once), carried_on_at (a Go live recording carried on after its page closed: never a test) | One active (not failed) video per game; soft delete (a person's delete keeps the media a day, until `purge_after`; `status` stays as it was when deleted); the row goes 90 days after, unless the download log or a removal request names it |
+| live_streams | team_id, game_id, live_input_uid, started_by, status (open/saved/cancelled), source (camera/app), last_live_at, end_requested_at, end_kept_minutes (minutes still only on the phone at End game, as its page said), kept_email_at (when its filmer was emailed about them), recording_video_id, cancel_reason, created_at, finished_at | One open per game (unique index); a test's row is reopened for the next Go live, with its input; closed rows are kept. started_by is whoever's phone is streaming (set when it starts; until then whoever opened Go live for the game) |
+| videos | team_id, game_id, status, stream_uid, r2_key, r2_upload_id, original_name, original_bytes, duration_seconds, failure_reason, uploaded_by, delete_after, deleted_at, deleted_reason, purge_after, hd_ready_at, hd_failed_at, processing_at, join_tries, join_tried_at, join_failed_at, repair_tried_at (a Go live recording Stream refused, sent to be repaired once), carried_on_at (a Go live recording carried on after its page closed: never a test), parts_asked_at (when a phone last asked where to send a part) | One active (not failed) video per game; soft delete (a person's delete keeps the media a day, until `purge_after`; `status` stays as it was when deleted); the row goes 90 days after, unless the download log or a removal request names it |
 | downloads | team_id, video_id, member_id, kind (hd/original), created_at | Audit log, hard-deleted after 2 years |
 | media_downloads | team_id, member_id, kind (photo/clip), item_id (no foreign key: the log outlives the photo or clip), name (the file it came as), created_at | The download log's other half: every photo (each in a zip too) and clip downloaded, with who took it; kept two years, and its people with it when the team is deleted, as `downloads` keeps its own |
 | removal_requests | team_id, video_id, member_id, reason, status (open/video_deleted/kept), note, resolved_by, resolved_at | Kept |

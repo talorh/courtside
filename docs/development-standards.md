@@ -329,7 +329,8 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
 - Coaches' notes are visible to coaches only (`notes-routes.ts`); that is checked on every read and write.
 - The admin area is for site admins only: `handle-request.ts` answers "Page not found" to anyone else, page or post,
  before any of its routes run.
-- Emails go only to the site's admins and to a team manager about their own team, from the `admins` table or the team's
+- Emails go only to the site's admins, to a team manager about their own team, and to a game's filmer about minutes
+ still on their phone, from the `admins` table or the team's
  members list (`admin-mail.ts`), never to an address a caller gives.
 
 ## 10. Tests

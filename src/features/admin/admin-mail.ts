@@ -1,6 +1,6 @@
 // The site's emails: to its admins, read from the admins table when sending, a new
-// team's welcome to its team manager, read from its members list, and a support ticket's emails to
-// the team manager who asked, or to the admin it's given to; never to an address a caller gives, so nothing
+// team's welcome to its team manager, read from its members list, a support ticket's emails to
+// the team manager who asked, or to the admin it's given to, and a game's filmer, read from its members list; never to an address a caller gives, so nothing
 // else can be emailed through it, and never to anyone locked (auth/locks-repository.ts). The only code allowed to use
 // the email port (scripts/rules.mjs).
 import { logProblem } from "./problem-log.ts";
@@ -8,7 +8,7 @@ import type { AppDeps } from "../../app/deps.ts";
 import { formerAdmin, listUnlockedAdmins } from "../../auth/admins-repository.ts";
 import { isLocked, listLocks } from "../../auth/locks-repository.ts";
 import type { OutgoingEmail } from "../../platform/email.ts";
-import { listActiveMembers, type Member } from "../members/members-repository.ts";
+import { getActiveMember, listActiveMembers, type Member } from "../members/members-repository.ts";
 
 /** One email to every current admin, and `o.former` too when it's someone just removed as an admin (the admins table
  * says so, so they hear about it); never one who's locked. With no admins (there's always one: removing the last is refused) it sends nothing
@@ -60,4 +60,16 @@ export async function mailAdmin(deps: AppDeps, admin: string, message: { subject
 	if (!to) return "gone";
 	await deps.email.send({ to: [to.email], ...message, subject: deps.config.staging ? `[Staging] ${message.subject}` : message.subject });
 	return "sent";
+}
+
+/** One email to the parent who filmed a game (`memberId`), while they're still on the team and not locked:
+ * null when not, else who it was for. Replies go to the site's own address. On staging it goes to the admins instead, as
+ * staging only lets their own in. */
+export async function mailFilmer(deps: AppDeps, teamId: string, memberId: number, message: (filmer: Member) => Omit<OutgoingEmail, "to" | "replyTo">): Promise<Member | null> {
+	const filmer = await getActiveMember(deps.db, teamId, memberId);
+	if (!filmer || (await isLocked(deps.db, filmer.email))) return null;
+	const email = message(filmer);
+	if (!deps.config.staging) await deps.email.send({ ...email, to: [filmer.email] });
+	else if ((await mailAdmins(deps, email)).sent === 0) return null;
+	return filmer;
 }

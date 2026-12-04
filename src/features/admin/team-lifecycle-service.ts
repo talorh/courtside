@@ -6,6 +6,7 @@ import { badRequest, conflict } from "../../app/errors.ts";
 import { nextLocal3am, seasonEndDeadline, seasonLabel } from "../../shared/time.ts";
 import { hasGames } from "../games/games-repository.ts";
 import { listOpenLive } from "../live/live-repository.ts";
+import { quietSecondsFor } from "../live/recording-save-service.ts";
 import { lastPartAt } from "../live/recording-segments-service.ts";
 import { listPhotos } from "../photos/photos-repository.ts";
 import { teamLabel, teamNames } from "../teams/team-code.ts";
@@ -57,13 +58,17 @@ export async function editTeam(deps: AppDeps, adminEmail: string, team: Team, in
 }
 
 /** Something a phone is sending to the team right now: a live stream, or an upload or recording sending parts (to any
- * of its files, for a recording carried on after a closed page). Closing then would refuse its next part, and the video
- * would be lost. */
+ * of its files, for a recording carried on after a closed page), or one whose End game left minutes on its phone, until
+ * the site saves it by itself. Closing then would refuse its next part, and that part of the video would be lost. */
 async function busy(deps: AppDeps, team: Team): Promise<boolean> {
-	const recent = (iso: string | null | undefined) => !!iso && deps.now().getTime() - Date.parse(iso) < QUIET_MS;
-	if ((await listOpenLive(deps.db, team.id)).some((l) => recent(l.lastLiveAt ?? l.createdAt))) return true;
+	const now = deps.now().getTime(), recent = (iso: string | null | undefined) => !!iso && now - Date.parse(iso) < QUIET_MS;
+	const open = await listOpenLive(deps.db, team.id);
+	if (open.some((l) => recent(l.lastLiveAt ?? l.createdAt))) return true;
+	// Kept minutes wait for the site's own save: from the later of End game and the last part (saveIfStopped).
+	const kept = new Map(open.filter((l) => (l.endKeptMinutes ?? 0) > 0 && l.endRequestedAt).map((l) => [l.recordingVideoId, l]));
 	for (const video of await listVideosByStatus(deps.db, team.id, "uploading")) {
-		if (recent(video.r2Key ? await lastPartAt(withTeam(deps, team), video) : video.createdAt)) return true;
+		const last = video.r2Key ? await lastPartAt(withTeam(deps, team), video) : video.createdAt, l = kept.get(video.id);
+		if (l ? now < Math.max(Date.parse(l.endRequestedAt!), Date.parse(last)) + quietSecondsFor(l) * 1000 : recent(last)) return true;
 	}
 	return false;
 }
@@ -81,7 +86,7 @@ export async function closeTeam(deps: AppDeps, adminEmail: string, team: Team, i
 	}
 	const deleteAfter = tonight ? nextLocal3am(now).toISOString() : due;
 	if (!(await closeAs(deps, adminEmail, team, deleteAfter, tonight ? "deleted tonight" : "deleted at the season's end"))) {
-		throw conflict(`${teamLabel(team)} has an upload or live stream going: close it once that's done.`);
+		throw conflict(`${teamLabel(team)} has an upload or live stream going, or a recording still to come from a phone (the site saves that by itself up to a day after End game): close it once that's done.`);
 	}
 }
 
