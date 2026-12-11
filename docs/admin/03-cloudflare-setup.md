@@ -7,11 +7,12 @@ Everything runs in the club's own Cloudflare account (its id in `deploy.config.t
 | Piece | What it is | What it's for |
 | --- | --- | --- |
 | Domain | `saints.example`, its zone id in `deploy.config.ts` | Registered at Cloudflare, renewing automatically, with DNSSEC on |
-| Worker | `courtside` on the custom domain saints.example only | Every page, the API, the sign-in and the scheduled jobs. Its workers.dev address and preview URLs are off |
-| Staging Worker | `staging-courtside` on its workers.dev address only | The staging site: the same code on staging's own database and bucket, with no cron triggers (Environments and releases) |
+| Worker | `courtside` on the custom domain saints.example only | Every page, the API, the sign-in, the scheduled jobs and Stream's events. Its workers.dev address and preview URLs are off |
+| Staging Worker | `staging-courtside` on its workers.dev address only | The staging site: the same code on staging's own database, bucket and queue, with no cron triggers (Environments and releases) |
 | D1 | `courtside`, in the region nearest the club | All the site's data, with 30 days of Time Travel to undo a bad change |
 | R2 | `courtside-originals`, in the same region | Uploaded videos (deleted after 30 days, once Stream has its copy) and the nightly backups (kept 14 days, locked so nothing can delete or overwrite one before then) |
-| Stream | The account's Stream | Playback copies, highlight clips, HD downloads and a live input for each streamed game. Signed links only |
+| Stream | The account's Stream | Playback copies, highlight clips, HD downloads and a live input for each streamed game. Signed links only. Every copy asks for preview first, so an H.264 MP4 or MOV up to 1080p and 10 Mbps may play sooner, at one quality level until the full encode lands |
+| Queues | `courtside-stream-events` (the live site's), `staging-courtside-stream-events` (staging's) | Stream's events (a video or clip ready or failed, an HD MP4 made), one queue for each site, each read by its own Worker. Stream's event subscription covers the whole account, so each Worker passes over the other site's videos (Background jobs, Stream's events) |
 | Images | Variants `thumb` (512 px) and `large` (1600 px) | Photos, private, shown only through signed links that last six hours |
 | Workers AI | The `AI` binding | One model (Gemma 4, platform/workers-ai.ts): Ask Virtual Team Manager, which answers from the person's own Help page, the Documentation AI assistant, and reading fixture pages (a PlayHQ link is read from PlayHQ directly) |
 | Email Sending | From `alerts@saints.example` | Sign-in codes, welcomes, support tickets, the site's alerts, and a filmer's email about minutes still on their phone |

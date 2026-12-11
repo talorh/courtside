@@ -6,8 +6,8 @@ export function uploadDiagram(): SafeHtml {
 	const d = draw("upload");
 	const [phone, worker, r2, stream] = [90, 260, 440, 610];
 	return figure("upload", {
-		w: 700, h: 500, min: 600, title: "Uploading a game's video",
-		desc: "The phone asks the Worker to start, the Worker opens a multipart upload in R2, the phone sends the parts straight to R2, the Worker completes it and asks Stream to copy it, and Stream pulls the original from R2.",
+		w: 700, h: 510, min: 600, title: "Uploading a game's video",
+		desc: "The phone asks the Worker to start, the Worker opens a multipart upload in R2, the phone sends the parts straight to R2, the Worker completes it and asks Stream to copy it, and Stream pulls the original from R2. When the copy is ready, Stream's event reaches the Worker through a queue; the 5-minute job asks Stream itself if an event never comes.",
 		caption: "The video never passes through the Worker: the phone sends 16 MB parts straight to R2, and a dropped connection carries on where it stopped.",
 	}, html`${d.lane(phone, 140, "Phone", 440, "person")}${d.lane(worker, 140, "Worker", 440, "worker")}${d.lane(r2, 140, "R2", 440, "store")}${d.lane(stream, 140, "Stream", 440)}
 ${d.message(phone, worker, 100, "start: the game, the file's size")}
@@ -18,7 +18,7 @@ ${d.message(phone, worker, 284, "every part sent")}
 ${d.message(worker, r2, 330, "complete the upload")}
 ${d.message(worker, stream, 376, "copy it, from a signed link")}
 ${d.message(stream, r2, 422, "pulls the original")}
-${d.box({ x: 170, y: 448, w: 510, h: 40, title: "The 5-minute job checks Stream until it's ready to watch", kind: "job" })}`);
+${d.box({ x: 170, y: 448, w: 510, h: 50, title: "Ready: Stream's event reaches the Worker through a queue", sub: "the 5-minute job asks Stream itself if an event never comes", kind: "job" })}`);
 }
 
 export function liveDiagram(): SafeHtml {

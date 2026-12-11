@@ -25,10 +25,11 @@ cf auth whoami                            # your email, this account
 | --- | --- | --- |
 | Account | The club's own, Workers Paid, with the Images and Stream bundle | Nothing to do with the site lives anywhere else |
 | Domain | `CLUB.domain` (`src/club.ts`) in the zone `CLUB.zone`. Recommended, a domain of its own (the two the same): registered through Cloudflare Registrar or an existing zone, auto-renew, DNSSEC on. Or a subdomain of the club's own domain, a zone already in this account that the club's website shares (On a subdomain, below) | `cf zones get -z $z` |
-| Worker | `DEPLOY.worker` (`courtside` unless renamed): the custom domain only, workers.dev and Preview URLs off, crons `*/5 * * * *`, one an hour for the 3am job (`CLUB.dailyJobUtcHours`), placement by region, `DEPLOY.region` (not Smart Placement), observability (Workers Logs with query strings redacted, traces) and Issues on (`npm run logs` reads the logs; `incident.md`) | `cloudflare.config.ts` |
+| Worker | `DEPLOY.worker` (`courtside` unless renamed): the custom domain only, workers.dev and Preview URLs off, crons `*/5 * * * *`, one an hour for the 3am job (`CLUB.dailyJobUtcHours`), the queue consumer for `<worker>-stream-events` (batches of 10 or 5 s, one at a time, 3 retries a minute apart), placement by region, `DEPLOY.region` (not Smart Placement), observability (Workers Logs with query strings redacted, traces) and Issues on (`npm run logs` reads the logs; `incident.md`) | `cloudflare.config.ts` |
 | D1 | `<worker>` (live) and `<worker>-staging`, in the region nearest the club | `cf d1 list`; migrations in `migrations/` |
 | R2 | `<worker>-originals`: uploaded videos and the nightly backups; `<worker>-staging` | `infra/r2-cors.json`, `r2-lifecycle.json`, `r2-lock.json`; `infra/staging/` |
 | Stream | The account's: playback copies, clips, HD MP4s and a live input a streamed game; the customer code in `deploy.config.ts`; a signing key for playback links | Reached by REST with `STREAM_API_TOKEN` |
+| Queues | `<worker>-stream-events` (read by the live Worker) and `staging-<worker>-stream-events` (read by staging's). Each has a Stream event subscription for `video_state.ready`, `video_state.errored` and `download.ready`: a subscription covers the whole account and can't be filtered, so each Worker passes over the other site's videos (`src/jobs/stream-events.ts`). Live input events aren't subscribed. Workers Paid includes 1,000,000 operations a month, and an event is about 3: a club's few thousand events a month cost nothing (estimated). Both queues must exist before the first deploy (§3, Stream's events) | `cloudflare.config.ts` (the consumers); `cf queues list`, `cf queues subscriptions list` |
 | Images | The `IMAGES` binding; variants `thumb` (cover 512) and `large` (scale-down 1600), both metadata none, signed links only | `infra/images-variant-*.json` |
 | Workers AI | The `AI` binding (Ask Virtual Team Manager, the Documentation assistant, reading a fixture page; the AI models alert reads the catalog through it) | Nothing to provision |
 | Email Sending | The `ADMIN_MAIL` binding, from `alerts@<domain>` only; its MX, SPF and DKIM records on `cf-bounce.<domain>`, added by onboarding | `cf email-sending ...` |
@@ -38,7 +39,7 @@ cf auth whoami                            # your email, this account
 | Workers Builds | Triggers on the site, the maintenance page and the joiner, branch `main` only, previews off, caching off; build `npm ci && npm run check`, deploy `npm run deploy:builds [-- maintenance \| join]`; the two small Workers build only when their folders change | §4 |
 | Maintenance Worker | `<worker>-maintenance`, routed to `<domain>/*` only while maintenance is on | `docs/runbooks/maintenance.md` |
 | Joiner Worker | `<worker>-join`: a Durable Object `Joiner` carrying the ffmpeg container (`standard-1`, one instance) that joins a carried-on recording's parts; the site's `JOINER` binding reaches it | §7 |
-| Staging | Its own Worker, `staging-<worker>` (the config in staging mode), on workers.dev only (`DEPLOY.staging.host`), its own database and bucket, no crons | `docs/runbooks/staging.md` |
+| Staging | Its own Worker, `staging-<worker>` (the config in staging mode), on workers.dev only (`DEPLOY.staging.host`), its own database, bucket and Stream events queue, no crons | `docs/runbooks/staging.md` |
 
 ### Secrets on the Worker
 
@@ -107,6 +108,8 @@ cf bot-management get -z $z
 for s in email_obfuscation security_header browser_cache_ttl always_use_https min_tls_version; do cf zones settings get $s -z $z; done
 cf dns records list -z $z; cf email-routing settings get -z $z
 cf stream keys list; cf turnstile widgets list; cf alerting policies list
+cf queues list                                      # the two queues, each with its Worker as consumer once deployed
+cf queues subscriptions list                        # one Stream subscription for each queue, the three events
 cf workers scripts search --name <worker>           # the Worker's tag, for the builds
 cf builds list --worker <worker tag> --per-page 5
 cf workers deployments list --worker <worker>
@@ -139,6 +142,28 @@ cf images variants create --body "$(cat infra/images-variant-thumb.json)" --dry-
 cf d1 migrations apply <d1 id> --dir migrations --dry-run    # before the release that needs it
 cf workers secrets update <NAME> --worker <worker> --dry-run
 ```
+
+**Stream's events.** The two queues are made once, before the first deploy: a deploy whose config names a queue that
+isn't there fails. That deploy then makes its Worker the queue's consumer. Each queue gets a Stream event
+subscription. `cf` 1.0.0-rc.1's `--source-type` doesn't list `stream`, so the subscription goes as a `--body`, the
+same shape `cf queues subscriptions list` shows. With Terraform the queues are in the plan
+(`infra/terraform/queues.tf`; their ids are the `stream_events_queue_ids` output), and the subscriptions are made here after the
+apply, as the provider has no resource for them.
+
+```bash
+cf queues create --queue-name <worker>-stream-events --dry-run
+cf queues create --queue-name staging-<worker>-stream-events --dry-run
+cf queues list                                       # each queue's id, for its subscription
+cf queues subscriptions create --dry-run --body '{"name":"staging-<worker>-stream-events","enabled":true,
+  "source":{"type":"stream"},"destination":{"type":"queues.queue","queue_id":"<staging queue id>"},
+  "events":["video_state.ready","video_state.errored","download.ready"]}'
+# the live site's: the same, named <worker>-stream-events, with the live queue's id
+```
+
+Staging's subscription can be made with its queue. The live site's is made in the same step as the release that
+brings the consumer (right after `npm run release` deploys), so events don't pile up unread on a queue nothing reads.
+Until it's made, the 5-minute job moves every live video along as before. A club already running the site makes both
+queues before the release that brings Stream's events, as that release fails without them.
 
 A migration goes on the live database minutes before the release that needs it, while the live Worker still runs the
 old code, so every migration is additive (`docs/development-standards.md` §5): it adds the new value, column or table

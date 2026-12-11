@@ -15,6 +15,7 @@ ${table(["What", "Cloudflare's price", "Notes"], [
 		["R2 originals", "US$0.015 a GB a month past the free 10 GB", "Originals are kept 30 days, so a few games' worth at a time"],
 		["The domain", onSubdomain() ? "US$0" : "About US$14 a year", onSubdomain() ? `${CLUB.domain} is a subdomain of the club's own ${CLUB.zone}, so it costs the site nothing` : `${CLUB.domain}, renewing by itself`],
 		["Containers (the video joiner)", "Inside Workers Paid: 25 GiB-hours of memory, 375 vCPU-minutes and 200 GB-hours of disk a month, then about US$0.04 for each hour it's awake", "Awake about ten minutes a night for its test (about 20 of the 25 GiB-hours a month) and about a quarter of an hour for each game joined, so a busy month costs a few cents"],
+		["Queues (Stream's events)", "Inside Workers Paid: 1,000,000 operations a month, then US$0.40 a million", "A message is about 3 operations. About 1,000 events a month to each queue (an estimate) is about 6,000 operations, so US$0 (Cloudflare's Queues pricing). No charge is stated for Stream's event subscriptions"],
 		["Everything else", "US$0", "D1, the WAF, Turnstile, Email Routing, Workers AI's daily free allowance and Artifacts all sit inside free tiers"],
 	])}
 <p>Put plainly: a game's video costs under 50 cents a month to keep and under 10 cents each time it's watched. The

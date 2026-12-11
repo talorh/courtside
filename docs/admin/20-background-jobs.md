@@ -2,7 +2,7 @@
 
 *Courtside Documentation › Running it. [Contents](README.md).*
 
-Two scheduled jobs keep things moving, one every five minutes and one at 3am local time, and the 5-minute job checks each live game 8 hours before tip-off (the game check). Every step reads the current state, so running one twice does no harm; every record is processed even if one fails; and one team's or one step's failure never stops the rest. A run's failures are thrown together at its end, so the run shows as failed in Workers Observability; each one is also a `job_failed` line in the Worker's logs and a problem in the admin Log, under the team whose step it was, naming the step and the video, game or clip it was for (the same one every run counts on one line). Each run has a `cron_run` line: which trigger, how long it took, and whether it failed. Each job watches the other: an alert is raised if the 5-minute job hasn't run for 15 minutes or the 3am job for 26 hours.
+Two scheduled jobs keep things moving, one every five minutes and one at 3am local time, and the 5-minute job checks each live game 8 hours before tip-off (the game check). Stream's own events, through a queue, move a video or clip along within seconds of Stream finishing, with the 5-minute job as the backstop. Every step reads the current state, so running one twice does no harm; every record is processed even if one fails; and one team's or one step's failure never stops the rest. A run's failures are thrown together at its end, so the run shows as failed in Workers Observability; each one is also a `job_failed` line in the Worker's logs and a problem in the admin Log, under the team whose step it was, naming the step and the video, game or clip it was for (the same one every run counts on one line). Each run has a `cron_run` line: which trigger, how long it took, and whether it failed. Each job watches the other: an alert is raised if the 5-minute job hasn't run for 15 minutes or the 3am job for 26 hours.
 
 ### The 5-minute job
 
@@ -19,7 +19,7 @@ Two scheduled jobs keep things moving, one every five minutes and one at 3am loc
 | Live streams | For each open stream: notes when the game is live (LIVE NOW and the activity feed), saves a recording whose phone stopped long ago from whatever reached R2, saves an external app's stream from Stream's recording once it's over (the longest part as the game's video, others as clips), and closes a live input that was set up but never used a day after Go live was last opened for it. | Every open stream |
 | Stream copies | A video uploaded to R2 that Stream hasn't been asked to copy yet is asked for again, once it's two minutes past its upload finishing (the upload asks first). Should two asks cross anyway, the first copy is kept and the other deleted from Stream. | 12 videos |
 | Joins | A live stream that was stopped and carried on has its parts joined into one video first, by the video joiner (Cloudflare Containers). A run looks in R2 for the joined file: there, it becomes the video, the parts are deleted and Stream is asked for its copy. Not there, the joiner is asked how it's going, and asked to begin again if ten minutes have passed since the last try. No run waits for a join. After six tries the team manager is handed Keep the first part and the admins the Video joiner alert. | Every game waiting |
-| Processing to ready | Asks Stream how each processing video is going: ready stores the duration and asks for the HD MP4; a Stream error marks it failed and raises a ticket; a copy Stream has lost is requested again from the original. A stream under a minute is thrown away as a test. | 12 videos |
+| Processing to ready | Asks Stream how each processing video is going: ready stores the duration and asks for the HD MP4; a Stream error marks it failed and raises a ticket; a copy Stream has lost is requested again from the original. A Go live recording under a minute is thrown away as a test, but only once Stream has made every quality level (or an hour on), never on a preview's length; until then it stays processing. | 12 videos |
 | HD downloads | For ready videos without a confirmed HD MP4: ready means note the time (Notifications shows it); none means ask Stream again. Stream saying it can't make one is noted on the video (one Problems line, one more request), and the job stops asking about it. | 5 videos |
 | Clips | Processing clips become ready, and get their MP4 started, or failed. A clip's place taken over ten minutes ago that Stream's clip never filled is given back. | A batch |
 | Retention | Deletes videos past their date (the Stream copy, the R2 original, then the row softly), cancels uploads abandoned for 7 days, and takes the media of videos a person deleted once their day of grace is up. Drops download log rows older than 2 years, activity older than 90 days and who-watched-what older than 30 days. | 15 of each |
@@ -40,9 +40,25 @@ Two scheduled jobs keep things moving, one every five minutes and one at 3am loc
 | The 3am job's heartbeat |  | No run for 26 hours | Its next good run |
 | The video joiner (as a join gives up) |  | A game's join given up on after six tries | Keep the first part, on that game |
 
+### Stream's events
+
+![Stream's events](diagrams/20-2.svg)
+
+*Stream is shared by staging and the live site, so each site's queue gets every event and each Worker passes over the other's. An event that comes twice, late or out of order changes nothing.*
+
+Stream sends three events to a queue: a video or clip ready (`video_state.ready`) or failed (`video_state.errored`), and an HD MP4 made (`download.ready`). The Worker's queue handler (`src/jobs/stream-events.ts`) reads each event's Stream id, finds the teams holding it in its own database, and runs each team's processing, HD MP4 and clip steps once a batch, the same steps the 5-minute job runs. So a game is marked ready within seconds of Stream finishing, not at the next 5-minute run. A team being deleted is left alone, as the 5-minute job leaves it. An event that comes twice, late or out of order changes nothing, as the steps read Stream and the database afresh, and when a batch and the 5-minute job reach the same video at once, only the one that changes its row goes on and logs it. A step that fails is logged as `stream_event_failed` and left to the 5-minute job; a batch past its outside calls counts the rest as deferred, not failed. Each batch logs one `stream_events` line: its events, those skipped (not acted on or unreadable), videos, teams, deferred and errors.
+
+|  | Live site | Staging |
+| --- | --- | --- |
+| Queue | `courtside-stream-events` | `staging-courtside-stream-events` |
+| Consumer | The courtside Worker | The staging-courtside Worker, so a test video turns ready without Run the 5-minute job now |
+| Batches | Up to 10 events or 5 seconds, one batch at a time. A batch the database couldn't take is sent again a minute later, up to 3 times | The same |
+
+Stream's event subscription covers the whole account and can't be filtered, so both queues get every event and each Worker passes over a video its database doesn't hold. Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job, so live streams stay with it. There are no events in `cf dev`. Both queues must exist before the Worker's first deploy, which fails without them.
+
 ### The 3am job
 
-![The 3am job](diagrams/20-2.svg)
+![The 3am job](diagrams/20-3.svg)
 
 *Each step stands on its own: a failure is reported on Platform and raises a ticket, and the next night runs again.*
 

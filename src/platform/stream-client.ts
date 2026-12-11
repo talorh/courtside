@@ -8,6 +8,8 @@ export interface StreamVideoState {
 	state: string;
 	errorReason: string;
 	durationSeconds: number;
+	/** Every quality level made (pctComplete 100). Stream says ready before that (at a preview, or the first levels). */
+	encoded?: boolean;
 }
 
 /** The Stream operations the app needs. Everything else in Stream is out of scope. */
@@ -30,7 +32,7 @@ export interface StreamPort {
 const PAGE = 1000;
 
 interface ApiBody<T> { success: boolean; result?: T; errors?: ApiErrors }
-interface VideoResult { uid?: string; readyToStream?: boolean; duration?: number; status?: { state?: string; errorReasonCode?: string; errorReasonText?: string } }
+interface VideoResult { uid?: string; previewStatus?: string | null; readyToStream?: boolean; duration?: number; status?: { state?: string; pctComplete?: string; errorReasonCode?: string; errorReasonText?: string } }
 interface DownloadsResult { default?: { status?: DownloadState } }
 
 function parseBody<T>(text: string): ApiBody<T> {
@@ -72,9 +74,12 @@ export function createStreamClient(config: { accountId: string; apiToken: string
 		async uploadFromUrl(url, options) {
 			const video = await call<VideoResult>("/copy", {
 				method: "POST",
-				body: JSON.stringify({ url, requireSignedURLs: true, scheduledDeletion: options.scheduledDeletion, meta: { ...options.meta, ...siteLabel(config.site) } }),
+				// Preview first: playable sooner where the file allows (H.264 MP4 or MOV, up to 1080p and 10 Mbps); any other
+				// file is encoded the usual way. Its previewStatus says which, and why not ("not-eligible-bitrate").
+				body: JSON.stringify({ url, requireSignedURLs: true, scheduledDeletion: options.scheduledDeletion, meta: { ...options.meta, ...siteLabel(config.site) }, encodingMode: "previewFirst" }),
 			});
 			if (!video?.uid) throw new Error("Stream copy returned no video id");
+			console.log(JSON.stringify({ event: "stream_copy", teamId: options.meta.teamId ?? null, videoId: options.meta.videoId ?? null, uid: video.uid, previewStatus: video.previewStatus ?? null }));
 			return video.uid;
 		},
 		async details(uid) {
@@ -85,6 +90,8 @@ export function createStreamClient(config: { accountId: string; apiToken: string
 				state: v.status?.state ?? "",
 				errorReason: v.status?.errorReasonText || v.status?.errorReasonCode || "",
 				durationSeconds: Math.round(v.duration ?? -1),
+				// A figure that isn't a number (none, or empty) counts as done: only a real "81.000000" holds anything back.
+				encoded: !(Number.parseFloat(v.status?.pctComplete ?? "") < 100),
 			};
 		},
 		async generateDownload(uid) {

@@ -10,8 +10,11 @@ export const video = (): DocSection => ({ id: "video", title: "Videos and live s
 which the filming phone records as it goes (or, from an external app, which Stream records).</p>
 <h3>Uploading</h3>
 ${uploadDiagram()}
-<p>Stream makes the playback copy, and the 5-minute job asks it how it's going: about 20 to 25 minutes later the game
-is ready to watch, and its HD MP4 download about 10 to 15 minutes after that. The original in R2 is deleted after
+<p>Stream makes the playback copy, and its ready event reaches the site through a queue within seconds (the 5-minute
+job asks Stream too, in case an event never comes: Background jobs). About 20 to 25 minutes later the game is ready to
+watch, and its HD MP4 download about 10 to 15 minutes after that. Every copy asks Stream for preview first: an H.264 MP4
+or MOV up to 1080p and 10 Mbps may play sooner, from one quality level until the full encode lands, and anything else
+is encoded the usual way (the ${code("stream_copy")} log line's ${code("previewStatus")} says which, and why). The original in R2 is deleted after
 30 days, as Stream has its own copy by then. A dropped connection, a request that hangs (given up after 30 seconds, on
 older iPhones too), or a part's signed link running out is waited out and tried again, here and in Go live; a refusal
 from the site itself (someone else's upload, or not on the team's list) stops it and says so.</p>

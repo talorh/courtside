@@ -39,14 +39,14 @@ describe("the admin area's Documentation", () => {
 	it("covers the Cloudflare setup as it stands: the account, its resources, the edge and the secrets by name only", async () => {
 		const html = await page();
 		for (const words of ["deploy.config.ts", "courtside-originals", "courtside-maintenance", "courtside/courtside", "Workers Builds", "alerts@saints.example",
-			"Rate limiting", "Human check", "STREAM_API_TOKEN", "CF_INSIGHTS_TOKEN", "courtside-staging"]) expect(html, words).toContain(words);
+			"Rate limiting", "Human check", "STREAM_API_TOKEN", "CF_INSIGHTS_TOKEN", "courtside-staging", "courtside-stream-events", "staging-courtside-stream-events"]) expect(html, words).toContain(words);
 	});
 
 	it("draws its diagrams as SVG a screen reader can name, coloured by classes, each with its own arrowhead", async () => {
 		const html = await page();
 		const figures = [...html.matchAll(/<svg viewBox="[^"]+" width="\d+" height="\d+" role="img" aria-labelledby="dg-([a-z]+)-t dg-\1-d"/g)].map((m) => m[1]);
 		expect(figures).toEqual(["system", "placement", "codeflow", "worktrees", "request", "signin", "lifecycle", "people", "fixturein", "playhqsync", "airead", "scores",
-			"rosterfill", "rosterchange", "upload", "live", "join", "clip", "photo", "removal", "ask", "ticket", "admindata", "costflow", "five", "nightly", "data", "alerts",
+			"rosterfill", "rosterchange", "upload", "live", "join", "clip", "photo", "removal", "ask", "ticket", "admindata", "costflow", "five", "events", "nightly", "data", "alerts",
 			"environments", "release", "branches", "recovery"]);
 		for (const id of figures) {
 			expect(html, id).toMatch(new RegExp(`<title id="dg-${id}-t">[^<]+</title><desc id="dg-${id}-d">[^<]{40,}</desc>`));

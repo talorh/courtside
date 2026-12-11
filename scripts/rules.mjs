@@ -83,7 +83,8 @@ const EMAIL_ALLOWED = new Set(["src/platform/email.ts", "src/app/deps.ts", "src/
 // Log lines that aren't any one team's: the backup and the clean-up cover every team. sync_videos is the whole 5-minute
 // run's total (each team's own is sync_team). The sign-in's lines say teamId: null themselves (auth/).
 const SITE_WIDE_LOGS = new Set(["src/jobs/backup-db.ts", "src/jobs/sweep-orphans.ts"]);
-const SITE_WIDE_EVENTS = new Set(["sync_videos"]);
+// A run's or a batch's one line for the whole site (the 5-minute job; a batch of Stream events, which may name several teams).
+const SITE_WIDE_EVENTS = new Set(["sync_videos", "stream_events"]);
 
 // The page scripts that post: upload-net.js's api() and apiForm(), and Ask, send the team (X-Courtside-Team); Go live and
 // the live player post to Stream, not the site; signing out (signout.js) ends the person's session, which is no

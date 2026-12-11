@@ -9,7 +9,7 @@ There are two ways to the same site, and the agent does the work either way:
 - **The agent sets everything up with Cloudflare's `cf` command line.** This is the usual way, and the one to pick if
   you've never heard of Terraform.
 - **The agent sets up what it can with Terraform**, for a club that already manages its Cloudflare account with
-  Terraform. The databases, storage, sign-in check, image sizes, mail records and, on a domain of its own, the zone's
+  Terraform. The databases, storage, queues, sign-in check, image sizes, mail records and, on a domain of its own, the zone's
   rules are then Terraform's from the start, made from the same files and changed the same way as the rest of your Terraform. Everything else is the
   same as the first way.
 
@@ -158,7 +158,9 @@ a dry run first, then for real after your yes. Read-only commands need no yes. W
    rules from `infra/` (the domain filled in); an R2 token scoped to the originals bucket for the phones' pre-signed
    uploads.
 5. **Stream** (§1): a signing key for playback links, and a token with Stream Edit for uploads, clips and live inputs;
-   records the account's customer code in `deploy.config.ts`.
+   records the account's customer code in `deploy.config.ts`. Then the two queues Stream's events come to (§3,
+   Stream's events; Terraform), `<worker>-stream-events` and `staging-<worker>-stream-events`: each site's Worker reads its own,
+   so the first deploy fails without them. Each gets its Stream event subscription in step 13.
 6. **Turnstile** (§1; Terraform): a widget for the site and one for staging's address; the site keys go in `deploy.config.ts`.
    Staging's address, `staging-<worker>.<the account's workers.dev subdomain>.workers.dev` (Workers & Pages in the
    dashboard shows the subdomain), goes in `deploy.config.ts` `staging.host`: it's the only address staging answers on.
@@ -178,9 +180,10 @@ a dry run first, then for real after your yes. Read-only commands need no yes. W
     `npm run join -- deploy`.
 13. **The first deploy** (`docs/runbooks/staging.md`, §4): commits your config on a branch, merges it into `staging`,
     `npm run staging -- setup` and `npm run staging` put the site on staging and make the admins
-    (`firstAdmins`) its first admins, you sign in there and try it, then in
+    (`firstAdmins`) its first admins. Staging's Stream event subscription follows (§3, Stream's events), so a test video
+    there turns ready by itself. You sign in there and try it, then in
     `courtside-prod` `git merge --ff-only staging` and `npm run release` put it live and make them the live site's
-    first admins too. `npm run release` pushes `main` to Artifacts, where Workers Builds checks it and deploys it.
+    first admins too, and the live site's Stream event subscription is made straight after. `npm run release` pushes `main` to Artifacts, where Workers Builds checks it and deploys it.
 14. **You**: sign in on the live site with the code it emails you (each admin signs in the same way). With no team yet, every page opens the admin area,
     where Insights says how to get started and the Teams page onboards your first team. A deploy makes `firstAdmins`
     admins only while the site has never had one, so an admin removed later stays removed; `npm run admin -- add
@@ -199,7 +202,8 @@ except that the ones marked (Terraform) come from one plan:
    writes the databases' ids and the two site keys into `deploy.config.ts`, and the Turnstile secrets into the
    secrets files, without showing them.
 4. The migrations applied to both databases, then everything else as above, in order: the R2 token, Stream, Email
-   Sending and Routing, the read-only token, the secrets, Artifacts, the joiner, the first deploy and the alerts.
+   Sending and Routing, the read-only token, the secrets, Artifacts, the joiner, the first deploy with its two Stream
+   event subscriptions (still `cf` commands: Terraform has made the queues) and the alerts.
 5. Once Email Routing is on, the zone's DMARC Management page shows its reports address. Its first part goes in
    `deploy.config.ts` `dmarcReports`, then a second plan and apply add the DMARC record.
 

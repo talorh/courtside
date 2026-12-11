@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 130" width="760" height="130" role="img" aria-labelledby="dg-nightly-t dg-nightly-d" class="dg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" width="760" height="200" role="img" aria-labelledby="dg-events-t dg-events-d" class="dg">
 <style>.dg text{font-family:system-ui, -apple-system, 'Segoe UI', sans-serif}
 .dg-box rect{fill:#FFFFFF;stroke:#E1E5E2;stroke-width:1.5}
 .dg-t{fill:#121513;font-size:14px;font-weight:700;text-anchor:middle}
@@ -22,12 +22,17 @@
 .dg-label.mid{text-anchor:middle}
 .dg-zone rect{fill:none;stroke:#E1E5E2;stroke-width:1.5;stroke-dasharray:7 5}
 .dg-zone text{fill:#5D6862;font-size:12px;font-weight:700}</style>
-<rect width="760" height="130" fill="#FFFFFF"/>
-<title id="dg-nightly-t">The 3am job</title><desc id="dg-nightly-d">Every night at 3am local time: a checked backup of the database to R2, a sweep of leftover media in Stream and Images, a clean-up of finished sign-in sessions and codes, the closing of teams whose season is over, and the nightly checks, a test of the video joiner among them.</desc>
-<defs><marker id="ah-nightly" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
-<text class="dg-label" x="10" y="22">Every night at 3am, local time</text>
-<g class="dg-box k-store"><rect x="10" y="44" width="168" height="64" rx="10"/>
-<text class="dg-t" x="94" y="73">Backup</text><text class="dg-s" x="94" y="90">the database, to R2</text></g><path class="dg-arrow" d="M178 76 L200 76" marker-end="url(#ah-nightly)"/><g class="dg-box k-job"><rect x="202" y="44" width="168" height="64" rx="10"/>
-<text class="dg-t" x="286" y="73">Sweep</text><text class="dg-s" x="286" y="90">leftover media</text></g><path class="dg-arrow" d="M370 76 L392 76" marker-end="url(#ah-nightly)"/><g class="dg-box k-step"><rect x="394" y="44" width="168" height="64" rx="10"/>
-<text class="dg-t" x="478" y="73">Clean-up</text><text class="dg-s" x="478" y="90">sign-in, seasons over</text></g><path class="dg-arrow" d="M562 76 L584 76" marker-end="url(#ah-nightly)"/><g class="dg-box k-step"><rect x="586" y="44" width="168" height="64" rx="10"/>
-<text class="dg-t" x="670" y="73">Nightly checks</text><text class="dg-s" x="670" y="90">sizes, costs, the joiner</text></g></svg>
+<rect width="760" height="200" fill="#FFFFFF"/>
+<title id="dg-events-t">Stream&#39;s events</title><desc id="dg-events-d">Stream sends an event when a video or clip is ready or failed, or an HD MP4 is made, to a queue for each site. The Worker reads each event&#39;s video, finds the team that holds it in its own database and runs that team&#39;s processing, HD MP4 and clip steps. A video its database doesn&#39;t hold, the other site&#39;s, is passed over. The 5-minute job runs the same steps, so an event that never comes is caught there.</desc>
+<defs><marker id="ah-events" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
+<g class="dg-box k-service"><rect x="10" y="20" width="170" height="58" rx="10"/>
+<text class="dg-t" x="95" y="46">Stream</text><text class="dg-s" x="95" y="63">ready, failed, HD MP4 made</text></g><g class="dg-box k-service"><rect x="200" y="20" width="170" height="58" rx="10"/>
+<text class="dg-t" x="285" y="46">Queue</text><text class="dg-s" x="285" y="63">one for each site</text></g><g class="dg-box k-worker"><rect x="390" y="20" width="170" height="58" rx="10"/>
+<text class="dg-t" x="475" y="46">Worker</text><text class="dg-s" x="475" y="63">finds each video&#39;s team</text></g><g class="dg-box k-done"><rect x="580" y="20" width="170" height="58" rx="10"/>
+<text class="dg-t" x="665" y="46">The team&#39;s steps</text><text class="dg-s" x="665" y="63">processing, HD MP4s, clips</text></g>
+<path class="dg-arrow" d="M180 49 L198 49" marker-end="url(#ah-events)"/><path class="dg-arrow" d="M370 49 L388 49" marker-end="url(#ah-events)"/><path class="dg-arrow" d="M560 49 L578 49" marker-end="url(#ah-events)"/>
+<g class="dg-box k-stop"><rect x="390" y="130" width="170" height="58" rx="10"/>
+<text class="dg-t" x="475" y="156">Not in its database</text><text class="dg-s" x="475" y="173">the other site&#39;s: passed over</text></g>
+<g class="dg-box k-job"><rect x="580" y="130" width="170" height="58" rx="10"/>
+<text class="dg-t" x="665" y="156">The 5-minute job</text><text class="dg-s" x="665" y="173">the same steps, the backstop</text></g>
+<path class="dg-arrow" d="M475 78 L475 128" marker-end="url(#ah-events)"/><path class="dg-arrow" d="M665 128 L665 80" marker-end="url(#ah-events)"/></svg>

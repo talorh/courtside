@@ -8,8 +8,9 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
-## 11 Dec 2026
+## 12 Dec 2026
 
+- [Enhancement] **Videos:** Games may be playable sooner, as Stream now plays a video from a quick preview first, and a game is marked ready within seconds of Stream finishing, not at the next 5-minute check.
 - [Enhancement] **Go live:** After End game, a Saving screen now fills the phone, says not to close the page, shows how much is left and about how long, and turns to a big Saved with a tick before Done.
 
 ## 5 Dec 2026

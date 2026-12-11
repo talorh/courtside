@@ -5,17 +5,18 @@ import { draw, figure } from "./docs-draw.ts";
 
 export function clipDiagram(): SafeHtml {
 	const d = draw("clip");
-	const [member, worker, stream, job] = [90, 290, 490, 670];
+	const [member, worker, stream, queue] = [90, 290, 490, 670];
 	return figure("clip", {
-		w: 760, h: 320, min: 640, title: "A highlight clip's path",
-		desc: "A member marks a start and an end on the game's video with a label; the Worker asks Stream to cut that part as a clip of its own; the 5-minute job asks Stream how it's going, and once it's ready starts its MP4; the clip shows beside the player with the players in it.",
-		caption: "A clip is its own video in Stream, deleted with the game's video, by its maker or by a team manager. Its maker or a team manager can change who's in it.",
-	}, html`${d.lane(member, 140, "Member", 300, "person")}${d.lane(worker, 140, "Worker", 300, "worker")}${d.lane(stream, 140, "Stream", 300, "service")}${d.lane(job, 140, "5-minute job", 300, "job")}
+		w: 760, h: 366, min: 640, title: "A highlight clip's path",
+		desc: "A member marks a start and an end on the game's video with a label; the Worker asks Stream to cut that part as a clip of its own; once it's ready, Stream's event reaches the Worker through a queue, and the Worker starts its MP4; the clip shows beside the player with the players in it.",
+		caption: "A clip is its own video in Stream, deleted with the game's video, by its maker or by a team manager. If Stream's event never comes, the 5-minute job asks Stream itself.",
+	}, html`${d.lane(member, 140, "Member", 346, "person")}${d.lane(worker, 140, "Worker", 346, "worker")}${d.lane(stream, 140, "Stream", 346, "service")}${d.lane(queue, 140, "Queue", 346, "service")}
 ${d.message(member, worker, 100, "a start, an end and a label")}
 ${d.message(worker, stream, 146, "cut it from the game's video")}
-${d.message(job, stream, 192, "ready yet?")}
-${d.message(stream, job, 238, "ready: its MP4 started")}
-${d.message(worker, member, 284, "beside the player, with who's in it")}`);
+${d.message(stream, queue, 192, "ready: an event")}
+${d.message(queue, worker, 238, "the event, within seconds")}
+${d.message(worker, stream, 284, "start its MP4")}
+${d.message(worker, member, 330, "beside the player, with who's in it")}`);
 }
 
 export function removalDiagram(): SafeHtml {

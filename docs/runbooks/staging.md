@@ -19,7 +19,7 @@ flowchart LR
  preview URLs off, and each Worker answers only on its own address (`SITE_HOST`; any other gets a bare 404).
 - **Worker:** `staging-courtside`, no domain, no cron triggers, no preview URLs, the same placement, observability and
  bindings as the live one (the joiner too, across Workers), with `STAGING=1` and staging's database, bucket and
- Turnstile widget. Its logs: `npm run logs -- --staging`.
+ Turnstile widget, and its own queue of Stream's events. Its logs: `npm run logs -- --staging`.
 - **Who can sign in:** whoever is on staging's teams' lists or its admins table: the site owner's email and four test
  addresses that land in the same inbox (`the admin's address with +watcher, +filmer, +coach and +manager, one a role), by the
  site's own email code (staging's code emails say `[Staging]`). An admin can also try any role with View as. The
@@ -38,6 +38,7 @@ flowchart LR
 | Stream, Images | The account's, shared with the live site | Everything staging makes is labelled `site: "staging"` (`src/platform/site-label.ts`): the live site's nightly clean-up never counts it towards its "looks wrong" brake, and removes it once it's a week old. Test videos use the shared Stream minutes: keep them short. So staging's test game loses its video (and its clips) a week after it was uploaded: upload a short one again when it's needed, before taking Help's screenshots say |
 | Workers AI, Email Sending | Shared bindings | Ask works as live; emails only ever reach staging's admins, and their links (and the match day message's) are to staging's own address (a new team's welcome goes to the admin who onboarded it, a support ticket's emails for its team manager to the admin who answered, and a filmer's email about minutes still on their phone to the admins) |
 | Jobs | None scheduled (its Worker has no cron triggers) | Platform's **Run the 5-minute job now** runs it (staging only). The 3am job never runs on staging: its clean-up refuses there, as it would take the live site's things for leftovers |
+| Stream's events | Its own queue, `staging-courtside-stream-events`, with its own Stream subscription | A test video or clip turns ready, and its HD MP4 is noted, within seconds of Stream finishing, with no job run. The subscription gets the live site's events too: they match nothing in staging's database and are passed over (`stream_events` lines with `--staging --all`) |
 
 ## Using it
 
@@ -52,8 +53,9 @@ It refuses uncommitted changes, so it's always clear what staging runs, and it d
 fast-forwarded to `staging` for the release. Both live in the `courtside-staging` folder (a git worktree). A small
 follow-up to a change under test may be committed on `staging` itself. Then open the address on a phone, sign in,
 and try the change.
-Uploads and Go live work as live (staging's own bucket, the shared Stream); a video moves to ready when the 5-minute
-job runs (Platform).
+Uploads and Go live work as live (staging's own bucket, the shared Stream); a video moves to ready by itself once
+Stream's ready event comes through staging's queue. If it doesn't (`npm run logs -- --staging --event stream_events
+--all`), Platform's Run the 5-minute job now still moves it along.
 
 **Every change goes to staging and is tested there before `npm run release`**. Release the commit
 you tested; change anything after and it goes to staging again. Staging doesn't replace any of the release's checks.
@@ -69,9 +71,12 @@ one that differs from it only in docs, tests or notes.
 2. The R2 key, in the dashboard (`cf`'s login can't make API tokens): R2, API tokens, **Create Account API token**,
  `courtside-r2-staging`, Object Read & Write, the `courtside-staging` bucket only. Its Access Key ID and Secret Access Key
  go in `.secrets.staging.json` (git-ignored, beside `.secrets.production.json`; a worktree links both).
-3. Staging's address in `deploy.config.ts` `staging.host`: `staging-<worker>.<the account's workers.dev
+3. Staging's queue of Stream's events, `staging-courtside-stream-events`, made before the first deploy (which fails
+ without it, as the Worker reads it), and its Stream event subscription: `docs/runbooks/cloudflare-setup.md` §3,
+ Stream's events (with Terraform, the queue is in the plan and the subscription is still `cf`'s).
+4. Staging's address in `deploy.config.ts` `staging.host`: `staging-<worker>.<the account's workers.dev
  subdomain>.workers.dev` (Workers & Pages in the dashboard shows the subdomain).
-4. `npm run staging -- setup` (`--dry-run` first; the owner's yes, as it changes the live Worker), before staging's first
+5. `npm run staging -- setup` (`--dry-run` first; the owner's yes, as it changes the live Worker), before staging's first
  deploy, in this order: turns the live Worker's workers.dev and preview URLs off (`enabled: false`,
  `previews_enabled: false`; on a new install the live Worker isn't there until its first release, which makes it
  with both off, so it says so and carries on); deletes its old Preview, `staging`, if there is one (staging was a Preview of the live
@@ -80,7 +85,7 @@ one that differs from it only in docs, tests or notes.
  then puts staging's keys on `staging-courtside` at once, without a deploy, through the API and never printed (on the
  first run that Worker isn't there yet, so it says so and leaves the keys to the first deploy). Run it again after any
  of those keys changes (or just `npm run staging`, which sends them too): a Preview already gone is passed over.
-5. `npm run staging`: its first deploy creates the `staging-courtside` Worker. It refuses (read only, a dry run too)
+6. `npm run staging`: its first deploy creates the `staging-courtside` Worker. It refuses (read only, a dry run too)
  while the live Worker has workers.dev or preview URLs on or still has any Preview, so staging's address can only be
  its own Worker's (a new install, with no live Worker yet, has neither). Staging's keys go with every deploy (`cf deploy --secrets-file`, a file only you can read, written
  from the two secrets files just before the deploy and removed as soon as it's done, or when the command ends or is

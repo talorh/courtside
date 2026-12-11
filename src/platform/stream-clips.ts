@@ -1,4 +1,5 @@
-// Stream's clip API isn't on the Worker binding, so it goes through the REST API with a Stream-only token.
+// Stream's clip, through the REST API with a Stream-only token. The Stream binding has a clip too, but it takes only
+// the start and end: no signed-URLs-only and no metadata, which every clip here needs.
 import { type ApiErrors, firstError } from "./api-failure.ts";
 import { siteLabel } from "./site-label.ts";
 

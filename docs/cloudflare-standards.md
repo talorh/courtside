@@ -55,7 +55,7 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
  count and its Problems line (`deps.defer`, set in `src/index.ts`; `afterwards` in `app/deps.ts`): the page is
  answered first and the write finishes after it. Each catches its own failure and logs it, never throws. Nothing else runs past a request; the
  jobs and the tests have no `defer`, so there the same writes are awaited.
-- Cron handlers must be idempotent and safe to re-run. A failed run throws, so it shows as failed (and six in a row
+- Cron and queue handlers must be idempotent and safe to re-run. A failed run throws, so it shows as failed (and six in a row
  raise a ticket for the admins).
 - Cron triggers are UTC, and Cloudflare numbers the day of the week from 1 = Sunday to 7 = Saturday, not the usual
  0 = Sunday: a Thursday UTC trigger is written `… * * 5`. A job that must land at a local time checks it in its
@@ -65,7 +65,7 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
  Builds checks and deploys it (development standards §11). Never `cf deploy` by hand.
 - **Staging is its own Worker**, `staging-courtside`: the same code and config built in staging mode (`npm run
  staging`: `cf deploy --mode staging`), on its own database and bucket, with no domain, no cron triggers and no preview
- URLs, at its workers.dev address (`deploy.config.ts` `staging.host`). Its keys go with each deploy (`--secrets-file`)
+ URLs, at its workers.dev address (`deploy.config.ts` `staging.host`), and its own queue of Stream's events. Its keys go with each deploy (`--secrets-file`)
  or through `npm run staging -- setup`.
 - **The site Worker has no Durable Object of its own**: anything that needs one lives in a second Worker the site binds
  to across Workers (the joiner), which staging's Worker binds to as well.
@@ -153,7 +153,31 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
 - Stream is reached through its REST API (`src/platform/stream-*.ts`), not a binding, with its own token,
  `courtside-stream-clips`: Stream Edit only (the API calls it Stream Write), on Courtside only; the runbook lists
  its scope. Stream began in an account of its own, so its account is configured apart from the
- Worker's; since the move they're the same one.
+ Worker's; since the move they're the same one. Clips stay on the REST API: the binding's `clip()` takes only the
+ start and end, with no `requireSignedURLs` and no `meta`.
+- Every copy (`/copy`) sends `encodingMode: "previewFirst"` and logs Stream's `previewStatus` (`stream_copy`). A
+ length read while Stream is still encoding (`pctComplete` under 100) may be a preview's, so it never decides that a
+ Go live recording was a test (for an hour, then it does).
+- Stream's events come through Queues, never a webhook (Queues, below).
+
+## Queues (Stream's events)
+
+- One queue for each Worker: `<worker>-stream-events` (live) and `staging-<worker>-stream-events` (staging), named
+ from `deploy.config.ts` `worker`, each with its own Stream event subscription for `video_state.ready`,
+ `video_state.errored` and `download.ready`. A subscription covers the whole account and can't be filtered, so each
+ consumer passes over a video its own D1 doesn't hold.
+- The queues must exist before the first deploy that names them, or the deploy fails: the consumer has no queue.
+- The consumer (`src/jobs/stream-events.ts`) only runs the same team steps the 5-minute job runs, and the 5-minute job
+ stays the backstop: delivery isn't treated as exactly once, in order or certain.
+- A write that the consumer and the 5-minute job can both make says whether it changed the row (`meta.changes`), and
+ only the run that changed it logs or acts on it.
+- Trigger settings live in `cloudflare.config.ts`: batches of 10 or 5 seconds, `maxConcurrency` 1, `maxRetries` 3,
+ `retryDelay` 60. Every message is acked once its teams have run; only a database failure retries the batch.
+- Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job.
+- A new queue or subscription is an account change: `cf` with `--dry-run` first and the site owner's yes, recorded in
+ `docs/runbooks/cloudflare-setup.md`. With `cloudflareSetup: "terraform"` the queues are Terraform's
+ (`infra/terraform/queues.tf`) and the subscriptions still `cf`'s. A live subscription is made in the same step as
+ the release that brings its consumer, so events don't pile up unread.
 
 ## Images
 

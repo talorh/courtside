@@ -444,7 +444,7 @@ section wins.
 - One root module, no child modules and no `dynamic` blocks. Cloudflare advises against both: they make a plan harder
  to read and a problem harder to reproduce. The files are split by subject: `terraform.tf` (versions), `providers.tf`,
  `variables.tf`, `locals.tf`, `outputs.tf`, `imports.tf`, then one file a product (`d1.tf`, `r2.tf`, `turnstile.tf`,
- `images.tf`, `zone.tf`, `dns.tf`). Tests are `tests/*.tftest.hcl`.
+ `images.tf`, `zone.tf`, `dns.tf`, `queues.tf`). Tests are `tests/*.tftest.hcl`.
 - A second root module, with its own state, is only for a second zone or account. That keeps what one apply can touch
  to one zone.
 - `.tf` files keep the same line caps as source files (§1, `LOC_ROOTS`), and their `#` comments keep the same comment

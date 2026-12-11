@@ -90,7 +90,7 @@ ${table(["Folder", "What's in it"], [
 		[code("src/auth"), "The sign-in: codes, sessions, roles and admins"],
 		[code("src/features"), "Each part of the site in its own folder (games, videos, photos, roster, support, admin and so on), with its routes, logic, queries and pages"],
 		[code("src/platform"), "A small client for each outside service: Stream, R2, Images, Workers AI, email, PlayHQ"],
-		[code("src/jobs"), "The 5-minute and 3am jobs"],
+		[code("src/jobs"), "The 5-minute and 3am jobs, and Stream's events from the queue (stream-events.ts)"],
 		[code("join"), "The video joiner: its small Worker (index.ts), the container's Dockerfile and the Node programs that run ffmpeg in it, and the image's tag"],
 		[code("maintenance"), "The Back soon page's own small Worker"],
 		[code("public"), "Stylesheets and the page scripts, as plain files with no build step"],

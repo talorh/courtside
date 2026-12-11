@@ -14,5 +14,5 @@ It has one helper, the video joiner: a second small Worker, `courtside-join`, th
 
 - **One database for every team.** Every team's rows carry its team, and every query names it.
 - **Big files skip the Worker.** Phones send videos straight to R2 and photos are signed links from Images, so the Worker only ever handles small requests. The joiner is handed signed links too, never the files.
-- **Nothing waits on a callback.** A job every five minutes asks Stream how each video is going, so no outside service needs a way in.
+- **Nothing outside needs a way in.** Stream's events come to the Worker through a queue in the account, not a web address, and a job every five minutes asks Stream how each video is going, in case an event never comes.
 - **Everything is safe to run twice.** Jobs read the current state each time, and a phone retrying a step that already worked is told it's done.

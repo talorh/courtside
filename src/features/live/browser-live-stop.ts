@@ -59,12 +59,14 @@ function endWords(page: { cause?: StopCause; keptMinutes?: number }): string {
 /**
  * Processing finished: a recording under a minute that wasn't caught at End game (say, a pause made it look
  * longer, or End game didn't reach the server) is dropped the same way. True if it was dropped. One that was carried
- * on never is, as at End game: its first part kept alone can be short and still be the game's.
+ * on never is, as at End game: its first part kept alone can be short and still be the game's. `settled`: Stream has
+ * made every quality level (or it's been an hour); before that the length may be a preview's, so "wait".
  */
-export async function dropShortTest(deps: TeamDeps, video: Video, durationSeconds: number): Promise<boolean> {
+export async function dropShortTest(deps: TeamDeps, video: Video, durationSeconds: number, settled = true): Promise<boolean | "wait"> {
 	if (durationSeconds >= MIN_RECORDING_SECONDS || video.carriedOnAt !== null) return false;
 	const live = await getLiveByRecording(deps.db, deps.team.id, video.id);
 	if (!live) return false;
+	if (!settled) return "wait";
 	await deleteVideo(deps, video, "live_test");
 	await cancelSavedLive(deps.db, deps.team.id, live.id, deps.now().toISOString(), testReason(durationSeconds));
 	await logLive(deps, null, "live_test", video.gameId, `${Math.round(durationSeconds)} seconds, found once it was processed`);

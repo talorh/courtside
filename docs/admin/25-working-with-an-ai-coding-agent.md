@@ -35,7 +35,7 @@ Courtside is a private website where each of a basketball club's junior teams ke
 own families. Parents upload phone footage or live stream a game from the Go live page in the phone's browser; members
 watch, download, make highlight clips and add photos; team managers run their teams (people, players, the fixture, the
 roster); site admins run the site from the admin area. It is one Cloudflare Worker (D1, R2, Stream, Images, Email
-Sending, Workers AI, and a small Containers Worker that joins videos) behind the site's own email-code sign-in, all in
+Sending, Workers AI, Queues for Stream's events, and a small Containers Worker that joins videos) behind the site's own email-code sign-in, all in
 the club's own Cloudflare account. The club's names, colours and words are in `src/club.ts`; where it runs is in
 `deploy.config.ts`. Families rely on it on game nights: quality and reliability come before speed.
 
@@ -164,7 +164,7 @@ npm ci && npm run check                                                       # 
    release, and check the new table or column is there with a read-only `cf d1 query`.
 8. Watch the live logs for ten minutes after a release, then delete the merged branch: `npm run logs -- --since 15m`
    (the Worker's warnings and errors, newest first; `--all` for every line, `--event sync_team --all` for each team's
-   5-minute job; `docs/runbooks/incident.md`).
+   5-minute job, `--event stream_events --all` for Stream's events; `docs/runbooks/incident.md`).
 
 **Rules that catch people out** (all in `AGENTS.md`):
 

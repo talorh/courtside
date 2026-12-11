@@ -5,6 +5,7 @@ import { buildRouter } from "./app/routes.ts";
 import { sessionAuthenticator } from "./auth/session.ts";
 import { buildAdminRouter } from "./features/admin/admin-routes.ts";
 import { DAILY_CRONS, dailyDue, runDaily } from "./jobs/daily.ts";
+import { handleStreamEvents } from "./jobs/stream-events.ts";
 import { runSync } from "./jobs/sync-videos.ts";
 import { timedRun } from "./jobs/cron-run.ts";
 import { createFetchBudget } from "./platform/fetch-budget.ts";
@@ -12,6 +13,8 @@ import { newImageUrlCache } from "./platform/hosted-images.ts";
 import { newStorageCache } from "./platform/storage-cache.ts";
 import { newTokenCache } from "./platform/stream-tokens.ts";
 
+// Outside calls per batch of Stream events (stream-events.ts): a few teams' media steps.
+const EVENTS_FETCH_BUDGET = 60;
 // Outside calls per cron run (Workers Paid allows 10,000): enough for a night with about 30 teams streaming or
 // processing. A run still stays quick: each step's batches are small, and what's left waits five minutes.
 const CRON_FETCH_BUDGET = 200;
@@ -38,5 +41,12 @@ export default {
 		// Every team's work, each with its own deps (src/jobs/teams.ts).
 		const deps = buildDeps(env, loadConfig(env), { fetch: createFetchBudget(CRON_FETCH_BUDGET).fetch });
 		await timedRun(controller.cron, () => (daily ? runDaily(deps) : runSync(deps)));
+	},
+	// Stream's events (jobs/stream-events.ts). Every message is acked once its teams have run: a step that failed is the
+	// 5-minute job's to finish. Only a database that can't be read sends the batch again.
+	async queue(batch, env) {
+		const deps = buildDeps(env, loadConfig(env), { fetch: createFetchBudget(EVENTS_FETCH_BUDGET).fetch });
+		await handleStreamEvents(deps, batch.messages.map((m) => m.body));
+		batch.ackAll();
 	},
 } satisfies ExportedHandler<Env>;

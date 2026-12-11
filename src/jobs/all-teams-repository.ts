@@ -14,6 +14,17 @@ export async function busyTeamIds(db: D1Database, today: string): Promise<Set<st
 	return new Set(results.map((r) => r.team_id));
 }
 
+/** The teams whose videos or clips are these Stream uids (a Stream event names only the video). None: the other site's
+ * (staging and the live site share Stream), or one already gone. One trip; each uid is bound twice, so a batch stays
+ * well under D1's 100 parameters (the queue's batches are 10). */
+export async function teamsWithStreamUids(db: D1Database, uids: string[]): Promise<string[]> {
+	if (!uids.length) return [];
+	const list = uids.map(() => "?").join(", ");
+	const { results } = await db.prepare(`SELECT team_id FROM videos WHERE stream_uid IN (${list})
+		UNION SELECT team_id FROM clips WHERE stream_uid IN (${list})`).bind(...uids, ...uids).all<{ team_id: string }>();
+	return results.map((r) => r.team_id);
+}
+
 export interface EveryTeamsRecords {
 	/** Stream uids the site still needs: videos on the site or in their keep window after a deletion, and clips. */
 	inUse: Set<string>;

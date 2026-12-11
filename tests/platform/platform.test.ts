@@ -1,5 +1,5 @@
 import { exportJWK, generateKeyPair, jwtVerify, decodeProtectedHeader } from "jose";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createR2Originals } from "../../src/platform/r2-originals.ts";
 import { createPresigner } from "../../src/platform/r2-presigner.ts";
 import { createStreamClient } from "../../src/platform/stream-client.ts";
@@ -80,17 +80,20 @@ describe("stream client", () => {
 		return { calls, client: createStreamClient({ accountId: "sa", apiToken: "t", fetch }) };
 	};
 
-	it("copies an upload into the Stream account as a signed-only video", async () => {
-		const { calls, client } = streamClient({ status: 200, body: { success: true, result: { uid: "v1" } } });
+	it("copies an upload into the Stream account as a signed-only video, preview first, and logs whether it got one", async () => {
+		const { calls, client } = streamClient({ status: 200, body: { success: true, result: { uid: "v1", previewStatus: "not-eligible-bitrate" } } });
+		const logged = vi.spyOn(console, "log").mockImplementation(() => {});
 		expect(await client.uploadFromUrl("https://r2/x", { scheduledDeletion: "2028-01-01T00:00:00Z", meta: { name: "Game" } })).toBe("v1");
+		expect(logged).toHaveBeenCalledWith(JSON.stringify({ event: "stream_copy", teamId: null, videoId: null, uid: "v1", previewStatus: "not-eligible-bitrate" }));
+		logged.mockRestore();
 		expect(calls[0]!.url).toBe("https://api.cloudflare.com/client/v4/accounts/sa/stream/copy");
-		expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ url: "https://r2/x", requireSignedURLs: true, scheduledDeletion: "2028-01-01T00:00:00Z", meta: { name: "Game" } });
+		expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ url: "https://r2/x", requireSignedURLs: true, scheduledDeletion: "2028-01-01T00:00:00Z", meta: { name: "Game" }, encodingMode: "previewFirst" });
 		expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer t");
 	});
 
 	it("maps details and downloads, and treats a missing video as gone (no details; already deleted)", async () => {
 		const { client } = streamClient(
-			{ status: 200, body: { success: true, result: { readyToStream: true, status: { state: "ready", errorReasonCode: "", errorReasonText: "" }, duration: 61.4 } } },
+			{ status: 200, body: { success: true, result: { readyToStream: true, status: { state: "ready", pctComplete: "81.000000", errorReasonCode: "", errorReasonText: "" }, duration: 61.4 } } },
 			{ status: 200, body: { success: true, result: { default: { status: "ready" } } } },
 			{ status: 404, body: { success: false } },
 			{ status: 200 },
@@ -98,13 +101,20 @@ describe("stream client", () => {
 			{ status: 500, body: { success: false, errors: [{ message: "boom" }] } },
 			{ status: 404, body: { success: false, errors: [{ message: "not found" }] } },
 		);
-		expect(await client.details("u1")).toEqual({ readyToStream: true, state: "ready", errorReason: "", durationSeconds: 61 });
+		// Ready before every quality level is made (a preview, or the first levels): not yet encoded.
+		expect(await client.details("u1")).toEqual({ readyToStream: true, state: "ready", errorReason: "", durationSeconds: 61, encoded: false });
 		expect(await client.downloadStatus("u1")).toBe("ready");
 		expect(await client.downloadStatus("u2")).toBe("none");
 		expect(await client.deleteVideo("u1")).toBe("deleted");
 		expect(await client.deleteVideo("missing")).toBe("already_gone");
 		await expect(client.details("u3")).rejects.toThrow("boom");
 		expect(await client.details("gone")).toBeNull();
+	});
+
+	it("counts a video as fully encoded unless Stream gives a real figure under 100 (none or an empty one holds nothing back)", async () => {
+		const result = (pct?: string) => ({ status: 200, body: { success: true, result: { readyToStream: true, status: { state: "ready", ...(pct === undefined ? {} : { pctComplete: pct }) }, duration: 61 } } });
+		const { client } = streamClient(result("100.000000"), result(""), result(), result("99.5"));
+		expect([(await client.details("a"))?.encoded, (await client.details("b"))?.encoded, (await client.details("c"))?.encoded, (await client.details("d"))?.encoded]).toEqual([true, true, true, false]);
 	});
 
 	it("lists every video, page by page: a full page of 1,000 means more before the oldest listed", async () => {

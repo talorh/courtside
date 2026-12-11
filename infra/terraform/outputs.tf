@@ -18,3 +18,8 @@ output "zone_rulesets" {
   description = "Each zone phase's ruleset id, on a domain of the site's own."
   value       = { for phase, r in cloudflare_ruleset.zone : phase => r.id }
 }
+
+output "stream_events_queue_ids" {
+  description = "The Stream events queues' ids, for their Stream event subscriptions (docs/runbooks/cloudflare-setup.md §3)."
+  value       = { for k, q in cloudflare_queue.stream_events : k => q.id }
+}

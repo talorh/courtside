@@ -66,7 +66,12 @@ describe("Go live in the admin Log", () => {
 		const videoId = await goLive();
 		await sam(`/api/uploads/${videoId}/complete`, jsonBody({ parts: [{ partNumber: 1, etag: "a" }] }));
 		const uid = (await getVideo(deps.db, deps.team.id, videoId))!.streamUid!;
-		deps.stream.videos.set(uid, { readyToStream: true, state: "ready", errorReason: "", durationSeconds: 20 });
+		// Stream's preview (not every quality level made yet) says 20 seconds: not trusted, nothing deleted yet.
+		deps.stream.videos.set(uid, { readyToStream: true, state: "ready", errorReason: "", durationSeconds: 20, encoded: false });
+		await runSync(deps);
+		expect((await getVideo(deps.db, deps.team.id, videoId))?.status).toBe("processing");
+		expect((await log()).map((l) => l.action)).not.toContain("live_test");
+		deps.stream.videos.set(uid, { readyToStream: true, state: "ready", errorReason: "", durationSeconds: 20, encoded: true });
 		await runSync(deps);
 		expect((await log()).at(-1)).toEqual({ admin_email: "site", action: "live_test", detail: `${GAME}: 20 seconds, found once it was processed` });
 		expect(gameId).toBeGreaterThan(0);

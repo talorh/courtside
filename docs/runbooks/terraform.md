@@ -20,12 +20,15 @@ never printed, pasted or committed (reading the plan on screen is fine: Terrafor
 | The live and staging R2 buckets, their CORS and lifecycle rules, and the backups' lock | `infra/r2-*.json`, `infra/staging/` |
 | The two Turnstile sign-in widgets | the site's domain, staging's address |
 | The Images variants `thumb` and `large` | `infra/images-variant-*.json` |
+| The two queues Stream's events come to, `<worker>-stream-events` and `staging-<worker>-stream-events` (not their consumers, nor Stream's subscriptions to them) | `deploy.config.ts` `worker` |
 | The SPF record, and DMARC once `deploy.config.ts` `dmarcReports` is filled in. One already on the name is taken over and made the file's | `infra/zone/dns-*.json` |
 | On a domain of the site's own only: the custom WAF, managed WAF, rate limit and redirect rules, five zone-wide settings (minimum TLS 1.2, HSTS, Browser Cache TTL 0, Always Use HTTPS, email obfuscation off) and bot management. What the zone already has of these is taken over on the first plan | `infra/zone/` |
 
 These stay out of Terraform, because something else already owns each one:
 
-- The Workers, their crons, domains and bindings: `cloudflare.config.ts` and Workers Builds.
+- The Workers, their crons, queue consumers, domains and bindings: `cloudflare.config.ts` and Workers Builds.
+- Stream's event subscriptions to the queues: the provider has no resource for them, so they're a `cf` command after
+  the apply (the setup runbook §3, Stream's events).
 - The Worker secrets: `cf workers secrets`.
 - D1's tables: `migrations/` and `cf d1 migrations apply`.
 - Stream, Email Sending, Email Routing, Artifacts and Cloudflare's notifications: the setup runbook. Email Routing and the
@@ -50,9 +53,9 @@ runbook's merge (On a subdomain). The site's mail records are on its own names, 
     is piped into a shell.
 - **The token.** Nothing to make: `npm run terraform` uses the `cf` login's own token (`CF_PROFILE` picks the login),
   refreshed first and never printed. The `cf` login can write everything Terraform makes here (D1, R2, Turnstile,
-  Images, zone settings, WAF, redirects, bot management and DNS). A club that would rather use an API token sets
+  Images, Queues, zone settings, WAF, redirects, bot management and DNS). A club that would rather use an API token sets
   `CLOUDFLARE_API_TOKEN` in the shell, never a file: this account and zone only, with Account: D1, Workers R2 Storage,
-  Turnstile and Cloudflare Images Edit, and Account Settings Read; Zone: Zone Settings, Zone WAF, Dynamic URL
+  Turnstile, Cloudflare Images and Queues Edit, and Account Settings Read; Zone: Zone Settings, Zone WAF, Dynamic URL
   Redirects, Bot Management and DNS Edit.
 
 ## 3. The commands
@@ -69,7 +72,9 @@ runbook's merge (On a subdomain). The site's mail records are on its own names, 
 
 A change to `infra/` (a rule, a lifecycle, a variant) is made in its JSON file, then `check`, then `plan`. Read the plan
 with the owner, `apply` on their yes, and commit the file. A club that applies with `cf` follows the setup runbook §3 for
-the same file.
+the same file. A change that adds a resource the Workers need, like the Stream events queues, is planned and applied
+before the release that brings it, or the release's deploy fails; the queues' subscriptions then follow the setup
+runbook §3, Stream's events.
 
 ## 4. A new install with Terraform
 
@@ -81,9 +86,12 @@ the same order INSTALL.md gives:
 2. `npm run terraform -- plan`, read it with the owner, their yes, `npm run terraform -- apply`. The apply writes the
    databases' ids and the two site keys into `deploy.config.ts` (commit it), and the Turnstile secrets into the
    git-ignored `.secrets.production.json` and `.secrets.staging.json`, without showing them. From there INSTALL.md's
-   secrets step puts the live one on the Worker, and `npm run staging -- setup` staging's.
+   secrets step puts the live one on the Worker, and `npm run staging -- setup` staging's. The apply also makes the
+   two Stream events queues, which must be there before the first deploy.
 3. Everything else in INSTALL.md section 5 as it stands: the migrations, Stream, Email Sending and Routing, the tokens,
-   the other secrets, Artifacts.
+   the other secrets, Artifacts. Stream's event subscriptions are `cf` commands (the setup runbook §3, Stream's
+   events): staging's once its queue is there, the live site's with the first release. `cf queues list` gives each
+   queue's id (the state has them too, as the `stream_events_queue_ids` output).
 4. Once Email Routing is on, the zone's DMARC Management page shows its reports address: its first part goes in
    `deploy.config.ts` `dmarcReports`, then `plan` and `apply` again add the DMARC record.
 
@@ -91,7 +99,7 @@ the same order INSTALL.md gives:
 
 Set `deploy.config.ts` `cloudflareSetup` to `"terraform"`, run `npm run terraform -- setup`, and fill in
 `dmarcReports` from the `rua` address in the zone's DMARC record (`_dmarc.<domain>`), or the DMARC record is left
-unmanaged. Then `npm run terraform -- adopt` plans importing what exists, by the ids in `deploy.config.ts` and by looking up the zone's
+unmanaged. Then `npm run terraform -- adopt` plans importing what exists, by the ids in `deploy.config.ts`, by the Stream events queues' names and by looking up the zone's
 entry-point rulesets and mail records. Read every line of the plan:
 
 - "will be imported" alone is the goal: Cloudflare already matches `infra/`.

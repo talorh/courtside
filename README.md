@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-2F6FDB"></a>
   <img alt="Runs on Cloudflare" src="https://img.shields.io/badge/runs%20on-Cloudflare-14274E">
-  <img alt="2,339 unit tests passing" src="https://img.shields.io/badge/unit%20tests-2%2C339%20passing-2F6FDB">
+  <img alt="2,391 unit tests passing" src="https://img.shields.io/badge/unit%20tests-2%2C391%20passing-2F6FDB">
   <img alt="233 browser tests passing" src="https://img.shields.io/badge/browser%20tests-233%20passing-2F6FDB">
   <img alt="Node 26" src="https://img.shields.io/badge/node-26-14274E">
   <img alt="Infrastructure as code: Terraform, optional" src="https://img.shields.io/badge/IaC-Terraform%20(optional)-14274E">
@@ -176,7 +176,7 @@ and email, then sets things up one step at a time, checking with you before each
 
 **Prefer infrastructure as code?** The site's Cloudflare setup can be managed with Terraform instead. The installer
 asks which you'd like at the start, gets your computer ready for Terraform if you say yes, and then builds the
-databases, storage, sign-in check, image sizes, mail records and edge security rules from a Terraform plan you read
+databases, storage, queues, sign-in check, image sizes, mail records and edge security rules from a Terraform plan you read
 and approve first. The site's code still deploys through Workers Builds either way, and an existing install
 can move to Terraform later. See
 [Managing it with Terraform](docs/runbooks/terraform.md).
@@ -186,7 +186,7 @@ You can be up and running in a couple of hours, or about four and a half beers.
 It's affordable to run. Cloudflare is cost effective, and many of the products the site uses have generous free
 tiers. What you pay depends on how many teams you have, how many games they film and how much families watch. See
 Cloudflare's current pricing for [Workers](https://developers.cloudflare.com/workers/platform/pricing/) (which
-covers the database and storage too), [Stream](https://developers.cloudflare.com/stream/pricing/) and
+covers the database, queues and storage too), [Stream](https://developers.cloudflare.com/stream/pricing/) and
 [Images](https://developers.cloudflare.com/images/pricing/).
 
 The admin area's Costs page shows what you're really spending, checked against Cloudflare's own bill, broken down by
@@ -199,14 +199,15 @@ team and by player, with a budget for each team.
 Everything runs in your club's own Cloudflare account. Phones talk to one Worker, behind Cloudflare's edge protection,
 and send video straight to storage on short-lived signed links.
 
-![How the site fits together, in four layers. The club's domain: Turnstile, edge protection, rules and DNS. Workers: the maintenance Worker, Cron Triggers, the courtside Worker, and the joiner's Durable Object and Container. Data, media, AI and email: D1, R2, Stream, Images, Workers AI, Email Sending and Email Routing. Code, deploys and what the admin area reads: Artifacts, Workers Builds, the staging Worker, Workers Logs, GraphQL Analytics and the Billing API. Phones send video straight to R2, Stream and Images, and an AI camera streams to Stream over RTMPS](docs/admin/diagrams/02-1.svg)
+![How the site fits together, in four layers. The club's domain: Turnstile, edge protection, rules and DNS. Workers: the maintenance Worker, Cron Triggers, the courtside Worker, and the joiner's Durable Object and Container. Data, media, AI and email: D1, R2, Stream, Queues (Stream's events), Images, Workers AI, Email Sending and Email Routing. Code, deploys and what the admin area reads: Artifacts, Workers Builds, the staging Worker, Workers Logs, GraphQL Analytics and the Billing API. Phones send video straight to R2, Stream and Images, and an AI camera streams to Stream over RTMPS](docs/admin/diagrams/02-1.svg)
 
 <br>
 
 ## For developers
 
 Courtside runs entirely on Cloudflare's developer platform, with no servers of its own to look after. One Worker
-serves the site, and Cloudflare's own database, storage, video, images, AI and email do the rest.
+serves the site, and Cloudflare's own database, storage, video, queues, images, AI and email do the rest. Stream tells
+the Worker through a queue the moment a video is ready, and a job every 5 minutes catches anything it missed.
 
 ```bash
 npm install
@@ -225,7 +226,7 @@ Good places to start:
 - [AGENTS.md](AGENTS.md), the rules every change follows
 - [Terraform](docs/runbooks/terraform.md), for a club that manages its Cloudflare account with it
 
-Every change has to pass all 2,376 unit tests and 233 browser tests before it ships. The unit tests include two teams
+Every change has to pass all 2,391 unit tests and 233 browser tests before it ships. The unit tests include two teams
 going through every page to prove neither can see the other's. The browser tests run Go live on Android, iPhone and
 Firefox.
 

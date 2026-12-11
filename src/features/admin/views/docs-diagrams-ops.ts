@@ -1,6 +1,6 @@
 import { CLUB } from "../../../club.ts";
-// The Documentation page's running-the-site diagrams: the 5-minute job, the 3am job, the two environments, how a
-// change is released, and the branches.
+// The Documentation page's running-the-site diagrams: the 5-minute job, Stream's events, the 3am job, the two
+// environments, how a change is released and the branches.
 import { html, type SafeHtml } from "../../../shared/html.ts";
 import { type Box, draw, figure } from "./docs-draw.ts";
 
@@ -30,6 +30,23 @@ ${team.map((s, i) => d.box({ ...s, ...at(i), w: 220, h: 52 }))}
 ${d.arrow([[380, 72], [380, 90], [140, 90], [140, 128]])}${d.arrow([[250, 156], [268, 156]])}${d.arrow([[490, 156], [508, 156]])}
 ${d.arrow([[620, 182], [620, 198]])}${d.arrow([[510, 226], [492, 226]])}${d.arrow([[270, 226], [252, 226]])}${d.arrow([[140, 252], [140, 322]])}
 ${site.map((s, i) => d.box({ ...s, x: COL[i]!, y: 324, w: 220, h: 52 }))}${d.arrow([[250, 350], [268, 350]])}${d.arrow([[490, 350], [508, 350]])}`);
+}
+
+export function streamEventsDiagram(): SafeHtml {
+	const d = draw("events");
+	const flow: Step[] = [
+		{ title: "Stream", sub: "ready, failed, HD MP4 made", kind: "service" }, { title: "Queue", sub: "one for each site", kind: "service" },
+		{ title: "Worker", sub: "finds each video's team", kind: "worker" }, { title: "The team's steps", sub: "processing, HD MP4s, clips", kind: "done" },
+	];
+	return figure("events", {
+		w: 760, h: 200, min: 640, title: "Stream's events",
+		desc: "Stream sends an event when a video or clip is ready or failed, or an HD MP4 is made, to a queue for each site. The Worker reads each event's video, finds the team that holds it in its own database and runs that team's processing, HD MP4 and clip steps. A video its database doesn't hold, the other site's, is passed over. The 5-minute job runs the same steps, so an event that never comes is caught there.",
+		caption: "Stream is shared by staging and the live site, so each site's queue gets every event and each Worker passes over the other's. An event that comes twice, late or out of order changes nothing.",
+	}, html`${flow.map((s, i) => d.box({ ...s, x: 10 + i * 190, y: 20, w: 170, h: 58 }))}
+${[0, 1, 2].map((i) => d.arrow([[180 + i * 190, 49], [198 + i * 190, 49]]))}
+${d.box({ x: 390, y: 130, w: 170, h: 58, title: "Not in its database", sub: "the other site's: passed over", kind: "stop" })}
+${d.box({ x: 580, y: 130, w: 170, h: 58, title: "The 5-minute job", sub: "the same steps, the backstop", kind: "job" })}
+${d.arrow([[475, 78], [475, 128]])}${d.arrow([[665, 128], [665, 80]])}`);
 }
 
 export function nightlyDiagram(): SafeHtml {

@@ -92,6 +92,14 @@ run "live_and_staging_each_get_a_database_bucket_and_widget" {
     condition     = cloudflare_image_variant.photo["thumb"].options.width == 512 && cloudflare_image_variant.photo["large"].options.fit == "scale-down" && !cloudflare_image_variant.photo["large"].never_require_signed_urls
     error_message = "the variants are infra/'s, signed links only"
   }
+  assert {
+    condition     = cloudflare_queue.stream_events["live"].queue_name == "courtside-stream-events" && cloudflare_queue.stream_events["staging"].queue_name == "staging-courtside-stream-events"
+    error_message = "a Stream events queue for each site, named as cloudflare.config.ts's queue triggers read them"
+  }
+  assert {
+    condition     = length(data.cloudflare_queues.account) == 0
+    error_message = "the queues are looked up only when adopting"
+  }
 }
 
 run "subdomain_leaves_the_shared_zone_to_cf" {
@@ -132,5 +140,9 @@ run "the_outputs_give_what_deploy_config_needs" {
   assert {
     condition     = toset(keys(output.d1_ids)) == toset(["live", "staging"]) && toset(keys(output.turnstile_site_keys)) == toset(["live", "staging"])
     error_message = "the ids and site keys an install writes into deploy.config.ts"
+  }
+  assert {
+    condition     = toset(keys(output.stream_events_queue_ids)) == toset(["live", "staging"])
+    error_message = "the queues' ids, for their Stream event subscriptions"
   }
 }

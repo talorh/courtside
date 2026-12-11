@@ -8,7 +8,7 @@ seeing only its own. Parents upload phone footage, or live stream a game from th
 (no app); members watch, download and cut highlight clips. Everyone on a team adds its photos, sorted by when they
 were taken. Team managers run their teams; site admins run the site from the admin area (Insights, Teams, Support with
 its Alerts and feature requests, Platform, Costs, Log, Changelog, Documentation). One Cloudflare Worker (D1, R2,
-Stream, Images, Email Sending, Workers AI; plus the small video joiner, `join/`, on Cloudflare Containers) behind the
+Stream, Images, Email Sending, Workers AI, and Queues for Stream's events; plus the small video joiner, `join/`, on Cloudflare Containers) behind the
 site's own email-code sign-in, all in the club's own Cloudflare account. The club's names, colours and words live in
 `src/club.ts`; where it runs lives in `deploy.config.ts`. `INSTALL.md` sets a new club up.
 

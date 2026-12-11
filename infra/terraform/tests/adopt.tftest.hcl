@@ -61,8 +61,15 @@ run "adopt_looks_up_what_cf_made" {
   override_resource {
     target = cloudflare_dns_record.mail
   }
+  override_resource {
+    target = cloudflare_queue.stream_events
+  }
   assert {
     condition     = length(data.cloudflare_rulesets.zone) == 1 && keys(data.cloudflare_dns_records.mail) == ["spf"]
     error_message = "the zone's entry points and the mail records are looked up"
+  }
+  assert {
+    condition     = length(data.cloudflare_queues.account) == 1 && toset(keys(local.queues_found)) == toset(["live", "staging"])
+    error_message = "the account's queues are looked up, for each site's Stream events queue"
   }
 }

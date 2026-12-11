@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 500" width="700" height="500" role="img" aria-labelledby="dg-upload-t dg-upload-d" class="dg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 510" width="700" height="510" role="img" aria-labelledby="dg-upload-t dg-upload-d" class="dg">
 <style>.dg text{font-family:system-ui, -apple-system, 'Segoe UI', sans-serif}
 .dg-box rect{fill:#FFFFFF;stroke:#E1E5E2;stroke-width:1.5}
 .dg-t{fill:#121513;font-size:14px;font-weight:700;text-anchor:middle}
@@ -22,8 +22,8 @@
 .dg-label.mid{text-anchor:middle}
 .dg-zone rect{fill:none;stroke:#E1E5E2;stroke-width:1.5;stroke-dasharray:7 5}
 .dg-zone text{fill:#5D6862;font-size:12px;font-weight:700}</style>
-<rect width="700" height="500" fill="#FFFFFF"/>
-<title id="dg-upload-t">Uploading a game&#39;s video</title><desc id="dg-upload-d">The phone asks the Worker to start, the Worker opens a multipart upload in R2, the phone sends the parts straight to R2, the Worker completes it and asks Stream to copy it, and Stream pulls the original from R2.</desc>
+<rect width="700" height="510" fill="#FFFFFF"/>
+<title id="dg-upload-t">Uploading a game&#39;s video</title><desc id="dg-upload-d">The phone asks the Worker to start, the Worker opens a multipart upload in R2, the phone sends the parts straight to R2, the Worker completes it and asks Stream to copy it, and Stream pulls the original from R2. When the copy is ready, Stream&#39;s event reaches the Worker through a queue; the 5-minute job asks Stream itself if an event never comes.</desc>
 <defs><marker id="ah-upload" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
 <line class="dg-life" x1="90" y1="60" x2="90" y2="440"/>
 <g class="dg-box k-person"><rect x="20" y="14" width="140" height="44" rx="10"/><text class="dg-t" x="90" y="41">Phone</text></g><line class="dg-life" x1="260" y1="60" x2="260" y2="440"/>
@@ -46,5 +46,5 @@
 <text class="dg-label mid" x="435" y="368">copy it, from a signed link</text>
 <path class="dg-arrow" d="M606 422 L444 422" marker-end="url(#ah-upload)"/>
 <text class="dg-label mid" x="525" y="414">pulls the original</text>
-<g class="dg-box k-job"><rect x="170" y="448" width="510" height="40" rx="10"/>
-<text class="dg-t" x="425" y="473">The 5-minute job checks Stream until it&#39;s ready to watch</text></g></svg>
+<g class="dg-box k-job"><rect x="170" y="448" width="510" height="50" rx="10"/>
+<text class="dg-t" x="425" y="470">Ready: Stream&#39;s event reaches the Worker through a queue</text><text class="dg-s" x="425" y="487">the 5-minute job asks Stream itself if an event never comes</text></g></svg>

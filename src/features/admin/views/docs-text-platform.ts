@@ -20,8 +20,8 @@ ${systemDiagram()}
 <li><b>One database for every team.</b> Every team's rows carry its team, and every query names it.</li>
 <li><b>Big files skip the Worker.</b> Phones send videos straight to R2 and photos are signed links from Images, so
 the Worker only ever handles small requests. The joiner is handed signed links too, never the files.</li>
-<li><b>Nothing waits on a callback.</b> A job every five minutes asks Stream how each video is going, so no outside
-service needs a way in.</li>
+<li><b>Nothing outside needs a way in.</b> Stream's events come to the Worker through a queue in the account, not a
+web address, and a job every five minutes asks Stream how each video is going, in case an event never comes.</li>
 <li><b>Everything is safe to run twice.</b> Jobs read the current state each time, and a phone retrying a step that
 already worked is told it's done.</li></ul>`});
 
@@ -36,11 +36,12 @@ ${table(["Piece", "What it is", "What it's for"], [
 		["Domain", html`${code(`${CLUB.domain}`)}, its zone id in ${code("deploy.config.ts")}`, onSubdomain()
 			? `A subdomain of the club's own ${CLUB.zone}: the zone's rules for the site are its own, each matching ${CLUB.domain} alone, and the zone's own settings stay the club's`
 			: "Registered at Cloudflare, renewing automatically, with DNSSEC on"],
-		["Worker", html`${code("courtside")} on the custom domain ${CLUB.domain} only`, "Every page, the API, the sign-in and the scheduled jobs. Its workers.dev address and preview URLs are off"],
-		["Staging Worker", html`${code("staging-courtside")} on its workers.dev address only`, "The staging site: the same code on staging's own database and bucket, with no cron triggers (Environments and releases)"],
+		["Worker", html`${code("courtside")} on the custom domain ${CLUB.domain} only`, "Every page, the API, the sign-in, the scheduled jobs and Stream's events. Its workers.dev address and preview URLs are off"],
+		["Staging Worker", html`${code("staging-courtside")} on its workers.dev address only`, "The staging site: the same code on staging's own database, bucket and queue, with no cron triggers (Environments and releases)"],
 		["D1", html`${code("courtside")}, in the region nearest the club`, "All the site's data, with 30 days of Time Travel to undo a bad change"],
 		["R2", html`${code("courtside-originals")}, in the same region`, "Uploaded videos (deleted after 30 days, once Stream has its copy) and the nightly backups (kept 14 days, locked so nothing can delete or overwrite one before then)"],
-		["Stream", "The account's Stream", "Playback copies, highlight clips, HD downloads and a live input for each streamed game. Signed links only"],
+		["Stream", "The account's Stream", "Playback copies, highlight clips, HD downloads and a live input for each streamed game. Signed links only. Every copy asks for preview first, so an H.264 MP4 or MOV up to 1080p and 10 Mbps may play sooner, at one quality level until the full encode lands"],
+		["Queues", html`${code("courtside-stream-events")} (the live site's), ${code("staging-courtside-stream-events")} (staging's)`, "Stream's events (a video or clip ready or failed, an HD MP4 made), one queue for each site, each read by its own Worker. Stream's event subscription covers the whole account, so each Worker passes over the other site's videos (Background jobs, Stream's events)"],
 		["Images", html`Variants ${code("thumb")} (512 px) and ${code("large")} (1600 px)`, "Photos, private, shown only through signed links that last six hours"],
 		["Workers AI", html`The ${code("AI")} binding`, "One model (Gemma 4, platform/workers-ai.ts): Ask Virtual Team Manager, which answers from the person's own Help page, the Documentation AI assistant, and reading fixture pages (a PlayHQ link is read from PlayHQ directly)"],
 		["Email Sending", html`From ${code(`${mailFrom()}`)}`, "Sign-in codes, welcomes, support tickets, the site's alerts, and a filmer's email about minutes still on their phone"],

@@ -23,6 +23,8 @@ flowchart TD
  W -->|"binding"| AI["Workers AI"]
  W -->|"binding"| E["Email Sending"]
  S -->|"pulls the original"| R
+ S -->|"events: ready, failed, HD MP4 made"| Q["Queues: Stream's events"]
+ Q -->|"a batch to the queue handler"| W
  B -.->|"pre-signed upload parts"| R
  B -.->|"live picture, watching, downloads"| S
  B -.->|"signed links"| I
@@ -41,8 +43,9 @@ A few ideas hold the whole thing together:
  in `scripts/rules.mjs`, each with its reason.
 - **Big media never passes through the Worker.** Phones upload straight to R2 on pre-signed links; Stream pulls the
  original from there. Photos are the one exception: a few megabytes each, checked on the way in.
-- **Polling, not webhooks.** A job every 5 minutes asks Stream how things are going, so nothing outside needs a
- public way in.
+- **Events through a queue, polling as the backstop.** Stream's events (a video or clip ready or failed, an HD MP4
+ made) come to the Worker through a queue in the account, and a job every 5 minutes asks Stream how things are going
+ in case one never comes. Nothing outside needs a public way in.
 - **Everything is safe to run twice.** Jobs read the current state each time, and the phone's retries are answered as
  done when they already worked. So is a double tap: the same form from the same person again within a minute (Add
  game, Support's Send, a reply on a ticket, an admin's reply or note, Email it again for a team's welcome, Add a
@@ -282,7 +285,8 @@ sequenceDiagram
  P->>W: POST /api/uploads/:id/complete
  W->>R: complete the upload
  W->>S: copy it, from a pre-signed link
- Note over W,S: the 5-minute job takes it from processing to ready
+ S->>W: ready, an event through a queue
+ Note over W,S: the 5-minute job asks Stream too, in case an event never comes
 ```
 
 1. `POST /api/uploads` checks the game has no video yet, starts an R2 multipart upload (through the binding) and adds
@@ -300,7 +304,11 @@ sequenceDiagram
   16.4 to 17.3, joins the timeout and the upload's cancel by hand); a file's parts have no timeout, as they can take a
   while.
 3. `POST /api/uploads/:id/complete` completes the upload (now `processing`), then asks Stream to copy the file from a
- pre-signed R2 link. If Stream can't take it just then, the 5-minute job tries again.
+ pre-signed R2 link. If Stream can't take it just then, the 5-minute job tries again. Every copy
+ (`uploadFromUrl`) asks for `encodingMode: "previewFirst"`: an H.264 MP4 or MOV up to 1080p and 10 Mbps plays from a
+ single-quality preview first, and anything else is encoded the usual way. The copy's `stream_copy` log line has
+ Stream's `previewStatus` (`not-eligible-bitrate` and so on). Stream's ready event, through the queue, then marks the
+ video ready (Stream's events, below).
 
 ## Live streaming
 
@@ -369,7 +377,9 @@ sequenceDiagram
  Otherwise `endLive` sets `end_requested_at` and switches the input off (`switchOff`: the database first, Stream
  best-effort), so the game can't be streamed again. The phone finishes uploading, and completing it closes the row as
  saved (`closeBrowserLive`, `live_saved`). A recording under 60 seconds that slipped past (Stop didn't reach the server,
- or a pause) is dropped after processing instead (`dropShortTest`), unless it was carried on: its segments' rows are
+ or a pause) is dropped after processing instead (`dropShortTest`), but only once Stream has made every quality level
+ (`pctComplete` 100) or an hour has passed, so a preview's length never deletes a recording; until then it stays
+ processing. A carried-on recording never is: its segments' rows are
  gone by then (joined, or the first part kept), so `videos.carried_on_at`, set with its first later segment
  (`insertSegment`), says so, and a first part kept that's under a minute stays the game video. The site still takes `cause: "camera"` from pages
  older than Resume camera.
@@ -660,7 +670,8 @@ open, a video or clip being processed, an HD copy awaited: `jobs/all-teams-repos
 every run; the quiet teams take turns, 12 a run, each reached within the hour for its retention, PlayHQ check and the
 rest. With 12 teams or fewer every team runs every five minutes. Each team's steps run with that team's deps
 (`runTeams`, `src/jobs/teams.ts`), a different team goes first each run (so one busy team can't use up every run's
-outside calls), and one team's or one step's failure never stops the rest.
+outside calls), and one team's or one step's failure never stops the rest. Stream's events usually move a video or clip
+along first (Stream's events, below); the job's own processing, HD MP4 and clip steps are then the backstop.
 
 ```mermaid
 flowchart TD
@@ -746,6 +757,39 @@ as failed in Workers Observability, and six failed runs in a row raise a ticket.
 a `job_failed` line naming them and a problem naming the step. Batches are capped to stay inside the
 run's 200 outside calls; work past that
 waits for the next run and is logged as `deferred`.
+
+## Stream's events, through a queue
+
+`src/jobs/stream-events.ts`, the Worker's `queue` handler in `src/index.ts`. A Stream event subscription sends
+`video_state.ready`, `video_state.errored` and `download.ready` to a queue. The subscription covers the whole account
+and can't be filtered, and Stream is shared by staging and the live site, so there are two queues, each subscribed:
+`courtside-stream-events` (read by `courtside`) and `staging-courtside-stream-events` (read by `staging-courtside`),
+named from `deploy.config.ts` `worker`.
+
+1. Each event's Stream uid is read (`streamEventUid`: a video event's `payload.uid` or `payload.id`, `download.ready`'s
+ `payload.videoId`). Any other event, or one it can't read, is skipped.
+2. One query finds the teams holding those uids in this site's own database (`teamsWithStreamUids`,
+ `jobs/all-teams-repository.ts`, a `CROSS_TEAM` file). The other site's videos match nothing and are passed over. A
+ team deleted, or being deleted, is left alone, as the 5-minute job leaves it.
+3. Each team runs its processing, HD MP4 and clip steps once for the batch (`runTeams`), the same steps as the
+ 5-minute job's, with a budget of 60 outside calls a batch (`EVENTS_FETCH_BUDGET`).
+
+The steps read Stream and the database afresh, so an event that comes twice, late or out of order changes nothing. A
+batch and the 5-minute job can reach the same video at once: `markReady`, `markHdReady`, `markHdFailed`,
+`dropStreamCopy` and `markCopyGone` say whether they changed the row, and only the run that did goes on and logs it. A
+step that fails is a `stream_event_failed` line (with `teamId` and `step`) and is left to the 5-minute job; work past
+the budget counts as deferred, not failed. Every message is acked once its teams have run. Only a database that can't
+be read throws, and the queue sends the batch again a minute later (`retryDelay` 60, up to 3 retries). Each batch logs
+one `stream_events` line: events, skipped, videos, teams, deferred and errors.
+
+Trigger settings (`cloudflare.config.ts`): batches of up to 10 events or 5 seconds, one batch at a time
+(`maxConcurrency` 1, as the 5-minute job may be on the same team). None in `cf dev`. Staging has no crons but has its
+own queue, so a test video there turns ready without Platform's Run the 5-minute job now. Both queues must exist
+before the first deploy that names them (`docs/runbooks/cloudflare-setup.md` §3, Stream's events).
+
+Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job, so live
+streams stay with it. Clips stay on the REST API too (`platform/stream-clips.ts`): the Stream binding's `clip()` takes
+only the start and end, with no signed-URLs-only and no metadata.
 
 ## The 3am job: the backup, the sweep, the sign-in's leftovers, seasons that are over and the nightly checks
 
@@ -1232,6 +1276,8 @@ There's no team in the config: each request and job step gets its team (`TeamDep
 - **Secrets:** `STREAM_KEY_ID`, `STREAM_KEY_JWK`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `STREAM_API_TOKEN`
  (Stream Edit, for every Stream call, as Stream is reached over its REST API), `CF_INSIGHTS_TOKEN` and `TURNSTILE_SECRET` (the sign-in's
  robot check). The exchange rate for Costs needs none: Frankfurter is free and open.
+- **Triggers:** crons (every 5 minutes, and 3am; none on staging) and the Stream events queue
+ (`courtside-stream-events`, staging's `staging-courtside-stream-events`; none in `cf dev`).
 - **Bindings, no secret needed:** `DB` (D1), `ORIGINALS` (R2), `AI` (Workers AI), `IMAGES` (Cloudflare signs the
  photos' links), `ADMIN_MAIL` (Email Sending) and `JOINER` (the `Joiner` Durable Object in the `courtside-join`
  Worker, `join/`: the video joiner's container; not in `cf dev`, where a join waits and says so).
@@ -1275,7 +1321,7 @@ or `env`; what they need comes in as `AppDeps`. Files stay at 140 lines or fewer
 
 ```text
 src/
- index.ts the Worker's entry: builds deps; fetch, and the scheduled jobs
+ index.ts the Worker's entry: builds deps; fetch, the scheduled jobs, and the queue of Stream's events
  app/ config.ts deps.ts router.ts routes.ts admin-router.ts handle-request.ts errors.ts respond.ts, and the
  current team: current-team.ts team-guard.ts team-context.ts landing.ts other-team.ts
  auth/ session.ts sign-in-service.ts sign-in-mail.ts sign-in-email.ts session-repository.ts sign-in-codes-repository.ts crypto.ts
@@ -1288,7 +1334,7 @@ src/
  features/ activity admin changelog clips favourites games help home live members notes photos players removals
  roster scores season (the end-of-season pack) signin support teams videos (each: <name>-routes.ts, -service.ts, -repository.ts and views/, as
  it needs)
- jobs/ sync-videos.ts sync-team.ts (a team's named steps) daily.ts cron-run.ts job-problems.ts teams.ts (each team's turn) delete-teams.ts backup-db.ts backup-sql.ts (the
+ jobs/ sync-videos.ts sync-team.ts (a team's named steps) stream-events.ts (Stream's events) daily.ts cron-run.ts job-problems.ts teams.ts (each team's turn) delete-teams.ts backup-db.ts backup-sql.ts (the
  backup file's order, and restoring it) sweep-orphans.ts
 maintenance/ the maintenance page's own small Worker, courtside-maintenance (docs/runbooks/maintenance.md)
 join/ the video joiner, courtside-join: a Durable Object carrying an ffmpeg container (server.mjs, jobs.mjs, join.mjs, pipeline.mjs, Dockerfile), deployed with
@@ -1323,7 +1369,7 @@ the review notes has the numbers, what runs out next, and what a team costs.
 | One video per game (a partial unique index) | Several videos per game, with a "main" one | the site owner confirmed a second video isn't useful; it removes the main-video rules and a switcher |
 | Live from the browser (WHIP), recorded on the phone and uploaded as it goes, the same on every phone (an external app over RTMPS only for an AI tracking camera) | Phone apps as the usual way: Moblin (iPhone), Larix, IRL Pro, PRISM, LifeStreamer, Streamlabs | Stream can't record WebRTC, so the phone records (full quality, and it survives signal drops). No free Android app was as easy as Moblin without a watermark or a time limit |
 | The site's own email-code sign-in, sessions in D1 | Cloudflare Access (used until then), or a sign-in library or service | Access is US$7 a person a month past 50 people, most of a team's cost; a library was more than the site needs, and a service would hold members' emails elsewhere. Removal stays instant: the teams' lists are checked on every request |
-| Polling every 5 minutes | Stream webhooks | No public webhook path, no way around the sign-in, no signing secret, no missed events |
+| Stream's events through a queue, with polling every 5 minutes as the backstop | Stream webhooks, or polling alone | A queue in the account needs no public webhook path, no way around the sign-in and no signing secret; the poll catches any event that never comes. Polling alone left a finished video waiting up to 5 minutes |
 | Pre-signed R2 links (`aws4fetch`) | Uploads and downloads through the Worker | No Worker body limits or long streams; R2 handles resuming and ranges |
 | Server-rendered HTML and small page scripts | A single-page app framework | A few simple screens, fewer moving parts |
 | Stream's signing key and `jose` | An API call for every view's token | No extra request; `jose` was already here |

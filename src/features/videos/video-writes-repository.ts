@@ -26,6 +26,9 @@ export function insertLiveVideoWrite(db: D1Database, v: { teamId: string; gameId
 async function update(db: D1Database, sql: string, params: unknown[]): Promise<void> {
 	assertChanged(await db.prepare(sql).bind(...params).run(), "video");
 }
+// False when another run got there first: the 5-minute job and a Stream event (jobs/stream-events.ts) can be on the same
+// video at once, and only the one that changed it goes on (logs it, asks Stream for more).
+const changed = async (db: D1Database, sql: string, params: unknown[]) => (await db.prepare(sql).bind(...params).run()).meta.changes > 0;
 
 /** R2 multipart finished, processing begins now; Stream copy still to be requested (stream_uid NULL until setStreamUid). */
 export const markUploaded = (db: D1Database, teamId: string, id: number, nowIso: string) =>
@@ -38,10 +41,10 @@ export const setStreamUid = async (db: D1Database, teamId: string, id: number, u
 
 /** Stream no longer has this copy: back to processing with none, so the cron job makes a new one from the original. */
 export const dropStreamCopy = (db: D1Database, teamId: string, id: number, uid: string) =>
-	update(db, "UPDATE videos SET status = 'processing', stream_uid = NULL WHERE team_id = ? AND id = ? AND stream_uid = ? AND deleted_at IS NULL", [teamId, id, uid]);
+	changed(db, "UPDATE videos SET status = 'processing', stream_uid = NULL WHERE team_id = ? AND id = ? AND stream_uid = ? AND deleted_at IS NULL", [teamId, id, uid]);
 
 export const markReady = (db: D1Database, teamId: string, id: number, durationSeconds: number | null) =>
-	update(db, "UPDATE videos SET status = 'ready', duration_seconds = ? WHERE team_id = ? AND id = ? AND status = 'processing'", [durationSeconds, teamId, id]);
+	changed(db, "UPDATE videos SET status = 'ready', duration_seconds = ? WHERE team_id = ? AND id = ? AND status = 'processing'", [durationSeconds, teamId, id]);
 
 export const markFailed = (db: D1Database, teamId: string, id: number, reason: string) =>
 	update(db, "UPDATE videos SET status = 'failed', failure_reason = ? WHERE team_id = ? AND id = ?", [reason, teamId, id]);
@@ -80,12 +83,16 @@ export const softDeleteVideo = (db: D1Database, teamId: string, id: number, nowI
 export const markPurged = (db: D1Database, teamId: string, id: number) =>
 	update(db, "UPDATE videos SET purge_after = NULL WHERE team_id = ? AND id = ? AND deleted_at IS NOT NULL", [teamId, id]);
 
+/** Stream lost the copy of a video with no original (an app's stream): failed, once. */
+export const markCopyGone = (db: D1Database, teamId: string, id: number, uid: string, reason: string) =>
+	changed(db, "UPDATE videos SET status = 'failed', failure_reason = ? WHERE team_id = ? AND id = ? AND stream_uid = ? AND status <> 'failed'", [reason, teamId, id, uid]);
+
 export const markHdReady = (db: D1Database, teamId: string, id: number, nowIso: string) =>
-	update(db, "UPDATE videos SET hd_ready_at = ? WHERE team_id = ? AND id = ? AND hd_ready_at IS NULL", [nowIso, teamId, id]);
+	changed(db, "UPDATE videos SET hd_ready_at = ? WHERE team_id = ? AND id = ? AND hd_ready_at IS NULL", [nowIso, teamId, id]);
 
 /** Stream couldn't make the HD MP4: the job stops asking about it (processing-service.ts trackHdDownloads). */
 export const markHdFailed = (db: D1Database, teamId: string, id: number, nowIso: string) =>
-	update(db, "UPDATE videos SET hd_failed_at = ? WHERE team_id = ? AND id = ? AND hd_failed_at IS NULL", [nowIso, teamId, id]);
+	changed(db, "UPDATE videos SET hd_failed_at = ? WHERE team_id = ? AND id = ? AND hd_failed_at IS NULL", [nowIso, teamId, id]);
 
 /** A join begun (the 5-minute job), or one that couldn't be asked for: one more try, now. */
 export const countJoinTry = (db: D1Database, teamId: string, id: number, nowIso: string) =>

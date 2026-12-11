@@ -4,7 +4,7 @@ import { record } from "../activity/activity-service.ts";
 import { dropShortTest } from "../live/browser-live-stop.ts";
 import { ticketFailedVideo } from "./failed-video-ticket.ts";
 import { requestStreamCopy } from "./upload-finish.ts";
-import { dropStreamCopy, markCopyFailed, markFailed, markHdFailed, markHdReady, markReady } from "./video-writes-repository.ts";
+import { dropStreamCopy, markCopyFailed, markCopyGone, markHdFailed, markHdReady, markReady } from "./video-writes-repository.ts";
 import { listVideosAwaitingHd, listVideosByStatus, type Video } from "./videos-repository.ts";
 import { logProblem } from "../admin/problem-log.ts";
 import { videosWithSegments } from "../live/recording-segments-repository.ts";
@@ -40,14 +40,12 @@ export async function retryStreamCopies(deps: TeamDeps) {
  * would fail. A new copy from the original (`retryStreamCopies`, next run), or failed if there's no original.
  */
 async function replaceMissingCopy(deps: TeamDeps, video: Video, uid: string): Promise<void> {
+	const reason = "it no longer has this video, and there's no original to copy it from again";
+	// Another run (a Stream event, the 5-minute job) already dropped or failed it: said once.
+	if (!(await (video.r2Key ? dropStreamCopy(deps.db, deps.team.id, video.id, uid) : markCopyGone(deps.db, deps.team.id, video.id, uid, reason)))) return;
 	console.warn(JSON.stringify({ event: "stream_copy_missing", teamId: deps.team.id, videoId: video.id, uid }));
 	await logProblem(deps, { kind: "stream_problem", teamId: deps.team.id, what: `Stream no longer had a video's copy: ${video.r2Key ? "making it again from the original" : "there's no original, so it's failed"}` });
-	if (video.r2Key) await dropStreamCopy(deps.db, deps.team.id, video.id, uid);
-	else {
-		const reason = "it no longer has this video, and there's no original to copy it from again";
-		await markFailed(deps.db, deps.team.id, video.id, reason);
-		await ticketFailedVideo(deps, video, `Stream ${reason}`);
-	}
+	if (!video.r2Key) await ticketFailedVideo(deps, video, `Stream ${reason}`);
 }
 
 async function advance(deps: TeamDeps, video: Video, counts: { ready: number; failed: number }): Promise<void> {
@@ -57,8 +55,11 @@ async function advance(deps: TeamDeps, video: Video, counts: { ready: number; fa
 	if (state.state === "ready" && state.readyToStream) {
 		// Stream says -1 for a length it doesn't know: unknown, never "a test" (that would delete a game) or "0:00".
 		const duration = state.durationSeconds >= 0 ? state.durationSeconds : null;
-		if (duration !== null && await dropShortTest(deps, video, duration)) return;
-		await markReady(deps.db, deps.team.id, video.id, duration);
+		// A short recording is only taken for a test (and deleted) once every quality level is made, or an hour on: never on
+		// a preview's length.
+		const settled = state.encoded !== false || minutesProcessing(deps, video) >= SLOW_MINUTES;
+		if (duration !== null && await dropShortTest(deps, video, duration, settled)) return;
+		if (!(await markReady(deps.db, deps.team.id, video.id, duration))) return;
 		// A repaired recording plays: the file Stream refused is no use now.
 		if (video.repairTriedAt && video.r2Key?.includes(".repaired.")) {
 			await deps.originals.remove(refusedKey(video.r2Key)).catch((err: unknown) => console.warn(JSON.stringify({ event: "refused_file_kept", teamId: deps.team.id, videoId: video.id, error: String(err) })));
@@ -77,7 +78,7 @@ async function advance(deps: TeamDeps, video: Video, counts: { ready: number; fa
 		await ticketFailedVideo(deps, video, state.errorReason);
 	} else if (video.processingAt) {
 		// An hour in, once (the run that crosses it), with Stream's own state; Insights' light says when it's stuck for hours.
-		const minutes = Math.floor((deps.now().getTime() - Date.parse(video.processingAt)) / 60_000);
+		const minutes = minutesProcessing(deps, video);
 		if (minutes >= SLOW_MINUTES && minutes < SLOW_MINUTES + 5) {
 			console.warn(JSON.stringify({ event: "video_slow", teamId: deps.team.id, videoId: video.id, gameId: video.gameId, streamUid: uid, state: state.state, minutes }));
 		}
@@ -85,6 +86,7 @@ async function advance(deps: TeamDeps, video: Video, counts: { ready: number; fa
 }
 
 const SLOW_MINUTES = 60;
+const minutesProcessing = (deps: TeamDeps, video: Video) => video.processingAt ? Math.floor((deps.now().getTime() - Date.parse(video.processingAt)) / 60_000) : 0;
 
 /** Asks Stream for the HD MP4 once a video or clip is ready. Non-fatal (logged): a hiccup here mustn't fail the run, as
  * trackHdDownloads asks again every run while Stream has none (a video), and the first download asks (a clip). */
@@ -107,7 +109,7 @@ export async function advanceProcessing(deps: TeamDeps) {
 /** Stream couldn't make the MP4: noted on the video so the job stops asking (the game page's download still asks Stream
  * itself), one problem in the Log, and one more request in case it was a hiccup. Never fails the run. */
 async function hdFailed(deps: TeamDeps, video: Video, uid: string): Promise<void> {
-	await markHdFailed(deps.db, deps.team.id, video.id, deps.now().toISOString());
+	if (!(await markHdFailed(deps.db, deps.team.id, video.id, deps.now().toISOString()))) return;
 	console.warn(JSON.stringify({ event: "hd_failed", teamId: deps.team.id, videoId: video.id, uid }));
 	await logProblem(deps, { kind: "stream_problem", teamId: deps.team.id, what: "Stream couldn't make a video's HD MP4 (asked once more; the video plays as usual)" });
 	await requestHd(deps, uid, { videoId: video.id });
@@ -124,7 +126,7 @@ export async function trackHdDownloads(deps: TeamDeps) {
 		const uid = video.streamUid as string;
 		const state = await deps.stream.downloadStatus(uid);
 		if (state === "ready") {
-			await markHdReady(deps.db, deps.team.id, video.id, deps.now().toISOString());
+			if (!(await markHdReady(deps.db, deps.team.id, video.id, deps.now().toISOString()))) return;
 			counts.hdReady++;
 			await record(deps, { kind: "hd_ready", gameId: video.gameId });
 		} else if (state === "none") {

@@ -40,6 +40,9 @@ Each line: when, level, event, team, its other fields (ids, the error), and its 
 | `cron_run` | log, error | Each run of a job: which trigger, how long, and whether it failed and how many things in it |
 | `job_failed` | error | One failure in a job run: its job, team, step (`live`, `processing`, `clips`, `retention`, `playhq`, `game_check`, `backup`, …), the record's ids (`videoId`, `gameId`, `liveStreamId`, `liveInputUid`, `clipId`, `photoId`, `fixtureId`), the error, its cause and stack |
 | `sync_team`, `sync_videos`, `daily_run` | log | What each team's turn of the 5-minute job did, the run as a whole, and the night's job (which steps failed) |
+| `stream_events` | log | One batch of Stream's events from the queue: events, skipped (not acted on or unreadable), videos, teams, deferred (past the batch's outside calls, left to the 5-minute job) and errors |
+| `stream_event_failed` | error | One team's step failed in a batch of Stream's events (`teamId`, `step`): left to the 5-minute job |
+| `stream_copy` | log | Stream asked to copy a video (`videoId`, `uid`), with its `previewStatus`: preview first, or why not (`not-eligible-bitrate` and so on) |
 | `join_failed` | error | A game's parts didn't join this try (`videoId`, `gameId`, tries, why: signed links are cut to their address) |
 | `live_status_failed` | warn | Stream didn't say whether a phone is still streaming: Save and Delete went on as if it weren't |
 | `live_input_unreachable`, `live_input_missing` | error | A game's live input Stream can't reach, or no longer has |
@@ -66,7 +69,11 @@ Each line: when, level, event, team, its other fields (ids, the error), and its 
   The site's own refusals of it are `request_refused` lines (`--team`, path `/api/uploads/…`), its failures
   `request_error`.
 - **A video stuck processing or failed:** Insights' Videos processing light; `job_failed` lines with `--video <id>`,
-  and `video_failed` for Stream's reason.
+  and `video_failed` for Stream's reason. Is Stream's event arriving? `npm run logs -- --event stream_events --all
+  --since 1h` (none at all, or only `skipped`, points at the queue or its subscription: `cf queues list` shows the
+  consumer, `cf queues subscriptions list` the subscription, and the dashboard's Queues page the backlog). Either way
+  the 5-minute job still asks Stream about every processing video, so a missed event costs at most 5 minutes. A short
+  Go live recording stays processing until Stream has made every quality level (or an hour), before it's judged a test.
 
 ## 3. Traces: where the time went
 
