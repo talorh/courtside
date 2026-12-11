@@ -1,5 +1,6 @@
 // Go live, End game: the live picture ends, the site is told, and the recording either finishes uploading and becomes
 // the game video, or (under a minute, the site's call) is thrown away as a test. The camera closes once it's recorded.
+import { endedEarly } from "./golive-saving.js";
 import { fillScreen } from "./golive-screen.js";
 import { onPhoneMinutes } from "./golive-status.js";
 import { api, withRetries } from "./upload-net.js";
@@ -12,7 +13,10 @@ export async function stopStream(s) {
 	s.phone.stop();
 	s.pause.end();
 	s.live.stop();
-	const closeCamera = async () => { s.mix.stop(); s.media.getTracks().forEach((t) => t.stop()); await fillScreen(s.cam, false); s.cam.hidden = true; s.saving.show(); };
+	// The Saving screen goes up before the camera leaves full screen (up to 1.5 seconds on Android): over the camera, so
+	// nothing shows between them, and before Saved or a failure can arrive.
+	let closed = null;
+	const closeCamera = () => closed ??= (async () => { s.mix.stop(); s.media.getTracks().forEach((t) => t.stop()); s.saving.show(); await fillScreen(s.cam, false); s.cam.hidden = true; })();
 	// Under a minute recorded (pauses left out) the site may call it a test (thrown away, the game free again), so wait
 	// for its answer.
 	const warn = (err) => console.warn(`stop stream: ${err.message ?? err}`);
@@ -34,8 +38,10 @@ export async function stopStream(s) {
 			await closeCamera();
 			s.saving.progress(s.progress());
 		});
-		s.saving.saved();
+		s.saving.saved(endedEarly());
 	} catch (err) {
+		// Failed before the recording stopped: the camera still closes, or it would cover what to do (Android full screen).
+		await closeCamera().catch((e) => warn(e));
 		s.saving.failed(err);
 		tell(`End game's save failed: ${err.message ?? err}`);
 		throw err;

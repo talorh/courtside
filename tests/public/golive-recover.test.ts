@@ -13,19 +13,28 @@ afterEach(() => {
 
 type Fake = { hidden: boolean; disabled: boolean; textContent: string; onclick?: () => Promise<void> | void; focus(): void; getBoundingClientRect(): { top: number; bottom: number } };
 const fake = (hidden = false): Fake => ({ hidden, disabled: false, textContent: "", focus() {}, getBoundingClientRect: () => ({ top: 100, bottom: 200 }) });
+// The Saving screen (public/golive-saving.js) the panel's Save fills the phone with.
+const savingBox = () => {
+	const parts: Record<string, Fake & { innerHTML?: string; removeAttribute?: () => void }> = {};
+	return { ...fake(true), classList: { add() {}, remove() {} }, querySelector: (sel: string) => (parts[sel] ??= { ...fake(true), removeAttribute() {} }) };
+};
+const cardFor = (dataset: Record<string, string>, panel: unknown) => {
+	const saving = savingBox();
+	return { dataset, saving, querySelector: (sel: string) => (sel === "[data-saving]" ? saving : panel) };
+};
 
 async function open(answers: Record<string, () => Promise<unknown>> = {}) {
 	const buttons: Record<string, Fake> = Object.fromEntries(["continue", "save", "discard", "discardyes", "discardno"].map((a) => [a, fake()]));
 	const parts: Record<string, Fake> = Object.fromEntries(["[data-recover-msg]", "[data-recover-carry]", "[data-recover-here]", "[data-recover-other]"].map((s) => [s, fake(true)]));
 	parts["[data-discardask]"] = fake(true);
 	const panel = { ...fake(true), querySelector: (sel: string) => parts[sel] };
-	const card = { dataset: { game: "7", recording: "41", mine: "1" }, querySelector: () => panel };
+	const card = cardFor({ game: "7", recording: "41", mine: "1" }, panel);
 	const busy: boolean[] = [], posted: string[] = [], bodies: unknown[] = [];
 	const stored = new Map<string, string>();
 	vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
 	vi.stubGlobal("document", {
 		querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {},
-		documentElement: { dataset: {}, classList: { toggle: (_: string, on: boolean) => busy.push(on) } },
+		documentElement: { dataset: {}, classList: { toggle: (_: string, on: boolean) => busy.push(on), add() {}, remove() {} } },
 	});
 	vi.stubGlobal("navigator", { wakeLock: { request: async () => ({ released: false, addEventListener() {}, release: async () => {} }) } });
 	vi.stubGlobal("innerHeight", 800);
@@ -42,7 +51,7 @@ async function open(answers: Record<string, () => Promise<unknown>> = {}) {
 	// @ts-expect-error: a browser script (plain JS), tested here on its own.
 	const { recordingInTheWay } = await import("../../public/golive-recover.js");
 	const stops = recordingInTheWay(card, { btn: (a: string) => buttons[a], say: () => {}, carryOn: {} });
-	return { stops, buttons, ask: parts["[data-discardask]"]!, note: parts["[data-recover-msg]"]!, busy, posted, bodies, reload };
+	return { stops, buttons, ask: parts["[data-discardask]"]!, note: parts["[data-recover-msg]"]!, screen: card.saving, busy, posted, bodies, reload };
 }
 
 describe("a recording on its way, from another of the filmer's phones", () => {
@@ -68,6 +77,8 @@ describe("a recording on its way, from another of the filmer's phones", () => {
 		expect(page.busy).toEqual([true]);
 		saved();
 		await saving;
+		expect(page.screen.hidden).toBe(false); // the Saving screen says Saved, big
+		expect(page.screen.querySelector("[data-saving-title]").textContent).toBe("Saved");
 		expect(page.busy).toEqual([true, false]);
 		expect(page.note.textContent).toMatch(/^Saved\./);
 	});
@@ -76,6 +87,7 @@ describe("a recording on its way, from another of the filmer's phones", () => {
 		const page = await open({ "/api/live/7/save": async () => answers.shift() });
 		await page.buttons.save!.onclick!();
 		expect(page.bodies).toEqual([{ here: false, without: false }]);
+		expect(page.screen.hidden).toBe(true); // the question is on the page, not under the Saving screen
 		expect(page.note.textContent).toMatch(/^Nothing has been saved yet\. End game left about 41 minutes of this game on the phone that filmed it.*If this is that phone and browser, they're no longer on it: tap Save without those minutes\.$/);
 		expect(page.buttons.save!.textContent).toBe("Save without those minutes");
 		expect(page.buttons.save!.hidden).toBe(false);
@@ -137,11 +149,11 @@ describe("Save on the phone that made the recording: what it kept goes first, or
 		const buttons: Record<string, Fake> = Object.fromEntries(["continue", "save", "discard", "discardyes", "discardno"].map((a) => [a, fake()]));
 		const parts: Record<string, Fake & { max?: number; value?: number }> = Object.fromEntries(["[data-recover-msg]", "[data-recover-carry]", "[data-recover-here]", "[data-recover-other]", "[data-discardask]", "[data-recover-bar]"].map((s) => [s, fake(true)]));
 		const panel = { ...fake(true), querySelector: (sel: string) => parts[sel] };
-		const card = { dataset: { game: "7", recording: "41", mine: "1", ended: "1" }, querySelector: () => panel };
+		const card = cardFor({ game: "7", recording: "41", mine: "1", ended: "1" }, panel);
 		const stored = new Map<string, string>([["courtside-live:7", JSON.stringify({ videoId: 41, segment: earlier ? 2 : 1, partSize: 10, etags: { 1: '"e1"' }, keeps })]]);
 		if (earlier) stored.set("courtside-live:7:kept", JSON.stringify([{ videoId: 41, segment: 1, partSize: 10, etags: {} }]));
 		vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
-		vi.stubGlobal("document", { querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {}, classList: { toggle() {} } } });
+		vi.stubGlobal("document", { querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {}, classList: { toggle() {}, add() {}, remove() {} } } });
 		vi.stubGlobal("navigator", { onLine: true, wakeLock: { request: async () => ({ released: false, addEventListener() {}, release: async () => {} }) } });
 		vi.stubGlobal("innerHeight", 800);
 		vi.stubGlobal("scrollBy", () => {});
@@ -164,7 +176,7 @@ describe("Save on the phone that made the recording: what it kept goes first, or
 		// @ts-expect-error: a browser script (plain JS), tested here on its own.
 		const { recordingInTheWay } = await import("../../public/golive-recover.js");
 		recordingInTheWay(card, { btn: (a: string) => buttons[a], say: () => {}, carryOn: { mime: "video/mp4" } });
-		return { buttons, note: parts["[data-recover-msg]"]!, bar: parts["[data-recover-bar]"]!, posted, stored, leaving, idb };
+		return { buttons, note: parts["[data-recover-msg]"]!, bar: parts["[data-recover-bar]"]!, screen: card.saving, posted, stored, leaving, idb };
 	}
 
 	it("says it's checking the moment Save is tapped, before anything else", async () => {
@@ -182,6 +194,8 @@ describe("Save on the phone that made the recording: what it kept goes first, or
 		expect(page.bar.max).toBe(1);
 		expect(page.leaving).toEqual(["+beforeunload", "-beforeunload"]);
 		expect(page.note.textContent).toMatch(/^Saved\./);
+		expect(page.screen.hidden).toBe(false); // the Saving screen, through the sending, to Saved
+		expect(page.screen.querySelector("[data-saving-title]").textContent).toBe("Saved");
 	});
 	it("storage that can't be read: tried again, then nothing is saved or cleared, the filmer is told, and the site hears of it", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -232,6 +246,7 @@ describe("Save on the phone that made the recording: what it kept goes first, or
 		await page.buttons.save!.onclick!();
 		expect(page.posted.map(([p]) => p)).not.toContain("/api/live/7/save");
 		expect(page.note.textContent).toMatch(/^This phone's copy of the recording couldn't be read just now/);
+		expect(page.screen.hidden).toBe(true); // what went wrong is on the page, not under the Saving screen
 		expect(page.posted.find(([p]) => p === "/api/live/7/events")?.[1]).toContain("recording store");
 		page.idb.failGets = false;
 		await page.buttons.save!.onclick!();
@@ -253,10 +268,10 @@ describe("Carry on streaming on the phone that made the recording", () => {
 		const buttons: Record<string, Fake> = Object.fromEntries(["continue", "save", "discard", "discardyes", "discardno"].map((a) => [a, fake()]));
 		const parts: Record<string, Fake> = Object.fromEntries(["[data-recover-msg]", "[data-recover-carry]", "[data-recover-here]", "[data-recover-other]", "[data-discardask]", "[data-recover-bar]"].map((s) => [s, fake(true)]));
 		const panel = { ...fake(true), querySelector: (sel: string) => parts[sel] };
-		const card = { dataset: { game: "7", recording: "41", mine: "1" }, querySelector: () => panel };
+		const card = cardFor({ game: "7", recording: "41", mine: "1" }, panel);
 		const stored = new Map<string, string>([["courtside-live:7", JSON.stringify({ videoId: 41, segment: 1, partSize: 10, etags: {}, keeps: true })]]);
 		vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
-		vi.stubGlobal("document", { querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {}, classList: { toggle() {} } } });
+		vi.stubGlobal("document", { querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {}, classList: { toggle() {}, add() {}, remove() {} } } });
 		vi.stubGlobal("innerHeight", 800);
 		vi.stubGlobal("scrollBy", () => {});
 		vi.stubGlobal("indexedDB", { open: () => { throw new Error("storage didn't open"); } });
@@ -282,10 +297,10 @@ describe("Carry on streaming on the phone that made the recording", () => {
 		const buttons: Record<string, Fake> = Object.fromEntries(["continue", "save", "discard", "discardyes", "discardno"].map((a) => [a, fake()]));
 		const parts: Record<string, Fake> = Object.fromEntries(["[data-recover-msg]", "[data-recover-carry]", "[data-recover-here]", "[data-recover-other]", "[data-discardask]", "[data-recover-bar]"].map((s) => [s, fake(true)]));
 		const panel = { ...fake(true), querySelector: (sel: string) => parts[sel] };
-		const card = { dataset: { game: "7", recording: "41", mine: "1" }, querySelector: () => panel };
+		const card = cardFor({ game: "7", recording: "41", mine: "1" }, panel);
 		const stored = new Map<string, string>([["courtside-live:7", JSON.stringify({ videoId: 41, segment: 1, partSize: 10, etags: {}, keeps: true })]]);
 		vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
-		vi.stubGlobal("document", { querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {}, classList: { toggle() {} } } });
+		vi.stubGlobal("document", { querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {}, classList: { toggle() {}, add() {}, remove() {} } } });
 		vi.stubGlobal("innerHeight", 800);
 		vi.stubGlobal("scrollBy", () => {});
 		vi.stubGlobal("navigator", { onLine: true });

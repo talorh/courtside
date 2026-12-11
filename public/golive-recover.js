@@ -6,23 +6,12 @@ import { dropKept, earlierNoted, minutesOf } from "./golive-kept.js";
 import { CHECKING, UNREADABLE, holdingPage, readKept, reportProblem, sendWhileStreaming, withBar } from "./golive-kept-read.js";
 import { stateKey } from "./golive-rec.js";
 import { askUntilReady, keptElsewhere } from "./golive-ask.js";
+import { savingScreen } from "./golive-saving.js";
 import { buttonRunner } from "./golive-run.js";
 import { api } from "./upload-net.js";
 import { load } from "./upload-state.js";
 import { askName } from "./team.js";
-
-/** Scrolls the least that puts the panel on screen, clear of the bar that stays at the top of a phone's page. Where the
- * screen is too short for all of it, its top goes just under the bar, or lower if that's what keeps `first`, its first
- * button, on screen. */
-function bringOnScreen(panel, first) {
-	const bar = document.querySelector(".appbar")?.getBoundingClientRect();
-	// On a computer the bar runs down the side: nothing covers the top.
-	const under = bar && bar.bottom < innerHeight ? Math.max(0, bar.bottom) : 0;
-	const box = panel.getBoundingClientRect();
-	const top = box.top - under - 8, bottom = box.bottom + 8 - innerHeight;
-	const button = first.getBoundingClientRect().bottom + 8 - innerHeight;
-	scrollBy(0, bottom > top ? Math.max(top, button) : Math.min(top, Math.max(bottom, 0)));
-}
+import { bringOnScreen } from "./on-screen.js";
 
 /**
  * A recording this phone made (its page was closed mid-game), or one of the filmer's own that isn't on this phone
@@ -62,7 +51,7 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 		// Storage that can't be read could be hiding footage, unless it never opened while this segment recorded and no
 		// earlier segment is noted as having any.
 		const mayHold = () => state.keeps !== false || earlierNoted(gameId);
-		const bar = panel.querySelector("[data-recover-bar]");
+		const bar = panel.querySelector("[data-recover-bar]"), screen = savingScreen(card);
 		panel.hidden = false;
 		panel.querySelector("[data-recover-carry]").hidden = !canCarryOn;
 		panel.querySelector("[data-recover-here]").hidden = !(here && ended);
@@ -92,7 +81,7 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 			// that can't be read doesn't stop the game streaming, but those minutes are lost, and the filmer is told.
 			const k = read?.failed ? null : read;
 			if (read?.failed && mayHold()) carryOn.say("What the closed page kept on this phone couldn't be read, so those minutes can't be sent and won't be in the video.");
-			// It says how much it still has to send, so End game and the Saving panel count it (golive-rec.js before()).
+			// It says how much it still has to send, so End game and the Saving screen count it (golive-rec.js before()).
 			const sending = sendWhileStreaming(gameId, k, carryOn.say);
 			// The camera next (the phone may ask for it again); the panel goes once it's there, or says why it isn't.
 			const minutes = (bytes) => minutesOf(bytes, state.bytesPerMinute);
@@ -117,9 +106,12 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 				if (read?.failed && mayHold()) return tell(UNREADABLE);
 				const k = read?.failed ? null : read;
 				btn("save").textContent = "Saving…";
+				// The Saving screen fills the phone once there's something to wait for (sending what it kept, or the site's
+				// wait), so it isn't closed part way. An answer straight away ("elsewhere", saved) needs none.
+				const told = (text, p) => { tell(text); screen.show(); screen.sending(text, p); };
 				status = await holdingPage(async () => {
-					if (k?.bytes > 0) await k.send(withBar(tell, bar));
-					return askUntilReady(`/api/live/${gameId}/save`, { here, without }, btn("save"), "Saving", "Getting ready to save…", tell);
+					if (k?.bytes > 0) await k.send(withBar(told, bar));
+					return askUntilReady(`/api/live/${gameId}/save`, { here, without }, btn("save"), "Saving", "Getting ready to save…", told, screen.waiting);
 				}).catch((err) => {
 					// The phone's storage failing part way: nothing is saved, and the next tap reads it afresh.
 					if (!err?.storage) throw err;
@@ -132,12 +124,14 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 				others(false);
 				awake.release();
 				btn("save").textContent = label;
+				if (status?.status !== "saved") screen.close();
 			}
 			if (keptElsewhere(status, btn("save"), tell)) return void (without = true);
 			dropKept(gameId).catch((err) => console.warn(`recording store: ${err}`));
 			ask.hidden = btn("save").hidden = btn("discard").hidden = btn("continue").hidden = true;
 			tell(status.status === "saved" ? "Saved. What was recorded will be in Watch games in about 20 to 25 minutes."
 				: "Nothing had reached the site yet, so there was nothing to save. Reload the page to go live again.");
+			if (status.status === "saved") screen.saved();
 		});
 		btn("discard").onclick = () => { asking(true); btn("discardno").focus(); };
 		btn("discardno").onclick = () => asking(false);

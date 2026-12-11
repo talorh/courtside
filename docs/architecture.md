@@ -384,7 +384,7 @@ sequenceDiagram
  gap left out; a break under way carries on.
 - **A weak signal:** the recording is sent behind the game when the phone's upload is slower than 2.6 Mbps (it shares it
  with the live picture), and the rest waits in the page. Once 2 minutes or more of the game are only on the phone, the
- camera screen and the Saving panel say how many, and that leaving the page loses them.
+ camera screen and the Saving screen (`golive-saving.js`: it fills the phone, with MB to go and minutes left at the speed of the last parts) say how many, and that leaving the page loses them.
 - **A phone that stopped part way** (the page closed, a flat battery, a start that didn't finish): reopening Go live on
  that phone (it remembers the recording, `courtside-live:<game>`), or any phone of the same person, offers Save
  what was recorded, or delete and start again (unless it was stopped). Saving is the server's job:

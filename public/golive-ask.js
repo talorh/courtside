@@ -11,8 +11,9 @@ const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 /** Asks the site until it's no longer "wait": the answer. Meanwhile the button counts the wait down ("Carrying on in 1:20…")
- * or says it's getting ready (`readying`), and the panel says why. */
-export async function askUntilReady(path, body, button, doing, readying, tell) {
+ * or says it's getting ready (`readying`), and the panel says why. `tick(text)` hears each count (the Saving screen,
+ * over the button). */
+export async function askUntilReady(path, body, button, doing, readying, tell, tick = () => {}) {
 	const was = button.textContent;
 	try {
 		for (;;) {
@@ -22,6 +23,7 @@ export async function askUntilReady(path, body, button, doing, readying, tell) {
 			let left = answer.waitLeft ?? answer.retryIn;
 			for (let i = 0; i < answer.retryIn; i++) {
 				button.textContent = answer.status === "sending" ? `${doing} in ${clock(Math.max(1, left - i))}…` : readying;
+				tick(button.textContent);
 				await sleep(1);
 			}
 		}

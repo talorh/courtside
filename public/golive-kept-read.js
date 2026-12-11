@@ -47,7 +47,7 @@ export async function holdingPage(job) {
 
 /** `tell` with the panel's progress bar moved along as each part goes (golive-kept.js send: tell(text, { sent, count })). */
 export const withBar = (tell, bar) => (text, p) => {
-	tell(text);
+	tell(text, p);
 	if (bar && p) {
 		bar.hidden = false;
 		bar.max = p.count;
@@ -57,7 +57,7 @@ export const withBar = (tell, bar) => (text, p) => {
 
 /**
  * Carry on streaming: what the old page kept (`k`, keptOnPhone) goes up while the game streams again, saying how it's
- * going (`say`). It answers with `left()` too, so End game and the Saving panel count what's still to go (golive-rec.js
+ * going (`say`). It answers with `left()` too, so End game and the Saving screen count what's still to go (golive-rec.js
  * before() waits on it). If it fails part way, the filmer is told those minutes are lost and the site's log hears of it.
  */
 export function sendWhileStreaming(gameId, k, say) {

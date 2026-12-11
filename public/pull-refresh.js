@@ -15,7 +15,7 @@ function setup() {
 	const hint = Object.assign(document.createElement("div"), { className: "pullhint", hidden: true });
 	hint.setAttribute("role", "status");
 	document.body.append(hint);
-	const busy = () => document.documentElement.matches(".busy, .camfull");
+	const busy = () => document.documentElement.matches(".busy, .camfull, .savefull");
 	// Typing, picking, or a dialog: a drag there isn't a pull.
 	const skip = (target) => Boolean(target.closest?.("input, textarea, select, [contenteditable], .scrim"));
 	let start = null, state = "none";

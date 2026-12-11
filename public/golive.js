@@ -5,7 +5,7 @@ import { soundForTaps } from "./golive-mixer.js";
 import { recordingInTheWay } from "./golive-recover.js";
 import { checkBrowser, phoneKind, pickMime } from "./golive-check.js";
 import { buttonRunner } from "./golive-run.js";
-import { savingPanel } from "./golive-saving.js";
+import { savingScreen } from "./golive-saving.js";
 import { endGameButtons, stopStream } from "./golive-stop.js";
 import { keepAwake } from "./awake.js";
 import { fillScreen, startCamera, whenCameraLost } from "./golive-screen.js";
@@ -20,7 +20,7 @@ function setup(card) {
 	const gameId = card.dataset.game;
 	const $ = (sel) => card.querySelector(sel);
 	const cam = $("[data-cam]"), video = $("video"), status = $("[data-status]"), msg = $("[data-msg]"), ask = $("[data-stopask]");
-	const saving = savingPanel(card);
+	const saving = savingScreen(card);
 	const btn = (act) => $(`[data-act="${act}"]`);
 	// While the camera fills the screen only it shows, so messages go in its status line too.
 	const say = (text) => { msg.textContent = text; if (cam.classList.contains("full") && text) status.textContent = text; };
@@ -78,7 +78,7 @@ function setup(card) {
 		s.recam.end();
 		status.textContent = STOPPING;
 		const stream = { live: s.live, rec: s.rec, phone: s.phone, pause: s.pause, media, mix: s.mix, cam, saving, gameId, progress: () => s.progress };
-		s.live = null; // from here the recording's progress goes to the Saving panel
+		s.live = null; // from here the recording's progress goes to the Saving screen
 		try {
 			await stopStream(stream);
 		} finally {

@@ -33,8 +33,8 @@ Tap <b>Start camera</b>, then tap <b>Allow</b> for the <b>camera</b> and the
 switch apps</b>: that turns the camera off (see <b>Camera stopped</b> below if it happens).</li>
 <li><b>Not filming a part?</b> For the warm-up or half-time, tap <b>Pause</b>. Families see a Game Break screen and that part is left out of the video. Tap
 <b>Resume</b> before play starts (the screen stays yellow until you do). Don't tap <b>End game</b> for a break: it ends the stream for good.${LIVE_SCREEN}</li>
-<li>After the final buzzer, tap the red <b>End game</b> button, then <b>Yes, end game</b>. Keep the page open until it
-says <b>Saved</b>. The game is in Watch games about 20 to 25 minutes later, and its HD copy to save about 10 to 15 minutes after that.${STOP_ASK}</li></ol>
+<li>After the final buzzer, tap the red <b>End game</b> button, then <b>Yes, end game</b>. A green <b>Saving the
+video</b> screen fills the phone: keep the page open and the phone unlocked until it says <b>Saved</b>, with a tick, then tap <b>Done</b>. The game is in Watch games about 20 to 25 minutes later, and its HD copy to save about 10 to 15 minutes after that.${STOP_ASK}</li></ol>
 <h3>Good to know</h3>
 <ul class="steps">
 <li><b>Ending the game is final</b>: the game can't be streamed again. Tapped End game by mistake? Tap <b>Keep streaming</b>.</li>

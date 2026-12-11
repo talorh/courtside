@@ -8,6 +8,10 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 11 Dec 2026
+
+- [Enhancement] **Go live:** After End game, a Saving screen now fills the phone, says not to close the page, shows how much is left and about how long, and turns to a big Saved with a tick before Done.
+
 ## 5 Dec 2026
 
 - [Fix] **Games:** A video saved the morning after its game now says Processing since the time it was saved, not the night before.

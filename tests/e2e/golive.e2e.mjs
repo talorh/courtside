@@ -388,14 +388,20 @@ export const scenarios = [
 			await t.page.evaluate(() => scrollTo(0, 0));
 			await t.tap(SEL.stop);
 			await t.tap(SEL.stopYes);
+			await t.until(() => t.visible("[data-saving]"), "the Saving screen");
+			const fills = await t.page.evaluate(() => { const r = document.querySelector("[data-saving]").getBoundingClientRect(); return r.top <= 0 && r.left <= 0 && r.bottom >= innerHeight && r.right >= innerWidth; });
+			t.check(fills, "the Saving screen fills the phone (a small panel was closed part way)");
 			await t.until(async () => /^Saved!/.test(await t.text(SEL.saving)), "Saved", 30_000);
+			t.check(await t.text("[data-saving-title]") === "Saved" && await t.visible("[data-saving-tick]"), "Saved, with the tick");
 			await t.page.waitForTimeout(2500);
 			t.check(/^Saved!/.test(await t.text(SEL.saving)), "Saved still showing 2.5 seconds later (P17: nothing puts Saving back)");
-			const seen = await t.page.evaluate((sel) => { const r = document.querySelector(sel).closest("[data-saving]").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, SEL.saving);
-			t.check(seen, "Saving is on screen without scrolling (it once needed a scroll to find)");
+			const seen = await t.page.evaluate(() => ["[data-saving-tick]", "[data-saving-title]"].every((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+			t.check(seen, "Saved and its tick are on screen sideways, not cut off at the top (it once needed a scroll to find)");
 			const done = t.harness.completed ?? [];
 			t.check(done.length >= 2 && done.every((p, i) => p.partNumber === i + 1 && p.etag === `"etag-${i + 1}"`), "every part completed in order with its ETag");
 			t.check(done.length === t.harness.parts.size, "nothing left out or extra");
+			await t.tap("[data-saving-done]");
+			t.check(!(await t.visible("[data-saving]")), "Done hands the page back");
 		},
 	},
 	{
@@ -652,6 +658,7 @@ export const scenarios = [
 			await t.tap(SEL.save);
 			await t.until(async () => /^Saved\./.test(await t.text(SEL.recoverMsg)), "Saved");
 			t.check(t.harness.calls(`POST /api/live/${GAME_ID}/save`).length === 1, "the site asked to save it");
+			t.check(await t.visible("[data-saving]") && await t.text("[data-saving-title]") === "Saved", "the Saving screen says Saved");
 		},
 	},
 	{

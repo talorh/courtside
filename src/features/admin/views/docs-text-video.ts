@@ -72,7 +72,8 @@ phone's storage can't be read, Save saves nothing and says so, as saving would l
 <li><b>Each start is its own part.</b> The recording after Carry on is a new part of the same video (a segment: a row
 in ${code("recording_segments")}, with its own upload in R2 beside the first). A game can have several.</li>
 <li><b>End game</b> completes every part. A part nothing reached R2 for is dropped, and if only one part has anything in
-it, that part is the video and nothing needs joining.</li>
+it, that part is the video and nothing needs joining. Meanwhile the <b>Saving screen</b> fills the phone (${code("golive-saving.js")}; a
+reopened page's Save shows it too), with MB to go and minutes left at the last minute's speed, until Saved and Done.</li>
 <li><b>It takes about ten minutes longer.</b> A carried-on game is ready to watch about ten minutes longer after End
 game than one streamed in one go, as its parts are joined first.</li></ul>
 <h3>How the parts become one video</h3>

@@ -4,6 +4,9 @@ import { LIVE_DOT } from "./live-card.ts";
 // Stop, pause and play symbols, as SVGs so they look the same on every phone.
 export const STOP_ICON = raw('<svg class="stopicon" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="1.5" fill="currentColor"/></svg>');
 export const PAUSE_ICON = raw('<svg class="stopicon" viewBox="0 0 10 10" aria-hidden="true"><rect width="3.5" height="10" rx="1" fill="currentColor"/><rect x="6.5" width="3.5" height="10" rx="1" fill="currentColor"/></svg>');
+// The Saving screen's tick, once it's saved.
+// In a span: an SVG has no hidden property, so the script's tick.hidden = false would leave it hidden.
+const SAVED_TICK = raw('<span class="savetick" data-saving-tick hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>');
 export const PLAY_ICON = raw('<svg class="stopicon" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z" fill="currentColor"/></svg>');
 
 /**
@@ -56,8 +59,11 @@ Not filming a part, like the warm-up or half-time? Tap <b>Pause</b>, then <b>Res
 Only at the final buzzer: the stream can't be started again.</p>
 <button class="btn danger stopbtn" type="button" data-act="stopyes">${STOP_ICON}Yes, end game</button>
 <button class="btn keepbtn" type="button" data-act="stopno">Keep streaming</button></div></div></div>
-<div class="saving panel" data-saving hidden><p data-saving-text><b>Saving the video…</b> Keep this page open.</p>
-<progress max="1" value="0"></progress></div>
+<div class="savescreen" data-saving role="dialog" aria-modal="true" aria-labelledby="saving-title" hidden><div class="saveinner">
+${SAVED_TICK}<h2 id="saving-title" tabindex="-1" data-saving-title>Saving the video</h2>
+<p class="savelead" data-saving-lead>Don't close this page or lock the phone.</p>
+<progress max="1" value="0"></progress><p class="savenums" data-saving-nums></p>
+<p data-saving-text></p><button class="btn savedone" type="button" data-saving-done hidden>Done</button></div></div>
 <button class="btn livebtn bigpick" type="button" data-act="camera" hidden>Start camera</button>
 <p class="small" data-msg role="status"></p>
 <noscript><p class="small">This needs JavaScript turned on in the browser.</p></noscript>

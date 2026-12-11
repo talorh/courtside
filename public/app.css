@@ -525,8 +525,30 @@ html.camfull body{min-height:calc(100lvh + 80px)}
 .webcam.paused video{opacity:.45}
 .webcam.paused .camstatus{color:#F2B705;font-size:18px}
 .btn.keepbtn{font-size:18px;font-weight:700;padding:14px 22px;min-height:52px;background:#fff;color:#111;border-color:#fff}
-.weblive .recover,.weblive .saving{display:grid;gap:10px}
-.weblive .saving p{margin:0}
+.weblive .recover{display:grid;gap:10px}
+/* After End game or Save: the Saving screen fills the phone, so it isn't missed (or closed) before it says Saved. */
+.savescreen{position:fixed;inset:0;z-index:1001;background:var(--bar);color:#fff;display:flex;overflow-y:auto;
+  padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+/* margin:auto centres it, and a screen too short for it (sideways on the tripod) scrolls from its top, not past it. */
+.saveinner{margin:auto;display:grid;gap:16px;width:100%;max-width:34rem;text-align:center;justify-items:center}
+.savescreen h2{margin:0;font-size:clamp(28px,8vw,44px);font-weight:800;line-height:1.1;color:#fff}
+.savescreen h2:focus{outline:none}
+.savelead{margin:0;font-size:clamp(20px,5.5vw,28px);font-weight:800;line-height:1.2;color:#F2B705}
+.savescreen.good .savelead{color:#fff}
+.savescreen:not(.over) .savelead{animation:savepulse 2s ease-in-out infinite}
+@keyframes savepulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.savescreen .savelead{animation:none}}
+.weblive .savescreen progress{width:100%;height:22px;accent-color:#fff}
+.savenums{margin:0;font-size:20px;font-weight:700}
+.savescreen [data-saving-text]{margin:0;font-size:17px;line-height:1.45}
+.savetick{display:block;width:88px;height:88px;color:#fff}
+.savetick svg{display:block;width:100%;height:100%}
+.savetick path{stroke:var(--bar)}
+.btn.savedone{font-size:20px;font-weight:800;min-height:56px;padding:14px 40px;background:#fff;color:var(--bar);border-color:#fff}
+html.savefull,html.savefull body{overflow:hidden}
+/* Sideways on the tripod (a short screen): smaller, so Saved, its tick and Done all fit without a scroll. */
+@media (max-height:500px){.saveinner{gap:8px}.savetick{width:44px;height:44px}.savescreen h2{font-size:28px}.savelead{font-size:19px}
+  .savescreen [data-saving-text]{font-size:15px;line-height:1.35}.savenums{font-size:17px}.btn.savedone{min-height:48px;padding:10px 32px}}
 .weblive progress{width:100%;height:12px;accent-color:var(--club)}
 .browsercheck{display:grid;gap:10px}
 .browsercheck p{margin:0}
