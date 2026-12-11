@@ -69,7 +69,7 @@ run "adopt_looks_up_what_cf_made" {
     error_message = "the zone's entry points and the mail records are looked up"
   }
   assert {
-    condition     = length(data.cloudflare_queues.account) == 1 && toset(keys(local.queues_found)) == toset(["live", "staging"])
-    error_message = "the account's queues are looked up, for each site's Stream events queue"
+    condition     = length(data.cloudflare_queues.account) == 1 && local.queue_found == []
+    error_message = "the account's queues are looked up for the Stream events queue: none found, so it's made"
   }
 }

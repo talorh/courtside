@@ -1,8 +1,9 @@
-// Stream's events, through a queue (Stream event subscriptions, cloudflare.config.ts): a video or clip ready or failed,
-// or its HD MP4 made, is acted on within seconds, not at the next 5-minute run. Each event only says which video; its
-// team's own media steps then read Stream and the database as the 5-minute job does, so an event that comes twice, late
-// or out of order changes nothing, and the 5-minute job stays the backstop for any that never come. Stream is shared
-// with staging, so an event for a video this site's database doesn't hold (the other site's) is passed over.
+// Stream's events, through the live site's queue (the account's one Stream event subscription; cloudflare.config.ts):
+// a video or clip ready or failed, or its HD MP4 made, is acted on within seconds, not at the next 5-minute run. Each
+// event only says which video; its team's own media steps then read Stream and the database as the 5-minute job does,
+// so an event that comes twice, late or out of order changes nothing, and the 5-minute job stays the backstop for any
+// that never come. Stream is shared with staging, which has no queue, so an event for a video this site's database
+// doesn't hold (staging's) is passed over.
 import type { AppDeps, TeamDeps } from "../app/deps.ts";
 import { advanceClips } from "../features/clips/clips-service.ts";
 import { getTeam } from "../features/teams/teams-repository.ts";

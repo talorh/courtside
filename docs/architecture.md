@@ -761,15 +761,15 @@ waits for the next run and is logged as `deferred`.
 ## Stream's events, through a queue
 
 `src/jobs/stream-events.ts`, the Worker's `queue` handler in `src/index.ts`. A Stream event subscription sends
-`video_state.ready`, `video_state.errored` and `download.ready` to a queue. The subscription covers the whole account
-and can't be filtered, and Stream is shared by staging and the live site, so there are two queues, each subscribed:
-`courtside-stream-events` (read by `courtside`) and `staging-courtside-stream-events` (read by `staging-courtside`),
-named from `deploy.config.ts` `worker`.
+`video_state.ready`, `video_state.errored` and `download.ready` to a queue. Stream allows one subscription an account,
+so there's one queue, the live site's: `courtside-stream-events` (named from `deploy.config.ts` `worker`), read by
+`courtside`. Staging has none. The subscription covers the whole account and can't be filtered, and Stream is shared by
+staging and the live site, so staging's videos' events reach the live Worker too and are passed over.
 
 1. Each event's Stream uid is read (`streamEventUid`: a video event's `payload.uid` or `payload.id`, `download.ready`'s
  `payload.videoId`). Any other event, or one it can't read, is skipped.
 2. One query finds the teams holding those uids in this site's own database (`teamsWithStreamUids`,
- `jobs/all-teams-repository.ts`, a `CROSS_TEAM` file). The other site's videos match nothing and are passed over. A
+ `jobs/all-teams-repository.ts`, a `CROSS_TEAM` file). Staging's videos match nothing and are passed over. A
  team deleted, or being deleted, is left alone, as the 5-minute job leaves it.
 3. Each team runs its processing, HD MP4 and clip steps once for the batch (`runTeams`), the same steps as the
  5-minute job's, with a budget of 60 outside calls a batch (`EVENTS_FETCH_BUDGET`).
@@ -783,9 +783,10 @@ be read throws, and the queue sends the batch again a minute later (`retryDelay`
 one `stream_events` line: events, skipped, videos, teams, deferred and errors.
 
 Trigger settings (`cloudflare.config.ts`): batches of up to 10 events or 5 seconds, one batch at a time
-(`maxConcurrency` 1, as the 5-minute job may be on the same team). None in `cf dev`. Staging has no crons but has its
-own queue, so a test video there turns ready without Platform's Run the 5-minute job now. Both queues must exist
-before the first deploy that names them (`docs/runbooks/cloudflare-setup.md` §3, Stream's events).
+(`maxConcurrency` 1, as the 5-minute job may be on the same team). None in `cf dev` or on staging, as there's one subscription
+an account: on staging a test video turns ready with Platform's Run the 5-minute job now. The queue must exist before
+the first deploy that names it, and the subscription is made after that release (`docs/runbooks/cloudflare-setup.md`
+§3, Stream's events).
 
 Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job, so live
 streams stay with it. Clips stay on the REST API too (`platform/stream-clips.ts`): the Stream binding's `clip()` takes
@@ -1277,7 +1278,7 @@ There's no team in the config: each request and job step gets its team (`TeamDep
  (Stream Edit, for every Stream call, as Stream is reached over its REST API), `CF_INSIGHTS_TOKEN` and `TURNSTILE_SECRET` (the sign-in's
  robot check). The exchange rate for Costs needs none: Frankfurter is free and open.
 - **Triggers:** crons (every 5 minutes, and 3am; none on staging) and the Stream events queue
- (`courtside-stream-events`, staging's `staging-courtside-stream-events`; none in `cf dev`).
+ (`courtside-stream-events`; none on staging or in `cf dev`).
 - **Bindings, no secret needed:** `DB` (D1), `ORIGINALS` (R2), `AI` (Workers AI), `IMAGES` (Cloudflare signs the
  photos' links), `ADMIN_MAIL` (Email Sending) and `JOINER` (the `Joiner` Durable Object in the `courtside-join`
  Worker, `join/`: the video joiner's container; not in `cf dev`, where a join waits and says so).

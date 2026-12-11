@@ -793,7 +793,7 @@ and its season estimated, in Australian or US dollars.
 | Workers AI for Ask Virtual Team Manager (about 40 of the free 10,000 neurons a day a question, so about 250 free a day) | $0 |
 | Cloudflare Images for photos (the account's Images and Stream bundle includes 100,000 stored and 100,000 deliveries a month) | $0 extra |
 | Email Sending (Workers Paid includes 3,000 a month) | $0 |
-| Queues for Stream's events (Workers Paid includes 1,000,000 operations a month; about 1,000 events a month to each queue, about 3 operations each, so about 6,000: estimated) | $0 |
+| Queues for Stream's events (Workers Paid includes 1,000,000 operations a month; one queue, the live site's; about 2,000 events a month, about 3 operations each, so about 6,000: estimated) | $0 |
 | **Steady total** | **About $36 a month, plus about $60 a year** |
 
 ## Later, not now

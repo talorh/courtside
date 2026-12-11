@@ -44,17 +44,17 @@ Two scheduled jobs keep things moving, one every five minutes and one at 3am loc
 
 ![Stream's events](diagrams/20-2.svg)
 
-*Stream is shared by staging and the live site, so each site's queue gets every event and each Worker passes over the other's. An event that comes twice, late or out of order changes nothing.*
+*Stream is shared by staging and the live site, so the one queue gets staging's events too, and the live Worker passes over them. On staging a video turns ready with Run the 5-minute job now. An event that comes twice, late or out of order changes nothing.*
 
 Stream sends three events to a queue: a video or clip ready (`video_state.ready`) or failed (`video_state.errored`), and an HD MP4 made (`download.ready`). The Worker's queue handler (`src/jobs/stream-events.ts`) reads each event's Stream id, finds the teams holding it in its own database, and runs each team's processing, HD MP4 and clip steps once a batch, the same steps the 5-minute job runs. So a game is marked ready within seconds of Stream finishing, not at the next 5-minute run. A team being deleted is left alone, as the 5-minute job leaves it. An event that comes twice, late or out of order changes nothing, as the steps read Stream and the database afresh, and when a batch and the 5-minute job reach the same video at once, only the one that changes its row goes on and logs it. A step that fails is logged as `stream_event_failed` and left to the 5-minute job; a batch past its outside calls counts the rest as deferred, not failed. Each batch logs one `stream_events` line: its events, those skipped (not acted on or unreadable), videos, teams, deferred and errors.
 
 |  | Live site | Staging |
 | --- | --- | --- |
-| Queue | `courtside-stream-events` | `staging-courtside-stream-events` |
-| Consumer | The courtside Worker | The staging-courtside Worker, so a test video turns ready without Run the 5-minute job now |
-| Batches | Up to 10 events or 5 seconds, one batch at a time. A batch the database couldn't take is sent again a minute later, up to 3 times | The same |
+| Queue | `courtside-stream-events` | None |
+| Consumer | The courtside Worker | None: a test video turns ready with Platform's Run the 5-minute job now |
+| Batches | Up to 10 events or 5 seconds, one batch at a time. A batch the database couldn't take is sent again a minute later, up to 3 times |  |
 
-Stream's event subscription covers the whole account and can't be filtered, so both queues get every event and each Worker passes over a video its database doesn't hold. Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job, so live streams stay with it. There are no events in `cf dev`. Both queues must exist before the Worker's first deploy, which fails without them.
+Stream allows one event subscription an account (a second is refused), so it goes to the live site's queue and staging has none. The subscription covers the whole account and can't be filtered, so staging's videos' events come too, and the live Worker passes over a video its database doesn't hold. Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job, so live streams stay with it. There are no events in `cf dev`. The queue must exist before the Worker's first deploy, which fails without it, and the subscription is made after that release.
 
 ### The 3am job
 

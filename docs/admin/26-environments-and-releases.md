@@ -12,7 +12,7 @@ There are two environments, running the same code. Every change is tried on stag
 | Bucket | R2 `courtside-originals` | R2 `courtside-staging`, emptied after 7 days |
 | Stream, Images, AI, email | The account's | Shared, with staging's things labelled and swept within a week; its emails go only to admins, and link to its own address |
 | Jobs | Every 5 minutes, and 3am | The 5-minute job, run by hand from Platform; the 3am job never runs |
-| Stream's events | Queue `courtside-stream-events` | Its own queue, `staging-courtside-stream-events`, so a test video turns ready by itself |
+| Stream's events | Queue `courtside-stream-events` | None: Stream allows one event subscription an account. A test video turns ready with Run the 5-minute job now |
 
 ### Environments
 

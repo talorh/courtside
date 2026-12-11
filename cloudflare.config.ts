@@ -44,14 +44,15 @@ export default defineConfig(({ mode }) => {
 			// Every 5 minutes: video sync, and the game check 8 hours before each live game. Daily at 3am in the club's time
 			// zone: backup and orphan sweep. Cron is UTC only, so one trigger fires for each UTC hour that is 3am there across
 			// the year (club.ts dailyJobUtcHours) and the job runs on the one that's 3am (jobs/daily.ts).
-			// And Stream's events, from its own queue (staging's too, so a test video there is ready without the 5-minute job):
-			// a video or clip ready or failed, or an HD MP4 made (src/jobs/stream-events.ts). One batch at a time; a batch and
-			// the 5-minute job on the same video at once is safe (only the run that changes it goes on). A batch the database
-			// couldn't take is sent again a minute later. The queues must exist before the first deploy (the setup runbook,
-			// or infra/terraform/queues.tf). None in `cf dev`.
+			// And Stream's events, from the live site's queue: a video or clip ready or failed, or an HD MP4 made
+			// (src/jobs/stream-events.ts). Stream allows one event subscription an account, so only the live site has a queue;
+			// staging, like `cf dev`, has none, and a test video there turns ready with Platform's Run the 5-minute job now.
+			// One batch at a time; a batch and the 5-minute job on the same video at once is safe (only the run that changes
+			// it goes on). A batch the database couldn't take is sent again a minute later. The queue must exist before the
+			// first deploy (the setup runbook, or infra/terraform/queues.tf).
 			triggers: [
 				...(isStaging ? [] : [triggers.scheduled({ schedule: "*/5 * * * *" }), ...club.dailyJobUtcHours.map((h) => triggers.scheduled({ schedule: `0 ${h} * * *` }))]),
-				...(isDev ? [] : [triggers.queue({ name: `${isStaging ? "staging-" : ""}${DEPLOY.worker}-stream-events`, maxBatchSize: 10, maxBatchTimeout: 5, maxRetries: 3, retryDelay: 60, maxConcurrency: 1 })]),
+				...(isDev || isStaging ? [] : [triggers.queue({ name: `${DEPLOY.worker}-stream-events`, maxBatchSize: 10, maxBatchTimeout: 5, maxRetries: 3, retryDelay: 60, maxConcurrency: 1 })]),
 			],
 			// Issues: Cloudflare groups the Worker's failures and emails the account when a new one starts, the
 			// one alert that still works when the Worker itself is failing. Every deploy must keep it on, or it goes off.

@@ -207,7 +207,8 @@ and send video straight to storage on short-lived signed links.
 
 Courtside runs entirely on Cloudflare's developer platform, with no servers of its own to look after. One Worker
 serves the site, and Cloudflare's own database, storage, video, queues, images, AI and email do the rest. Stream tells
-the Worker through a queue the moment a video is ready, and a job every 5 minutes catches anything it missed.
+the live site through one queue the moment a video is ready, and a job every 5 minutes catches anything it missed.
+Stream allows one event subscription an account, so the test copy of the site has no queue and uses the job alone.
 
 ```bash
 npm install

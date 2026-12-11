@@ -65,7 +65,7 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
  Builds checks and deploys it (development standards §11). Never `cf deploy` by hand.
 - **Staging is its own Worker**, `staging-courtside`: the same code and config built in staging mode (`npm run
  staging`: `cf deploy --mode staging`), on its own database and bucket, with no domain, no cron triggers and no preview
- URLs, at its workers.dev address (`deploy.config.ts` `staging.host`), and its own queue of Stream's events. Its keys go with each deploy (`--secrets-file`)
+ URLs, at its workers.dev address (`deploy.config.ts` `staging.host`), and no queue of Stream's events. Its keys go with each deploy (`--secrets-file`)
  or through `npm run staging -- setup`.
 - **The site Worker has no Durable Object of its own**: anything that needs one lives in a second Worker the site binds
  to across Workers (the joiner), which staging's Worker binds to as well.
@@ -162,11 +162,13 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
 
 ## Queues (Stream's events)
 
-- One queue for each Worker: `<worker>-stream-events` (live) and `staging-<worker>-stream-events` (staging), named
- from `deploy.config.ts` `worker`, each with its own Stream event subscription for `video_state.ready`,
- `video_state.errored` and `download.ready`. A subscription covers the whole account and can't be filtered, so each
- consumer passes over a video its own D1 doesn't hold.
-- The queues must exist before the first deploy that names them, or the deploy fails: the consumer has no queue.
+- One queue, the live Worker's: `<worker>-stream-events`, named from `deploy.config.ts` `worker`, with the account's
+ one Stream event subscription for `video_state.ready`, `video_state.errored` and `download.ready`. Stream allows one
+ subscription an account (a second is refused with a 405), so staging has no queue and no queue trigger, as it has no
+ crons: there a video turns ready with Platform's Run the 5-minute job now.
+- The subscription covers the whole account and can't be filtered, so the consumer passes over a video its own D1
+ doesn't hold (staging's).
+- The queue must exist before the first deploy that names it, or the deploy fails: the consumer has no queue.
 - The consumer (`src/jobs/stream-events.ts`) only runs the same team steps the 5-minute job runs, and the 5-minute job
  stays the backstop: delivery isn't treated as exactly once, in order or certain.
 - A write that the consumer and the 5-minute job can both make says whether it changed the row (`meta.changes`), and
@@ -175,9 +177,9 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
  `retryDelay` 60. Every message is acked once its teams have run; only a database failure retries the batch.
 - Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job.
 - A new queue or subscription is an account change: `cf` with `--dry-run` first and the site owner's yes, recorded in
- `docs/runbooks/cloudflare-setup.md`. With `cloudflareSetup: "terraform"` the queues are Terraform's
- (`infra/terraform/queues.tf`) and the subscriptions still `cf`'s. A live subscription is made in the same step as
- the release that brings its consumer, so events don't pile up unread.
+ `docs/runbooks/cloudflare-setup.md`. With `cloudflareSetup: "terraform"` the queue is Terraform's
+ (`infra/terraform/queues.tf`) and the subscription still `cf`'s. The subscription is made in the same step as the
+ release that brings its consumer, so events don't pile up unread.
 
 ## Images
 

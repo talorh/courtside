@@ -69,14 +69,16 @@ job; a batch past its outside calls counts the rest as deferred, not failed. Eac
 ${code("stream_events")} line: its events, those skipped (not acted on or unreadable), videos, teams, deferred and
 errors.</p>
 ${table(["", "Live site", "Staging"], [
-		["Queue", code("courtside-stream-events"), code("staging-courtside-stream-events")],
-		["Consumer", "The courtside Worker", "The staging-courtside Worker, so a test video turns ready without Run the 5-minute job now"],
-		["Batches", "Up to 10 events or 5 seconds, one batch at a time. A batch the database couldn't take is sent again a minute later, up to 3 times", "The same"],
+		["Queue", code("courtside-stream-events"), "None"],
+		["Consumer", "The courtside Worker", "None: a test video turns ready with Platform's Run the 5-minute job now"],
+		["Batches", "Up to 10 events or 5 seconds, one batch at a time. A batch the database couldn't take is sent again a minute later, up to 3 times", ""],
 	])}
-<p>Stream's event subscription covers the whole account and can't be filtered, so both queues get every event and each
-Worker passes over a video its database doesn't hold. Live input events aren't subscribed: saving a live recording
-isn't built to run beside the 5-minute job, so live streams stay with it. There are no events in ${code("cf dev")}. Both
-queues must exist before the Worker's first deploy, which fails without them.</p>
+<p>Stream allows one event subscription an account (a second is refused), so it goes to the live site's queue and
+staging has none. The subscription covers the whole account and can't be filtered, so staging's videos' events come
+too, and the live Worker passes over a video its database doesn't hold. Live input events aren't subscribed: saving a live recording
+isn't built to run beside the 5-minute job, so live streams stay with it. There are no events in ${code("cf dev")}. The
+queue must exist before the Worker's first deploy, which fails without it, and the subscription is made after that
+release.</p>
 <h3>The 3am job</h3>
 ${nightlyDiagram()}
 <p>Cron triggers are UTC only, so two fire, 16:00 and 17:00 UTC, and the job runs on whichever is 3am in the club's time zone that

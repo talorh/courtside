@@ -23,11 +23,11 @@
 .dg-zone rect{fill:none;stroke:#E1E5E2;stroke-width:1.5;stroke-dasharray:7 5}
 .dg-zone text{fill:#5D6862;font-size:12px;font-weight:700}</style>
 <rect width="760" height="200" fill="#FFFFFF"/>
-<title id="dg-events-t">Stream&#39;s events</title><desc id="dg-events-d">Stream sends an event when a video or clip is ready or failed, or an HD MP4 is made, to a queue for each site. The Worker reads each event&#39;s video, finds the team that holds it in its own database and runs that team&#39;s processing, HD MP4 and clip steps. A video its database doesn&#39;t hold, the other site&#39;s, is passed over. The 5-minute job runs the same steps, so an event that never comes is caught there.</desc>
+<title id="dg-events-t">Stream&#39;s events</title><desc id="dg-events-d">Stream sends an event when a video or clip is ready or failed, or an HD MP4 is made, to the live site&#39;s queue: Stream allows one event subscription an account, so staging has none. The live Worker reads each event&#39;s video, finds the team that holds it in its own database and runs that team&#39;s processing, HD MP4 and clip steps. A video its database doesn&#39;t hold, staging&#39;s, is passed over. The 5-minute job runs the same steps, so an event that never comes is caught there.</desc>
 <defs><marker id="ah-events" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
 <g class="dg-box k-service"><rect x="10" y="20" width="170" height="58" rx="10"/>
 <text class="dg-t" x="95" y="46">Stream</text><text class="dg-s" x="95" y="63">ready, failed, HD MP4 made</text></g><g class="dg-box k-service"><rect x="200" y="20" width="170" height="58" rx="10"/>
-<text class="dg-t" x="285" y="46">Queue</text><text class="dg-s" x="285" y="63">one for each site</text></g><g class="dg-box k-worker"><rect x="390" y="20" width="170" height="58" rx="10"/>
+<text class="dg-t" x="285" y="46">Queue</text><text class="dg-s" x="285" y="63">the live site&#39;s, one an account</text></g><g class="dg-box k-worker"><rect x="390" y="20" width="170" height="58" rx="10"/>
 <text class="dg-t" x="475" y="46">Worker</text><text class="dg-s" x="475" y="63">finds each video&#39;s team</text></g><g class="dg-box k-done"><rect x="580" y="20" width="170" height="58" rx="10"/>
 <text class="dg-t" x="665" y="46">The team&#39;s steps</text><text class="dg-s" x="665" y="63">processing, HD MP4s, clips</text></g>
 <path class="dg-arrow" d="M180 49 L198 49" marker-end="url(#ah-events)"/><path class="dg-arrow" d="M370 49 L388 49" marker-end="url(#ah-events)"/><path class="dg-arrow" d="M560 49 L578 49" marker-end="url(#ah-events)"/>

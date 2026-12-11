@@ -93,8 +93,8 @@ run "live_and_staging_each_get_a_database_bucket_and_widget" {
     error_message = "the variants are infra/'s, signed links only"
   }
   assert {
-    condition     = cloudflare_queue.stream_events["live"].queue_name == "courtside-stream-events" && cloudflare_queue.stream_events["staging"].queue_name == "staging-courtside-stream-events"
-    error_message = "a Stream events queue for each site, named as cloudflare.config.ts's queue triggers read them"
+    condition     = cloudflare_queue.stream_events.queue_name == "courtside-stream-events"
+    error_message = "one Stream events queue, the live site's, named as cloudflare.config.ts's queue trigger reads it"
   }
   assert {
     condition     = length(data.cloudflare_queues.account) == 0
@@ -142,7 +142,7 @@ run "the_outputs_give_what_deploy_config_needs" {
     error_message = "the ids and site keys an install writes into deploy.config.ts"
   }
   assert {
-    condition     = toset(keys(output.stream_events_queue_ids)) == toset(["live", "staging"])
-    error_message = "the queues' ids, for their Stream event subscriptions"
+    condition     = output.stream_events_queue_id != null
+    error_message = "the queue's id, for the Stream event subscription"
   }
 }

@@ -15,7 +15,7 @@ Cloudflare's words and the site's own, in plain English.
 | R2 | Cloudflare's file storage (a bucket). Ours holds the original uploaded videos for 30 days and the nightly database backups for 14. |
 | Lifecycle rule | A bucket's rule that deletes files after a time. Ours delete originals after 30 days, unfinished uploads after 7 and backups after 14. |
 | Stream | Cloudflare's video service: it makes the playback copy of each game, cuts highlight clips, makes the HD download and carries live streams. Billed by minutes stored and watched. |
-| Queues | Cloudflare's message queues: a service puts a message on a queue and a Worker reads it, a batch at a time, trying again if it fails. Stream puts its events on one (a video ready or failed, an HD MP4 made), so the site hears within seconds. One queue for each site. |
+| Queues | Cloudflare's message queues: a service puts a message on a queue and a Worker reads it, a batch at a time, trying again if it fails. Stream puts its events on one (a video ready or failed, an HD MP4 made), so the site hears within seconds. One queue, the live site's: Stream allows one event subscription an account, so staging has none. |
 | Preview first | A way of asking Stream to encode: a video in a common format (H.264 MP4 or MOV, up to 1080p and 10 Mbps) plays from one quality level first, and the rest follow. Anything else is encoded the usual way. |
 | Live input | Stream's endpoint for one live stream. Go live makes one for the game; the 3am job removes it once the stream is over. |
 | Segment | One part of a Go live recording: the first is the video's own upload, each Carry on streaming after a closed page adds another beside it. The joiner puts them together. |

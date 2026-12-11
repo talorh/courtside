@@ -35,13 +35,13 @@ ${site.map((s, i) => d.box({ ...s, x: COL[i]!, y: 324, w: 220, h: 52 }))}${d.arr
 export function streamEventsDiagram(): SafeHtml {
 	const d = draw("events");
 	const flow: Step[] = [
-		{ title: "Stream", sub: "ready, failed, HD MP4 made", kind: "service" }, { title: "Queue", sub: "one for each site", kind: "service" },
+		{ title: "Stream", sub: "ready, failed, HD MP4 made", kind: "service" }, { title: "Queue", sub: "the live site's, one an account", kind: "service" },
 		{ title: "Worker", sub: "finds each video's team", kind: "worker" }, { title: "The team's steps", sub: "processing, HD MP4s, clips", kind: "done" },
 	];
 	return figure("events", {
 		w: 760, h: 200, min: 640, title: "Stream's events",
-		desc: "Stream sends an event when a video or clip is ready or failed, or an HD MP4 is made, to a queue for each site. The Worker reads each event's video, finds the team that holds it in its own database and runs that team's processing, HD MP4 and clip steps. A video its database doesn't hold, the other site's, is passed over. The 5-minute job runs the same steps, so an event that never comes is caught there.",
-		caption: "Stream is shared by staging and the live site, so each site's queue gets every event and each Worker passes over the other's. An event that comes twice, late or out of order changes nothing.",
+		desc: "Stream sends an event when a video or clip is ready or failed, or an HD MP4 is made, to the live site's queue: Stream allows one event subscription an account, so staging has none. The live Worker reads each event's video, finds the team that holds it in its own database and runs that team's processing, HD MP4 and clip steps. A video its database doesn't hold, staging's, is passed over. The 5-minute job runs the same steps, so an event that never comes is caught there.",
+		caption: "Stream is shared by staging and the live site, so the one queue gets staging's events too, and the live Worker passes over them. On staging a video turns ready with Run the 5-minute job now. An event that comes twice, late or out of order changes nothing.",
 	}, html`${flow.map((s, i) => d.box({ ...s, x: 10 + i * 190, y: 20, w: 170, h: 58 }))}
 ${[0, 1, 2].map((i) => d.arrow([[180 + i * 190, 49], [198 + i * 190, 49]]))}
 ${d.box({ x: 390, y: 130, w: 170, h: 58, title: "Not in its database", sub: "the other site's: passed over", kind: "stop" })}

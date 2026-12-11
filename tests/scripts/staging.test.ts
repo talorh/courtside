@@ -107,13 +107,13 @@ describe("npm run staging (docs/runbooks/staging.md)", () => {
 		expect(deployedSince(null, since)).toBe(false);
 	});
 
-	it("the config: staging mode is its own Worker on workers.dev, on staging's database and bucket, with no domain or cron triggers, and its own Stream events queue", () => {
+	it("the config: staging mode is its own Worker on workers.dev, on staging's database and bucket, with no domain, cron triggers or Stream events queue", () => {
 		expect(CONFIG).toContain("const isStaging = mode === \"staging\";");
 		expect(CONFIG).toContain("name: isStaging ? `staging-${DEPLOY.worker}` : DEPLOY.worker,");
 		expect(CONFIG).toContain("domains: isStaging ? [] : [club.domain]");
 		expect(CONFIG).toContain("workersDev: isStaging,");
 		expect(CONFIG).toContain("...(isStaging ? [] : [triggers.scheduled(");
-		expect(CONFIG).toContain("name: `${isStaging ? \"staging-\" : \"\"}${DEPLOY.worker}-stream-events`");
+		expect(CONFIG).toContain("...(isDev || isStaging ? [] : [triggers.queue({ name: `${DEPLOY.worker}-stream-events`,");
 		expect(CONFIG).toContain("DB: isStaging ? bindings.d1({ id: DEPLOY.staging.d1Id, name: DEPLOY.staging.d1Name })");
 		expect(CONFIG).toContain("STAGING: isStaging && bindings.text(\"1\"),");
 		expect(CONFIG).toContain("JOINER: isDev ? undefined : bindings.durableObject({ worker: `${DEPLOY.worker}-join`, exportName: \"Joiner\" }),");

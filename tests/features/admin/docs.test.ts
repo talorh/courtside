@@ -39,7 +39,7 @@ describe("the admin area's Documentation", () => {
 	it("covers the Cloudflare setup as it stands: the account, its resources, the edge and the secrets by name only", async () => {
 		const html = await page();
 		for (const words of ["deploy.config.ts", "courtside-originals", "courtside-maintenance", "courtside/courtside", "Workers Builds", "alerts@saints.example",
-			"Rate limiting", "Human check", "STREAM_API_TOKEN", "CF_INSIGHTS_TOKEN", "courtside-staging", "courtside-stream-events", "staging-courtside-stream-events"]) expect(html, words).toContain(words);
+			"Rate limiting", "Human check", "STREAM_API_TOKEN", "CF_INSIGHTS_TOKEN", "courtside-staging", "courtside-stream-events"]) expect(html, words).toContain(words);
 	});
 
 	it("draws its diagrams as SVG a screen reader can name, coloured by classes, each with its own arrowhead", async () => {
