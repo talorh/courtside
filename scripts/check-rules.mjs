@@ -1,6 +1,6 @@
 // Development standards, the mechanical ones (scripts/rules.mjs), over src/ and the page scripts in public/. Run by
 // `npm run check`.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { COMMENT_DIRS, COMMENT_FILES, commentProblems, scriptProblems, sourceProblems } from "./rules.mjs";
 
@@ -19,7 +19,7 @@ const scripts = walk("public", (name) => name.endsWith(".js"));
 const code = [...COMMENT_DIRS.flatMap((dir) =>
 	walk(dir, (name) => /\.(ts|js|mjs|css|sql|tf|hcl)$/.test(name) && !name.endsWith(".d.ts") && name !== "stream-sdk.js")), ...COMMENT_FILES];
 const problems = [
-	...sources.flatMap((path) => sourceProblems(path, readFileSync(path, "utf8"))),
+	...sources.flatMap((path) => sourceProblems(path, readFileSync(path, "utf8"), (other) => (existsSync(other) ? readFileSync(other, "utf8") : null))),
 	...scripts.flatMap((path) => scriptProblems(path, readFileSync(path, "utf8"))),
 	...code.flatMap((path) => commentProblems(path, readFileSync(path, "utf8"))),
 ];

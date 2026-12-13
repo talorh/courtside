@@ -55,7 +55,9 @@ export async function addToTeam(deps: AppDeps, actor: string, input: { email: st
 	const team = await getTeam(deps.db, input.teamId);
 	if (!team || team.status === "deleted") throw notFound("Team");
 	if (team.status !== "active") throw badRequest("That team's season is over: add people to a running team.");
-	const [added] = await addMembers(deps.db, team.id, [{ email: input.email, name: input.name, role: input.role }]);
+	// Tidied once, so a pasted address with spaces round it is the address the lock is under.
+	const email = tidy(input.email);
+	const [added] = await addMembers(deps.db, team.id, [{ email, name: input.name, role: input.role }]);
 	if (added) await log(deps, actor, "member_added", team.id, `${personOf(added)} as ${roleOf(added.role)}`);
-	return { locked: await isLocked(deps.db, input.email) };
+	return { locked: await isLocked(deps.db, email) };
 }

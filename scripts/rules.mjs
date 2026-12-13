@@ -2,6 +2,7 @@
 // feed them a file: no barrel re-exports and no `import * as` in src/, SQL only in repositories and jobs, every query
 // names team_id, every post form spelled one way (the layout adds its team), and page scripts post only through the
 // helpers that send the team. scripts/check-rules.mjs runs them over the repo.
+import { prepareLines, teamIdProblems } from "./sql-rules.mjs";
 
 // Queries that aren't for one team, each for a reason: the nightly backup copies whole tables; teams, the site's admins
 // and a person's memberships are site-wide by nature; which team owns a game, video, clip or photo is
@@ -33,22 +34,25 @@ const CROSS_TEAM = new Set([
 	"src/features/live/join-waiting-repository.ts",
 ]);
 
+// Files whose queries the team_id rule (scripts/sql-rules.mjs) can't read, each for a reason. Outside CROSS_TEAM, a
+// query built any way the rule can't follow (a function's result, a choice between two statements) is flagged unless
+// its file is here. None needs it yet: every query outside CROSS_TEAM is written where the rule can read it.
+const UNREAD_SQL = new Set([]);
+
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
 
-/** Problems in a src/ TypeScript file. */
-export function sourceProblems(path, text) {
+/** Problems in a src/ TypeScript file. `read`: another file's text by its path (or null), for the SQL fragments a file
+ * imports. */
+export function sourceProblems(path, text, read) {
 	const problems = [];
 	if (/^export\s+(\*|\{[^}]*\})\s+from\s/m.test(text)) problems.push(`${path}: re-exports from another file (no barrel files)`);
 	if (/^import\s+\*\s+as\s/m.test(text)) problems.push(`${path}: uses import * as`);
-	const sqlAllowed = path.endsWith("-repository.ts") || path.startsWith("src/jobs/");
-	// Each prepare("…"), prepare(`…`) call: its SQL text up to the closing quote.
-	for (const m of text.matchAll(/\.prepare\(\s*(["`])([\s\S]*?)\1/g)) {
-		const line = lineOf(text, m.index);
-		if (!sqlAllowed) problems.push(`${path}:${line}: SQL outside a *-repository.ts or src/jobs/`);
-		const sql = m[2];
-		// A query built from shared fragments (${COLUMNS}, ${ACTIVE}) is checked where the fragment is written.
-		if (!CROSS_TEAM.has(path) && !/team_id/.test(sql) && !/\$\{/.test(sql)) problems.push(`${path}:${line}: query without team_id`);
+	// Every prepare(…), whatever its SQL is built from.
+	if (!path.endsWith("-repository.ts") && !path.startsWith("src/jobs/")) {
+		for (const line of prepareLines(text)) problems.push(`${path}:${line}: SQL outside a *-repository.ts or src/jobs/`);
 	}
+	// A query's fragments (${ACTIVE}), its prepare(sql) and a helper's WHERE clause are read where the file writes them.
+	if (!CROSS_TEAM.has(path)) problems.push(...teamIdProblems(path, text, UNREAD_SQL.has(path), read).map((p) => `${path}:${p}`));
 	// layout() adds the team to every <form … method="post">, so a post form spelled any other way would go without it.
 	for (const m of text.matchAll(/<form\b[^>]*>/gi)) {
 		if (/method/i.test(m[0]) && !/\smethod="(post|get)"/.test(m[0])) {
@@ -60,8 +64,9 @@ export function sourceProblems(path, text) {
 	// team manager its members list names, a support ticket's emails to its own team manager or the admin it's given
 	// to, and a game's filmer about the minutes still on their phone, and nobody else.
 	if (!EMAIL_ALLOWED.has(path)) {
-		if (/from\s+"[^"]*platform\/email\.ts"/.test(text)) problems.push(`${path}: uses the email port (only features/admin/admin-mail.ts may)`);
-		for (const m of text.matchAll(/\bemail\.send\(/g)) problems.push(`${path}:${lineOf(text, m.index)}: uses the email port (only features/admin/admin-mail.ts may)`);
+		if (/(?:from\s+|import\(\s*)["'][^"']*platform\/email\.ts["']/.test(text)) problems.push(`${path}: uses the email port (only features/admin/admin-mail.ts may)`);
+		const lines = new Set(EMAIL_USES.flatMap((use) => [...text.matchAll(use)].map((m) => lineOf(text, m.index))));
+		for (const line of lines) problems.push(`${path}:${line}: uses the email port (only features/admin/admin-mail.ts may)`);
 	}
 	// Every log line from a team's request or job names the team, so one team's trouble can be found in Workers Logs.
 	for (const m of text.matchAll(/console\.\w+\(JSON\.stringify\(\{ event: "(\w+)"[^\n]*/g)) {
@@ -78,6 +83,13 @@ export function sourceProblems(path, text) {
 
 // The email port's own file, where deps are built, the one service that may send, and the sign-in code's email (to an
 // address a visitor typed, only once auth/sign-in-service.ts has found it on a team's list or the admins table).
+// The ways to reach the port: deps.email however it's spelt or passed on (a send split across lines, an alias, a
+// destructured `email` from the deps, deps["email"], a Pick<AppDeps, "email">), the Email Sending binding itself, and
+// the Workers runtime's own email module.
+const EMAIL_USES = [
+	/\bemail\s*(?:\?\.|\.)\s*send\b/g, /\bemail\s*\[\s*["'`]send/g, /\bdeps\s*\.\s*email\b/g, /\{[^{}]*\bemail\b[^{}]*\}\s*(?::\s*AppDeps\b|=\s*deps\b)/g,
+	/<\s*AppDeps\s*,[^>]*["'`]email["'`]/g, /\[\s*["'`]email["'`]\s*\]/g, /\bADMIN_MAIL\b/g, /["']cloudflare:email["']/g,
+];
 const EMAIL_ALLOWED = new Set(["src/platform/email.ts", "src/app/deps.ts", "src/features/admin/admin-mail.ts", "src/auth/sign-in-mail.ts", "src/features/admin/counted-email.ts"]);
 
 // Log lines that aren't any one team's: the backup and the clean-up cover every team. sync_videos is the whole 5-minute

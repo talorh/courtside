@@ -49,12 +49,13 @@ export const markReady = (db: D1Database, teamId: string, id: number, durationSe
 export const markFailed = (db: D1Database, teamId: string, id: number, reason: string) =>
 	update(db, "UPDATE videos SET status = 'failed', failure_reason = ? WHERE team_id = ? AND id = ?", [reason, teamId, id]);
 
-/** Sent to be repaired (live/repair-service.ts): processing again with no Stream copy, its join bookkeeping fresh,
- * Stream's `reason` kept. Only from the processing copy Stream refused, and only once: true if this ask did it. */
+/** Sent to be repaired (live/repair-service.ts): processing again from now with no Stream copy, its join bookkeeping
+ * fresh, Stream's `reason` kept. Only from the copy Stream refused, processing or ready at its preview (its full encode
+ * failed later), and only once: true if this ask did it. */
 export async function startRepairWrite(db: D1Database, teamId: string, id: number, uid: string, reason: string, nowIso: string): Promise<boolean> {
-	return (await db.prepare(`UPDATE videos SET stream_uid = NULL, failure_reason = ?, repair_tried_at = ?, join_tries = 0, join_tried_at = NULL,
-		join_failed_at = NULL WHERE team_id = ? AND id = ? AND stream_uid = ? AND status = 'processing' AND deleted_at IS NULL AND repair_tried_at IS NULL`)
-		.bind(reason, nowIso, teamId, id, uid).run()).meta.changes > 0;
+	return (await db.prepare(`UPDATE videos SET status = 'processing', processing_at = ?, stream_uid = NULL, failure_reason = ?, repair_tried_at = ?, join_tries = 0,
+		join_tried_at = NULL, join_failed_at = NULL WHERE team_id = ? AND id = ? AND stream_uid = ? AND status IN ('processing', 'ready') AND deleted_at IS NULL
+		AND repair_tried_at IS NULL`).bind(nowIso, reason, nowIso, teamId, id, uid).run()).meta.changes > 0;
 }
 
 /** A repair given up (live/join-service.ts): failed, true if this ask did it. Only while the video is still on the file
@@ -75,10 +76,18 @@ export async function markCopyFailed(db: D1Database, teamId: string, id: number,
 export const moveVideo = (db: D1Database, teamId: string, id: number, gameId: number) =>
 	update(db, "UPDATE videos SET game_id = ? WHERE team_id = ? AND id = ? AND deleted_at IS NULL", [gameId, teamId, id]);
 
-/** purgeAfter: when its media goes, if it's being kept for now (see video-removal-service.ts). */
+/** purgeAfter: when its media goes, if it's being kept for now (see video-removal-service.ts). False if it was already
+ * deleted (the queue and the cron both dropping a test, say). */
 export const softDeleteVideo = (db: D1Database, teamId: string, id: number, nowIso: string, reason: string, purgeAfter: string | null = null) =>
-	update(db, "UPDATE videos SET deleted_at = ?, deleted_reason = ?, purge_after = ? WHERE team_id = ? AND id = ? AND deleted_at IS NULL",
+	changed(db, "UPDATE videos SET deleted_at = ?, deleted_reason = ?, purge_after = ? WHERE team_id = ? AND id = ? AND deleted_at IS NULL",
 		[nowIso, reason, purgeAfter, teamId, id]);
+
+/** A recording found to hold nothing, taken off the site only while it's still that unsaved recording: uploading, on the
+ * file `r2Key`. Its media is due now (`purge_after`), so the purge job finishes it if this run can't. False if another
+ * save got there first. */
+export const softDeleteUnsaved = (db: D1Database, teamId: string, id: number, r2Key: string, nowIso: string) =>
+	changed(db, `UPDATE videos SET deleted_at = ?, deleted_reason = 'upload_cancelled', purge_after = ? WHERE team_id = ? AND id = ?
+		AND deleted_at IS NULL AND status = 'uploading' AND r2_key = ?`, [nowIso, nowIso, teamId, id, r2Key]);
 
 export const markPurged = (db: D1Database, teamId: string, id: number) =>
 	update(db, "UPDATE videos SET purge_after = NULL WHERE team_id = ? AND id = ? AND deleted_at IS NOT NULL", [teamId, id]);
@@ -90,7 +99,7 @@ export const markCopyGone = (db: D1Database, teamId: string, id: number, uid: st
 export const markHdReady = (db: D1Database, teamId: string, id: number, nowIso: string) =>
 	changed(db, "UPDATE videos SET hd_ready_at = ? WHERE team_id = ? AND id = ? AND hd_ready_at IS NULL", [nowIso, teamId, id]);
 
-/** Stream couldn't make the HD MP4: the job stops asking about it (processing-service.ts trackHdDownloads). */
+/** Stream couldn't make the HD MP4: the job stops asking about it (hd-downloads.ts trackHdDownloads). */
 export const markHdFailed = (db: D1Database, teamId: string, id: number, nowIso: string) =>
 	changed(db, "UPDATE videos SET hd_failed_at = ? WHERE team_id = ? AND id = ? AND hd_failed_at IS NULL", [nowIso, teamId, id]);
 
@@ -101,3 +110,7 @@ export const countJoinTry = (db: D1Database, teamId: string, id: number, nowIso:
 /** Six joins failed: the team manager is asked (Keep the first part). */
 export const setJoinFailed = (db: D1Database, teamId: string, id: number, nowIso: string) =>
 	update(db, "UPDATE videos SET join_failed_at = ? WHERE team_id = ? AND id = ? AND join_failed_at IS NULL", [nowIso, teamId, id]);
+
+/** Stream's full encode of a video already ready at its preview failed: failed, true if this ask did it. */
+export const markReadyCopyFailed = (db: D1Database, teamId: string, id: number, uid: string, reason: string) =>
+	changed(db, "UPDATE videos SET status = 'failed', failure_reason = ? WHERE team_id = ? AND id = ? AND stream_uid = ? AND status = 'ready' AND deleted_at IS NULL", [reason, teamId, id, uid]);

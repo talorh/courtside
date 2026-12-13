@@ -3,10 +3,8 @@ import { redirect } from "../../app/respond.ts";
 import type { Router } from "../../app/router.ts";
 import { backPath } from "../../shared/back-path.ts";
 import { idParam, parseForm } from "../../shared/validation.ts";
-import { requireGame } from "../games/games-service.ts";
 import { setHideScores } from "../members/members-repository.ts";
-import { clearScore } from "./scores-repository.ts";
-import { enterScore, scoreFormSchema } from "./scores-service.ts";
+import { clearEnteredScore, enterScore, scoreFormSchema } from "./scores-service.ts";
 
 // Hide scores or Show scores goes back to the page it was tapped on (backPath).
 const switchSchema = z.object({ hide: z.enum(["0", "1"]), back: backPath });
@@ -28,8 +26,7 @@ export function registerScoreRoutes(router: Router): void {
 	// Clear score asks first, as a delete does; like Save score, it's not for a season that's over.
 	router.post("/games/:id/score/clear", "manager", async ({ params, deps }) => {
 		const gameId = idParam(params.id, "Game");
-		await requireGame(deps.db, deps.team.id, gameId);
-		await clearScore(deps.db, deps.team.id, gameId);
+		await clearEnteredScore(deps, gameId);
 		return redirect(`/games/${gameId}?done=scorecleared`);
 	}, { confirm: true, closedTeams: false });
 }

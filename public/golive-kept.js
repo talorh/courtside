@@ -80,8 +80,8 @@ export async function keptOnPhone(gameId, state, mime) {
 	const noteEarlier = () => (earlier.length ? save(earlierKey(gameId), earlier) : forget(earlierKey(gameId)));
 	const logProblem = (what) => api(`/api/live/${gameId}/events`, { events: [{ s: 0, what: what.slice(0, 160), p: true }] }).catch((err) => console.warn(`live log: ${err}`));
 	// Letting go of a part that has landed: it's in storage, so a failure here mustn't stop the send or have the part
-	// read again (a tail read again would go up a second time under the next number).
-	const tidy = (job, what) => fromPhone(job).catch((err) => { console.warn(`recording store: ${err}`); logProblem(`recording store couldn't clear ${what}: ${err.message ?? err}`); });
+	// read again. True if it went.
+	const tidy = (job, what) => fromPhone(job).then(() => true, (err) => { console.warn(`recording store: ${err}`); logProblem(`recording store couldn't clear ${what}: ${err.message ?? err}`); return false; });
 	const left = () => [...plans.values()].reduce((sum, p) => sum + p.parts.reduce((s, x) => s + x.size, 0) + (p.tail?.blob.size ?? 0), 0);
 	async function sendAll(tell, movingOn) {
 		if (movingOn && plans.get(state).bytes > 0 && !earlier.includes(state)) earlier = [...earlier, state];
@@ -99,12 +99,15 @@ export async function keptOnPhone(gameId, state, mime) {
 				if (!blob) logProblem(`kept part ${n} of segment ${segmentOf(s)} was gone from the phone`);
 				if (blob) {
 					// A fresh link each try: one from before a night's wait has run out (403).
-					s.etags[n] = await keepTrying(async () => {
+					const etag = await keepTrying(async () => {
 						const { urls } = await api(`/api/uploads/${s.videoId}/part-urls`, { partNumbers: [n], segment: segmentOf(s) });
 						return putPart(urls[n], blob, undefined, PART_TIMEOUT_MS);
 						// A part that won't go says why (no signal, or a weak one: Wi-Fi), not the same line for ever.
 					}, (why) => { if (why !== "Carrying on…") tell(why, { sent: i - 1, count }); });
 					sentBytes += blob.size;
+					// The tail leaves the phone before it's noted as sent: a page closed between the two would otherwise send it
+					// again as one more part. One that won't clear isn't noted, so it can only go again under this number.
+					if (next !== plan.tail || await tidy(() => store.clear(storeKey(s)), "the tail")) s.etags[n] = etag;
 				}
 				if (earlier.includes(s)) noteEarlier();
 				else save(stateKey(gameId), s);

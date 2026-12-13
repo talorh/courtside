@@ -122,7 +122,7 @@ export function watchPage(p: WatchPageProps): SafeHtml {
 	const v = p.video;
 	const ready = v?.status === "ready" ? v : null;
 	const maker = ready && !p.currentClip && p.frame.team.status === "active" ? clipMaker(ready.id, p.players) : "";
-	const scripts = ["/stream-sdk.js", "/watch.js", "/thumbs.js", ...(ready ? ["/video-save.js"] : []), ...(p.live && !p.live.ended ? ["/whep.js"] : []), ...(p.win ? ["/win.js"] : [])];
+	const scripts = ["/stream-sdk.js", "/watch.js", "/thumbs.js", ...(ready ? ["/video-save.js"] : []), ...(p.live && !p.live.ended ? ["/whep.js"] : []), ...(p.win ? ["/win.js"] : []), ...(p.coachNotes ? ["/xlsx-save.js"] : [])];
 	// Refreshes itself while the video is on its way or a stopped stream is saving, but never under the live player (a
 	// reload cuts the picture and the sound; the recording counts as uploading): whep.js reloads it once it's over.
 	const refreshSeconds = p.live ? liveRefreshSeconds(p.live) : isOnItsWay(v) ? 60 : undefined;

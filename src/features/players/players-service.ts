@@ -24,9 +24,13 @@ async function assertNumberFree(deps: TeamDeps, number: number, self: number | n
 	if (holder) throw conflict(`#${number} is already ${holder.name}'s.`);
 }
 
-export async function addPlayer(deps: TeamDeps, input: { number: string; name: string }): Promise<number> {
+/** The new player's id, or null when they're on the squad already just as asked (a second tap of Add a player): nothing
+ * left to do, as Add a person does for someone already on the list. */
+export async function addPlayer(deps: TeamDeps, input: { number: string; name: string }): Promise<number | null> {
 	const player = checked(input);
-	if ((await listPlayers(deps.db, deps.team.id)).length >= MAX_PLAYERS) throw conflict(`A squad can have up to ${MAX_PLAYERS} players. Remove one first.`);
+	const squad = await listPlayers(deps.db, deps.team.id);
+	if (squad.some((p) => p.number === player.number && p.name === player.name)) return null;
+	if (squad.length >= MAX_PLAYERS) throw conflict(`A squad can have up to ${MAX_PLAYERS} players. Remove one first.`);
 	await assertNumberFree(deps, player.number, null);
 	return insertPlayer(deps.db, deps.team.id, player);
 }

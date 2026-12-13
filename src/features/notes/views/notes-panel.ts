@@ -30,17 +30,17 @@ function noteRow(n: CoachNote, seek: boolean, canDelete: boolean): SafeHtml {
  * page (not a clip's), so times can be marked and jumped to. `canAdd`: false once the season's over (read-only). */
 export function notesPanel(gameId: number, notes: CoachNote[], { gamePlayer, canAdd }: { gamePlayer: boolean; canAdd: boolean }): SafeHtml {
 	const mark = gamePlayer ? html`<button class="btn mark" type="button" data-mark="note-at" hidden>Mark time</button>` : "";
-	const add = canAdd ? html`<form method="post" action="/games/${gameId}/notes" class="noteform"><h3>Add a note</h3>
-<label>Time in the video (optional)<span class="markrow"><input name="at" id="note-at" type="text" inputmode="numeric" placeholder="m:ss" pattern="[0-9:]{1,8}" aria-describedby="note-at-hint">${mark}</span>
+	const add = canAdd ? html`<form method="post" action="/games/${gameId}/notes" class="noteform" data-once><h3>Add a note</h3>
+<label>Time in the video (optional)<span class="markrow"><input name="at" id="note-at" type="text" placeholder="m:ss" pattern="[0-9:]{1,8}" aria-describedby="note-at-hint">${mark}</span>
 <span class="small cbhint" id="note-at-hint">Watching the video? Tap <b>Mark time</b> to use the moment it's up to. Or type a
-time, like 3:42. For a note about the whole game, leave this blank.</span></label>
+time, like 3:42, or in seconds, like 222. For a note about the whole game, leave this blank.</span></label>
 <label>Note<textarea name="body" rows="3" maxlength="1000" required placeholder="Box out or else…"></textarea></label>
 <button class="btn primary">Save note</button></form>` : "";
 	return html`<section class="clipboard" id="notes" aria-labelledby="notes-title"><div class="cbsheet">${COURT}
 <div class="cbhead"><div class="cbtitle"><h2 id="notes-title">Coaches' notes</h2><span class="cbonly">${ICON_LOCK}Coaches only</span></div>
 <p class="small">Nobody else sees these: not Watch only, Watch and film or team managers.</p></div>
 ${add}
-${notes.length ? html`<div class="cbnoteshead"><h3>This game's notes</h3><a class="btn cbexport" href="/games/${gameId}/notes.xlsx">Download for Excel</a></div>
+${notes.length ? html`<div class="cbnoteshead"><h3>This game's notes</h3><a class="btn cbexport" href="/games/${gameId}/notes.xlsx" data-xlsx>Download for Excel</a></div>
 <ol class="notelist">${notes.map((n) => noteRow(n, gamePlayer, canAdd))}</ol>` : html`<p class="small cbempty">No notes yet for this game.</p>`}</div>
 <div class="cbmark" aria-hidden="true">${clubWordmark()}</div></section>`;
 }

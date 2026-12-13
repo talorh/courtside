@@ -92,6 +92,9 @@ export class FakeOriginals implements OriginalsPort {
 		this.completed.push({ key, parts });
 	}
 	async exists(key: string) { return this.completed.some((c) => c.key === key); }
+	/** A whole object's bytes, as set by a test (0 if not set); null if there's no such object. */
+	sizes = new Map<string, number>();
+	async size(key: string) { return (await this.exists(key)) ? this.sizes.get(key) ?? 0 : null; }
 	async abort(key: string) { this.aborted.push(key); }
 	async remove(key: string) { this.removed.push(key); this.puts.delete(key); }
 	/** Set to make the next write store different bytes than were sent (R2 would refuse it, given a sha256). */

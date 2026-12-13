@@ -112,7 +112,7 @@ body.admin .docs-table th[scope="row"]{white-space:normal;color:var(--fg);font-s
 .k-service rect{stroke:var(--club)}
 .k-job rect{fill:var(--bg);stroke:var(--muted);stroke-dasharray:6 4}
 .k-stop rect{stroke:var(--live)}.k-stop .dg-t{fill:var(--live)}
-.k-done rect{fill:var(--club);stroke:var(--club)}
+.k-done rect{fill:var(--btn-fill);stroke:var(--btn-fill)}
 .k-done .dg-t{fill:#fff}.k-done .dg-s{fill:rgba(255,255,255,.85)}
 
 .dg-arrow{fill:none;stroke:var(--muted);stroke-width:1.6}

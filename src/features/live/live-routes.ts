@@ -10,7 +10,7 @@ import { isFree, pickerGames } from "../games/games-service.ts";
 import { idParam, parseJson } from "../../shared/validation.ts";
 import { getVideo } from "../videos/videos-repository.ts";
 import { liveEventsSchema, startBrowserLive, startBrowserSchema } from "./browser-live-service.ts";
-import { stopBrowserLive } from "./browser-live-stop.ts";
+import { allSent, stopBrowserLive } from "./browser-live-stop.ts";
 import { getLatestLiveForGame, getOpenLiveForGame, listOpenLive } from "./live-repository.ts";
 import { appLiveView } from "./app-live-service.ts";
 import { openLive } from "./live-service.ts";
@@ -94,7 +94,7 @@ export function registerLiveRoutes(router: Router): void {
 		// The filmer's own recording, not made on this phone (or its start didn't finish): the page offers to save it.
 		const mine = recordingVideoId !== null && recording?.uploadedBy === member.id;
 		return htmlResponse(livePage({ frame, games, selected, input, unavailable, lastTry, lastTryApp, recordingVideoId, mine, ended: open?.endRequestedAt != null, app, recorded,
-			kept: recordingVideoId !== null ? open?.endKeptMinutes ?? 0 : 0 }));
+			kept: recordingVideoId !== null ? open?.endKeptMinutes ?? 0 : 0, attempt: mine ? recording?.r2Key?.split("/")[2] : undefined }));
 	});
 
 	router.post("/api/live/:gameId/browser", "filmer", async ({ req, params, member, deps }) => {
@@ -117,6 +117,9 @@ export function registerLiveRoutes(router: Router): void {
 	// Under a minute (since Go live, or recorded) it was a test: thrown away, and the game is free again.
 	router.post("/api/live/:gameId/end", "filmer", async ({ req, params, member, deps }) =>
 		jsonOk(await stopBrowserLive(deps, member, idParam(params.gameId, "Game"), await parseJson(req, stopSchema))));
+
+	// End game's page has sent every part: nothing of the game is left only on the phone (no email, no day's wait).
+	router.post("/api/live/:gameId/all-sent", "filmer", async ({ params, member, deps }) => jsonOk(await allSent(deps, member, idParam(params.gameId, "Game"))));
 
 	// The Go live page's notes, into the Worker logs: explains afterwards what a phone did during a stream. Those the phone
 	// marks as problems (the camera or sound lost, the connection dropped, Go live refused) are in the admin Log too.

@@ -87,7 +87,7 @@ describe("the end-of-season pack", () => {
 		expect(pack).toContain('0 photos: <a href="/photos">save them on Photos</a>');
 		await deps.db.prepare("INSERT INTO photos (team_id, image_id, taken_at, width, height, bytes, uploaded_by, delete_after, created_at) VALUES (?, 'img-1', '2026-11-07T09:00:00', 10, 10, 10, 1, '2027-12-31T13:00:00.000Z', '2026-11-07T00:00:00.000Z')").bind(deps.team.id).run();
 		expect(await manage(deps)).toContain('1 photo: <a href="/photos">save it on Photos</a>');
-		expect(pack).toContain('<a href="/roster/export.xlsx">');
+		expect(pack).toContain('<a href="/roster/export.xlsx" data-xlsx>');
 	});
 
 	it("asks Stream for every HD copy not made yet, and says they're all ready when they are", async () => {

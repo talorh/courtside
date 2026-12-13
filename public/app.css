@@ -9,7 +9,7 @@
 @font-face{font-family:"Saira Semi Condensed";font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/saira-semi-condensed-800-latin.woff2) format("woff2");unicode-range:U+0000-00FF}
 @font-face{font-family:"Teko";font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/teko-700-latin.woff2) format("woff2");unicode-range:U+0000-00FF}
 :root{
-  /* --bar, --bar-line, --club, --club-ink and --club-soft come from /club.css. */
+  /* --bar, --bar-line, --club, --club-ink, --club-soft, --btn-fill and --btn-fill-hover come from /club.css. */
   --black:#0E110F;
   --bg:#F6F7F6;          /* near-white page */
   --surface:#FFFFFF;
@@ -18,6 +18,9 @@
   --line:#E1E5E2;
   --live:#D9262C;
   --live-deep:#C21F25;   /* the live bar: white words on it read at 5.9:1 */
+  /* The red under white words (Go live, Delete, LIVE badges): 4.9:1 here, 6.5:1 in dark. The club's own fills, --btn-fill
+     and --btn-fill-hover, come from /club.css, made 4.5:1 or better for any club (tests/public/button-contrast.test.ts). */
+  --live-fill:#D9262C;
   --warn-soft:#FFF4D6;
   --warn-ink:#7A5800;
   --gold:#B08A2E;        /* a finals game's border: deep enough to show on white */
@@ -28,9 +31,9 @@
   --cb-board:var(--club);--cb-edge:var(--club-ink);--cb-sheet:#F4E7CC;--cb-plank:#EADBBA;--cb-frame:#1C1C1C;--cb-ink:#0E0C08;--cb-muted:#3F3628;--cb-rule:#CDB993;--cb-chip:var(--club-ink);--cb-green:var(--club-ink);--cb-field:#FFFDF7;--cb-fieldline:#B9A57F;--cb-shadow:0 14px 30px rgba(0,0,0,.28);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --black:#050706;--bg:#0D110E;--surface:#161C18;--fg:#ECF1ED;--muted:#9DAAA1;--line:#2A332D;--live:#F0484D;--live-deep:#B81E24;--warn-soft:#2E2610;--warn-ink:#E8C766;--gold:#C9A256;--cb-board:var(--club);--cb-edge:var(--club-ink);--cb-sheet:#E6D5B1;--cb-plank:#DCC9A2;--cb-frame:#141414;--cb-ink:#0E0C08;--cb-muted:#3A3226;--cb-rule:#B9A57E;--cb-chip:var(--club-ink);--cb-green:var(--club-ink);--cb-field:#F7F0E0;--cb-fieldline:#A8946C;--cb-shadow:0 18px 40px rgba(0,0,0,.55);color-scheme:dark}}
+  --black:#050706;--bg:#0D110E;--surface:#161C18;--fg:#ECF1ED;--muted:#9DAAA1;--line:#2A332D;--live:#F0484D;--live-deep:#B81E24;--live-fill:#B81E24;--warn-soft:#2E2610;--warn-ink:#E8C766;--gold:#C9A256;--cb-board:var(--club);--cb-edge:var(--club-ink);--cb-sheet:#E6D5B1;--cb-plank:#DCC9A2;--cb-frame:#141414;--cb-ink:#0E0C08;--cb-muted:#3A3226;--cb-rule:#B9A57E;--cb-chip:var(--club-ink);--cb-green:var(--club-ink);--cb-field:#F7F0E0;--cb-fieldline:#A8946C;--cb-shadow:0 18px 40px rgba(0,0,0,.55);color-scheme:dark}}
 :root[data-theme="dark"]{
-  --black:#050706;--bg:#0D110E;--surface:#161C18;--fg:#ECF1ED;--muted:#9DAAA1;--line:#2A332D;--live:#F0484D;--live-deep:#B81E24;--warn-soft:#2E2610;--warn-ink:#E8C766;--gold:#C9A256;--cb-board:var(--club);--cb-edge:var(--club-ink);--cb-sheet:#E6D5B1;--cb-plank:#DCC9A2;--cb-frame:#141414;--cb-ink:#0E0C08;--cb-muted:#3A3226;--cb-rule:#B9A57E;--cb-chip:var(--club-ink);--cb-green:var(--club-ink);--cb-field:#F7F0E0;--cb-fieldline:#A8946C;--cb-shadow:0 18px 40px rgba(0,0,0,.55);color-scheme:dark}
+  --black:#050706;--bg:#0D110E;--surface:#161C18;--fg:#ECF1ED;--muted:#9DAAA1;--line:#2A332D;--live:#F0484D;--live-deep:#B81E24;--live-fill:#B81E24;--warn-soft:#2E2610;--warn-ink:#E8C766;--gold:#C9A256;--cb-board:var(--club);--cb-edge:var(--club-ink);--cb-sheet:#E6D5B1;--cb-plank:#DCC9A2;--cb-frame:#141414;--cb-ink:#0E0C08;--cb-muted:#3A3226;--cb-rule:#B9A57E;--cb-chip:var(--club-ink);--cb-green:var(--club-ink);--cb-field:#F7F0E0;--cb-fieldline:#A8946C;--cb-shadow:0 18px 40px rgba(0,0,0,.55);color-scheme:dark}
 
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
@@ -56,8 +59,9 @@ main{padding-block:24px 64px}
 .view{display:grid;gap:22px}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--surface);text-decoration:none}
-.btn.primary{background:var(--club);border-color:var(--club);color:#fff}
-.btn.primary:hover{background:var(--club-ink);border-color:var(--club-ink)}
+.btn.primary{background:var(--btn-fill);border-color:var(--btn-fill);color:#fff}
+/* Only where a pointer really hovers: a tapped button on a phone would otherwise keep its hover colour. */
+@media (hover:hover){.btn.primary:hover{background:var(--btn-fill-hover);border-color:var(--btn-fill-hover)}.btn.livebtn:hover{filter:brightness(.92)}a.btn.watchbtn:hover{opacity:.88}}
 .btn.quiet{border-color:transparent;background:transparent;color:var(--muted);padding-inline:0;font-weight:500;text-decoration:underline}
 .btn.big{padding:14px 20px;font-size:17px;justify-content:center}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
@@ -71,6 +75,8 @@ main{padding-block:24px 64px}
 label{font-weight:600;font-size:14px;display:grid;gap:6px}
 input[type=email],input[type=text],input[type=url],input[type=date],input[type=number],select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;width:100%}
 .small{font-size:13px;color:var(--muted)}
+/* What happened to an Excel download in the iPhone app (xlsx-save.js): a line of its own under the link, not run into the sentence. */
+[data-xlsx-hint]{display:block}
 
 /* Library */
 .libhead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
@@ -90,10 +96,10 @@ input[type=email],input[type=text],input[type=url],input[type=date],input[type=n
 .tags{display:flex;flex-wrap:wrap;gap:5px}
 .t{font-size:11.5px;padding:1px 8px;border-radius:4px;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-weight:500}
 .t.src{background:var(--club-soft);border-color:transparent;color:var(--club-ink)}
-.t.new{background:var(--club);border-color:transparent;color:#fff;font-weight:700;letter-spacing:normal;text-transform:none;font-family:var(--body)}
+.t.new{background:var(--btn-fill);border-color:transparent;color:#fff;font-weight:700;letter-spacing:normal;text-transform:none;font-family:var(--body)}
 /* The final score: plain words, Won, Lost or Drew first, so it reads the same in either theme. */
 .t.score{color:var(--fg);font-weight:700;white-space:nowrap}
-.newcount{margin-left:10px;font-size:13px;font-weight:700;background:var(--club);color:#fff;padding:2px 9px;border-radius:999px}
+.newcount{margin-left:10px;font-size:13px;font-weight:700;background:var(--btn-fill);color:#fff;padding:2px 9px;border-radius:999px}
 .when{font-family:var(--display);font-weight:800;font-size:16px;text-align:right;line-height:1.2;white-space:nowrap}
 .when .clock{display:block;font-weight:600;font-size:14px;color:var(--muted)}
 
@@ -193,7 +199,7 @@ form.inline{display:inline}
 .uphero{display:grid;gap:18px;max-width:640px;margin-inline:auto;width:100%}
 .uphero h1{font-size:36px;font-weight:800;letter-spacing:-.01em}
 .step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
-.step .n{width:34px;height:34px;border-radius:50%;background:var(--club);color:#fff;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:20px}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--btn-fill);color:#fff;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:20px}
 .step.done .n{background:var(--club-soft);color:var(--club-ink)}
 .stack{display:grid;gap:10px}
 .bigpick{font-size:18px;font-weight:800;padding:16px 20px;width:100%;font-family:var(--display);justify-content:center}
@@ -220,7 +226,7 @@ fieldset.clock select{width:auto}
 @media (hover:hover) and (pointer:fine){.drop-hint{display:inline}}
 #upload.dragover,#addphotos.dragover{outline:3px dashed var(--club);outline-offset:4px;background:var(--club-soft)}
 /* The upload page's message once it's done */
-.done-note{margin:0;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2;padding:16px;border-radius:10px;background:var(--club);color:#fff}
+.done-note{margin:0;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2;padding:16px;border-radius:10px;background:var(--btn-fill);color:#fff}
 /* Thumbnails: a real frame when Stream has one, otherwise the club's logo on white. */
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .thumb.has-img::before,.thumb.has-img::after,.thumb.fallback::before,.thumb.fallback::after{display:none}
@@ -255,7 +261,7 @@ fieldset.clock select{width:auto}
 .markrow input{min-width:0;flex:1}
 details.panel>summary.eyebrow{cursor:pointer}
 details.panel[open]>summary.eyebrow{margin-bottom:10px}
-.btn.danger{background:var(--live);border-color:var(--live);color:#fff}
+.btn.danger{background:var(--live-fill);border-color:var(--live-fill);color:#fff}
 /* Coaches' private notes: the coach's clipboard (notes-panel.ts), a board in the club's colour and its clip holding a maple court
    sheet. The sheet stays light in dark mode, as a real one does, so its fields are light too. */
 .clipboard{position:relative;margin-top:16px;padding:34px 12px 10px;border-radius:22px;background:var(--cb-board);box-shadow:var(--cb-shadow),inset 0 0 0 1.5px var(--cb-edge);color:var(--cb-ink);color-scheme:light}
@@ -336,11 +342,10 @@ details.panel[open]>summary.eyebrow{margin-bottom:10px}
 .latest .go{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--club-ink)}
 
 /* Live streaming: red is used only for live things */
-.btn.livebtn{background:var(--live);border-color:var(--live);color:#fff;gap:10px}
-.btn.livebtn:hover{filter:brightness(.92)}
+.btn.livebtn{background:var(--live-fill);border-color:var(--live-fill);color:#fff;gap:10px}
 .ondot{width:12px;height:12px;flex:none;display:inline-block}
 .livebtn .ondot{width:14px;height:14px;color:#fff}
-.step .n.live{background:var(--live);color:#fff}
+.step .n.live{background:var(--live-fill);color:#fff}
 .golive form.step{margin:0}
 .golive label .btn{justify-self:start;margin-top:4px}
 .golive label{display:grid;gap:6px}
@@ -371,11 +376,11 @@ details.panel[open]>summary.eyebrow{margin-bottom:10px}
 .livecard{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border-radius:14px;border:2px solid var(--live);background:var(--surface);text-decoration:none;color:inherit;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 .livethumb{position:relative;display:block;aspect-ratio:16/9;border-radius:8px;overflow:hidden}
 .livethumb img{width:100%;height:100%;object-fit:cover;display:block}
-.livebadge{position:absolute;left:6px;top:6px;display:flex;align-items:center;gap:5px;background:var(--live);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:5px}
+.livebadge{position:absolute;left:6px;top:6px;display:flex;align-items:center;gap:5px;background:var(--live-fill);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:5px}
 .livebadge .ondot{width:8px;height:8px;color:#fff}
 .livebadge{white-space:nowrap}
 .livemeta{display:grid;gap:2px;min-width:0}
-.livego{background:var(--live);color:#fff;border-radius:10px;padding:10px 14px;font-family:var(--display);font-weight:800;font-size:16px;white-space:nowrap}
+.livego{background:var(--live-fill);color:#fff;border-radius:10px;padding:10px 14px;font-family:var(--display);font-weight:800;font-size:16px;white-space:nowrap}
 @media (max-width:480px){.livecard{grid-template-columns:96px minmax(0,1fr)}.livego{grid-column:1/-1;text-align:center}}
 .appcard{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .appcard h3{margin:0;font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -395,7 +400,7 @@ details.panel[open]>summary.eyebrow{margin-bottom:10px}
 .gstate i{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
 .s-ready .gstate{background:var(--club-soft);color:var(--club-ink);border-color:transparent}
 .s-ready .gstate i{width:0;height:0;border-radius:0;background:none;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent currentColor}
-.s-live .gstate{background:var(--live);color:#fff;border-color:transparent}
+.s-live .gstate{background:var(--live-fill);color:#fff;border-color:transparent}
 .game.s-processing{background:var(--warn-soft);border-color:var(--warn-ink);border-width:2px 2px 2px 8px}
 .s-processing .gstate{font-size:17px;padding:5px 14px 5px 11px;background:var(--warn-ink);color:var(--warn-soft);border-color:transparent}
 .s-processing .gstate i{width:11px;height:11px;animation:gpulse 1.2s ease-in-out infinite}
@@ -416,7 +421,6 @@ details.panel[open]>summary.eyebrow{margin-bottom:10px}
 .game.s-novideo{background:transparent;opacity:.65}
 /* Home: Watch games stands out against the page: near-black on the light theme, near-white on the dark one. */
 a.btn.watchbtn{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-a.btn.watchbtn:hover{opacity:.88}
 .homeactions .ico{width:24px;height:24px;flex:none}
 .homemore .ico{width:19px;height:19px;flex:none}
 .homeactions .btn,.homemore .btn{gap:10px}
@@ -482,9 +486,9 @@ a.btn.watchbtn:hover{opacity:.88}
 @media (max-width:760px){.appnav a.big{flex:1 1 24%;align-self:stretch;flex-direction:column;gap:4px;padding:8px 4px;font-size:15.5px;text-align:center}.appnav a.big.grey{flex:0 0 auto;padding-inline:14px}}
 /* Top-bar buttons, one colour each: Upload green, Watch white, Go live red, Roster, Fixture and Photos grey. The page you're on gets an
    inner ring (white on the coloured ones, green on the white one) so every button stays the same size. */
-.appnav a.big.up,.appnav a.big.up[aria-current="page"]{background:var(--club);border-color:rgba(255,255,255,.55);color:#fff}
+.appnav a.big.up,.appnav a.big.up[aria-current="page"]{background:var(--btn-fill);border-color:rgba(255,255,255,.55);color:#fff}
 .appnav a.big.watch,.appnav a.big.watch[aria-current="page"]{background:#fff;border-color:#fff;color:#0E110F}
-.appnav a.big.live,.appnav a.big.live[aria-current="page"]{background:var(--live);border-color:var(--live);color:#fff}
+.appnav a.big.live,.appnav a.big.live[aria-current="page"]{background:var(--live-fill);border-color:var(--live-fill);color:#fff}
 .appnav a.big.grey,.appnav a.big.grey[aria-current="page"]{background:#5E6A63;border-color:#5E6A63;color:#fff}
 .appnav a.big[aria-current="page"]{box-shadow:inset 0 0 0 3px #fff}
 .appnav a.big.watch[aria-current="page"]{box-shadow:inset 0 0 0 3px var(--club)}
@@ -519,7 +523,7 @@ html.camfull body{min-height:calc(100lvh + 80px)}
 .stopask p{margin:0;flex:1 1 100%;font-size:17px}
 .btn.pausebtn,.btn.resumebtn{font-size:18px;font-weight:800;padding:14px 22px;min-height:52px;gap:10px;justify-content:center}
 .btn.pausebtn{background:#F2B705;border-color:#F2B705;color:#111}
-.btn.resumebtn{background:var(--club);border-color:var(--club);color:#fff;font-size:20px;padding:16px 28px}
+.btn.resumebtn{background:var(--btn-fill);border-color:var(--btn-fill);color:#fff;font-size:20px;padding:16px 28px}
 /* Paused: a thick amber frame and a dimmed camera, so it can't be missed (and Resume isn't forgotten). */
 .webcam.paused::after{content:"";position:absolute;inset:0;border:8px solid #F2B705;pointer-events:none}
 .webcam.paused video{opacity:.45}
@@ -527,7 +531,7 @@ html.camfull body{min-height:calc(100lvh + 80px)}
 .btn.keepbtn{font-size:18px;font-weight:700;padding:14px 22px;min-height:52px;background:#fff;color:#111;border-color:#fff}
 .weblive .recover{display:grid;gap:10px}
 /* After End game or Save: the Saving screen fills the phone, so it isn't missed (or closed) before it says Saved. */
-.savescreen{position:fixed;inset:0;z-index:1001;background:var(--bar);color:#fff;display:flex;overflow-y:auto;
+.savescreen{position:fixed;inset:0;z-index:1001;background:var(--bar);color:#fff;display:flex;overflow-y:auto;overscroll-behavior:none;
   padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 /* margin:auto centres it, and a screen too short for it (sideways on the tripod) scrolls from its top, not past it. */
 .saveinner{margin:auto;display:grid;gap:16px;width:100%;max-width:34rem;text-align:center;justify-items:center}
@@ -545,7 +549,7 @@ html.camfull body{min-height:calc(100lvh + 80px)}
 .savetick svg{display:block;width:100%;height:100%}
 .savetick path{stroke:var(--bar)}
 .btn.savedone{font-size:20px;font-weight:800;min-height:56px;padding:14px 40px;background:#fff;color:var(--bar);border-color:#fff}
-html.savefull,html.savefull body{overflow:hidden}
+html.savefull,html.savefull body{overflow:hidden;overscroll-behavior:none}
 /* Sideways on the tripod (a short screen): smaller, so Saved, its tick and Done all fit without a scroll. */
 @media (max-height:500px){.saveinner{gap:8px}.savetick{width:44px;height:44px}.savescreen h2{font-size:28px}.savelead{font-size:19px}
   .savescreen [data-saving-text]{font-size:15px;line-height:1.35}.savenums{font-size:17px}.btn.savedone{min-height:48px;padding:10px 32px}}
@@ -667,7 +671,7 @@ fieldset.players label{padding:6px 10px;font-size:14px}
 /* Pull down to refresh, in the Home Screen app (pull-refresh.js): a white pill below the top of the screen, in the
    club's deep colour, which takes white text in both themes (the dark theme's --club-ink is too light on white). */
 .pullhint{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:30;padding:8px 16px;border-radius:999px;background:#fff;color:var(--bar);font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
-.pullhint.ready{background:var(--club);color:#fff}
+.pullhint.ready{background:var(--btn-fill);color:#fff}
 /* Help's mock screenshots (faq-mock.ts): small phone screens drawn in HTML, light or dark with the page. What to tap is
    ringed in green; iPhone buttons are iOS blue. */
 .mock{--m-blue:#007AFF;margin:10px 0 2px;width:100%;max-width:272px;display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.3;box-shadow:0 2px 12px rgba(0,0,0,.08)}
@@ -723,7 +727,7 @@ fieldset.players label{padding:6px 10px;font-size:14px}
 .m-ask{background:rgba(0,0,0,.85);border-radius:8px;margin:6px}
 .m-b{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;font-weight:800;font-size:12px}
 .m-b .stopicon{width:9px;height:9px}
-.m-b.pause{background:#F2B705;color:#111}.m-b.resume{background:var(--club);color:#fff}.m-b.stop{background:var(--live);color:#fff}.m-b.keep{background:#fff;color:#111}
+.m-b.pause{background:#F2B705;color:#111}.m-b.resume{background:var(--btn-fill);color:#fff}.m-b.stop{background:var(--live-fill);color:#fff}.m-b.keep{background:#fff;color:#111}
 .m-cam .m-tap{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--club)}
 /* Safari's address bar back over the live picture (an iPhone held sideways) */
 .m-bars{align-content:space-between}
@@ -837,7 +841,7 @@ details.confirm[open]{display:block;flex-basis:100%}
 .tstat.s-resolved{color:var(--muted)}
 /* A feature request, as its team manager sees it: by its stage. */
 .tstat.s-planned{background:var(--club-soft);color:var(--club-ink);border-color:transparent}
-.tstat.s-shipped{background:var(--club);color:#fff;border-color:transparent}
+.tstat.s-shipped{background:var(--btn-fill);color:#fff;border-color:transparent}
 .tstat.s-declined{color:var(--muted)}
 .tmain{grid-area:main;display:grid;min-width:0}
 .tline{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

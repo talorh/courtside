@@ -117,6 +117,23 @@ describe("Go live: sending what a closed page left on the phone", () => {
 		expect(minutesOf(780_000_000, 34_000_000)).toBe(23);
 		expect(minutesOf(780_000_000)).toBe(42);
 	});
+	it("the tail is cleared from the phone before it's noted as sent: a page closed between the two never sends it again as one more part", async () => {
+		phone();
+		const store = await openStore();
+		await store.putPart("48/1", 1, mp4(10));
+		await store.putTail("48/1", 0, mp4(4));
+		const idb = (globalThis as unknown as { indexedDB: { rows(name: string): unknown[] } }).indexedDB;
+		const notes = (globalThis as unknown as { localStorage: { setItem(k: string, v: string): void } }).localStorage;
+		const setItem = notes.setItem.bind(notes);
+		const tailKeptWhenNoted: number[] = [];
+		notes.setItem = (k: string, v: string) => {
+			if (JSON.parse(v)?.etags?.[2]) tailKeptWhenNoted.push(idb.rows("tail").length);
+			setItem(k, v);
+		};
+		const kept = await keptOnPhone(9, { videoId: 48, segment: 1, etags: {}, partSize: 10 }, "video/mp4");
+		await kept.send(() => {});
+		expect(tailKeptWhenNoted[0]).toBe(0);
+	});
 	it("a part that has landed stays sent even if clearing it from the phone fails: the send carries on, nothing goes twice", async () => {
 		const sent = phone();
 		const store = await openStore();

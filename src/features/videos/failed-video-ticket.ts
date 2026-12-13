@@ -4,6 +4,7 @@ import type { TeamDeps } from "../../app/deps.ts";
 import { findOpenSiteTicket, insertSiteTicket } from "../admin/support-desk-repository.ts";
 import { trySend } from "../admin/support-desk-service.ts";
 import { getActiveMember } from "../members/members-repository.ts";
+import { record } from "../activity/activity-service.ts";
 import { videoName } from "./video-name.ts";
 import type { Video } from "./videos-repository.ts";
 
@@ -20,4 +21,12 @@ export async function ticketFailedVideo(deps: TeamDeps, video: Video, reason: st
 		+ " Otherwise, ask the parent to upload the video again from their phone.";
 	const id = await insertSiteTicket(deps.db, { alertKind: kind, title, message, nowIso: deps.now().toISOString(), topic: "videos" });
 	await trySend(deps, "ticket", id);
+}
+
+/** Stream refused a video's copy `uid`: the error line, the Log's video_failed line and the admins' ticket. Only the run
+ * whose guarded write failed it calls this, so it's said once. */
+export async function reportFailedVideo(deps: TeamDeps, video: Video, uid: string, reason: string): Promise<void> {
+	console.error(JSON.stringify({ event: "video_failed", teamId: deps.team.id, videoId: video.id, gameId: video.gameId, streamUid: uid, reason }));
+	await record(deps, { kind: "video_failed", gameId: video.gameId, memberId: video.uploadedBy, detail: reason || null });
+	await ticketFailedVideo(deps, video, reason);
 }

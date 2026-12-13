@@ -97,15 +97,16 @@ export async function requirePhoto(db: D1Database, teamId: string, id: number): 
 /**
  * Images first, so a failure leaves the row for a retry; then the row and its open removal requests closed, together (one
  * without the other would leave a request nobody can see or answer). Final: there is no undo (whoever took the photo
- * still has it on their phone).
+ * still has it on their phone). False when another delete got there first, so only the one that deleted it logs it.
  */
-export async function deletePhoto(deps: TeamDeps, photo: Pick<Photo, "id" | "imageId">, reason: PhotoDeleteReason, actorId: number | null = null): Promise<void> {
+export async function deletePhoto(deps: TeamDeps, photo: Pick<Photo, "id" | "imageId">, reason: PhotoDeleteReason, actorId: number | null = null): Promise<boolean> {
 	const { db } = deps, nowIso = deps.now().toISOString();
 	await deps.images.delete(photo.imageId);
-	await db.batch([
+	const [deleted] = await db.batch([
 		softDeletePhotoWrite(db, deps.team.id, photo.id, nowIso, reason),
 		resolveRequestsForPhotoWrite(db, deps.team.id, photo.id, { status: "photo_deleted", note: "", resolvedBy: actorId, nowIso }),
 	]);
+	return (deleted?.meta.changes ?? 0) > 0;
 }
 
 /** Whoever added a photo can delete it (added by mistake, say); a team manager can delete any. */
@@ -115,8 +116,7 @@ export const canDeletePhoto = (member: Pick<Member, "id" | "role">, photo: Pick<
 export async function deletePhotoFromPage(deps: TeamDeps, member: Member, photoId: number): Promise<void> {
 	const photo = await requirePhoto(deps.db, deps.team.id, photoId);
 	if (!canDeletePhoto(member, photo)) throw forbidden("Only whoever added this photo, or the team manager, can delete it.");
-	await deletePhoto(deps, photo, "admin", member.id);
-	await logTeamChange(deps, member.email, "photo_deleted", "");
+	if (await deletePhoto(deps, photo, "admin", member.id)) await logTeamChange(deps, member.email, "photo_deleted", "");
 }
 
 /** Several chosen on the Photos page: all of them, or none when any isn't the member's to delete. */
@@ -124,8 +124,7 @@ export async function deletePhotosFromPage(deps: TeamDeps, member: Member, photo
 	const photos = await Promise.all(photoIds.map((id) => requirePhoto(deps.db, deps.team.id, id)));
 	if (!photos.every((photo) => canDeletePhoto(member, photo))) throw forbidden("Only whoever added a photo, or the team manager, can delete it.");
 	for (const photo of photos) {
-		await deletePhoto(deps, photo, "admin", member.id);
-		await logTeamChange(deps, member.email, "photo_deleted", "");
+		if (await deletePhoto(deps, photo, "admin", member.id)) await logTeamChange(deps, member.email, "photo_deleted", "");
 	}
 }
 
@@ -133,8 +132,7 @@ export async function deletePhotosFromPage(deps: TeamDeps, member: Member, photo
 export async function enforcePhotoRetention(deps: TeamDeps) {
 	const expired = (await listExpiredPhotos(deps.db, deps.team.id, deps.now().toISOString())).slice(0, RETENTION_BATCH);
 	const result = await runEach(expired, async (photo) => {
-		await deletePhoto(deps, photo, "retention");
-		await logTeamChange(deps, "site", "photo_deleted", PHOTO_SEASON_OVER);
+		if (await deletePhoto(deps, photo, "retention")) await logTeamChange(deps, "site", "photo_deleted", PHOTO_SEASON_OVER);
 	}, (p) => ({ photoId: p.id }));
 	return { photosExpired: result.succeeded, errors: result.errors };
 }

@@ -99,6 +99,12 @@ describe("a recording on its way, from another of the filmer's phones", () => {
 		expect(webLiveCard(7, 41, true, true, "your team manager", 41).__html).toContain("<b>End game left about 41 minutes of this game on the phone that filmed it</b>");
 		expect(webLiveCard(7, 41, true, true, "your team manager").__html).toContain("<b>Your recording of this game isn't in this browser</b>");
 	});
+	it("the phone that filmed, reopened after End game: says End game was tapped and Save sends what's still on it, not that the page closed", () => {
+		const card = webLiveCard(7, 41, true, true, "your team manager").__html;
+		expect(card).toContain("<p data-recover-here hidden><b>End game was tapped.</b> Tap <b>Save what was recorded</b> to send what's still on this phone");
+		expect(card).not.toContain("(the page was closed)");
+		expect(card).not.toContain("stopped early");
+	});
 	it("the card has the question the script opens, with Yes, delete it and Keep it, hidden until Delete is tapped", () => {
 		const card = webLiveCard(7, 41, false, true, "your team manager").__html;
 		expect(card).toMatch(/<div class="confirmpanel" data-discardask role="alertdialog" aria-labelledby="discard-q" hidden><p id="discard-q"><b>Delete the recording\?<\/b>/);
@@ -292,6 +298,35 @@ describe("Carry on streaming on the phone that made the recording", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+	it("a camera that fails after the site gave the next part: the next tap tries the camera alone, not the site's wait again", async () => {
+		const buttons: Record<string, Fake> = Object.fromEntries(["continue", "save", "discard", "discardyes", "discardno"].map((a) => [a, fake()]));
+		const parts: Record<string, Fake> = Object.fromEntries(["[data-recover-msg]", "[data-recover-carry]", "[data-recover-here]", "[data-recover-other]", "[data-discardask]", "[data-recover-bar]"].map((s) => [s, fake(true)]));
+		const panel = { ...fake(true), querySelector: (sel: string) => parts[sel] };
+		const card = cardFor({ game: "7", recording: "41", mine: "1" }, panel);
+		const stored = new Map<string, string>([["courtside-live:7", JSON.stringify({ videoId: 41, segment: 1, partSize: 10, etags: {}, keeps: false })]]);
+		vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
+		vi.stubGlobal("document", { querySelector: () => null, visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {}, classList: { toggle() {}, add() {}, remove() {} } } });
+		vi.stubGlobal("innerHeight", 800);
+		vi.stubGlobal("scrollBy", () => {});
+		vi.stubGlobal("indexedDB", fakeIndexedDb());
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		const posted: string[] = [];
+		vi.stubGlobal("fetch", async (path: string) => { posted.push(path); return Response.json({ ok: true, data: { segment: 2 } }); });
+		// @ts-expect-error: a browser script (plain JS), tested here on its own.
+		const { recordingInTheWay } = await import("../../public/golive-recover.js");
+		const asked: unknown[] = [];
+		const ready = async (...args: unknown[]) => {
+			asked.push(args[0]);
+			if (asked.length === 1) throw new Error("The camera wouldn't start: it's in use");
+		};
+		recordingInTheWay(card, { btn: (a: string) => buttons[a], say: () => {}, carryOn: { mime: "video/mp4", say: () => {}, ready } });
+		await buttons.continue!.onclick!();
+		expect(panel.hidden).toBe(false);
+		await buttons.continue!.onclick!();
+		expect(posted.filter((p) => p === "/api/live/7/continue")).toHaveLength(1);
+		expect(asked).toEqual([{ segment: 2 }, { segment: 2 }]);
+		expect(panel.hidden).toBe(true);
 	});
 	it("what the phone kept failing part way while the game streams again: the filmer is told those minutes are lost", async () => {
 		const buttons: Record<string, Fake> = Object.fromEntries(["continue", "save", "discard", "discardyes", "discardno"].map((a) => [a, fake()]));

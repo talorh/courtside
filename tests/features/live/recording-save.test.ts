@@ -222,3 +222,62 @@ describe("saving what was recorded when the phone stopped", () => {
 		expect(await getVideo(deps.db, deps.team.id, videoId)).toBeNull();
 	});
 });
+
+describe("the filming phone coming back after the site saved the recording by itself", () => {
+	it("its next part is refused with upload_done, so the page can say Saved, not Not saved", async () => {
+		const { gameId, videoId, sam, reached, later } = await filmed();
+		later(15);
+		reached([1, 2]);
+		expect(await statusOf(await save(sam, gameId))).toBe("saved");
+		const res = await sam(`/api/uploads/${videoId}/part-urls`, jsonBody({ partNumbers: [3] }));
+		expect(res.status).toBe(409);
+		expect(((await res.json()) as { error: { code: string } }).error.code).toBe("upload_done");
+	});
+});
+
+describe("End game arriving after the recording was saved", () => {
+	it("End game's background request landing after the phone's own save answers that it's ended, not not found", async () => {
+		const { gameId, videoId, sam, row, later } = await filmed();
+		later(30);
+		expect((await sam(`/api/uploads/${videoId}/complete`, jsonBody({ parts: [{ partNumber: 1, etag: "a" }] }))).status).toBe(200);
+		expect(await row()).toMatchObject({ status: "saved" });
+		const res = await sam(`/api/live/${gameId}/end`, jsonBody({ recordedSeconds: 1700, cause: "tapped" }));
+		expect(res.status).toBe(200);
+		expect(await statusOf(res)).toBe("ended");
+	});
+});
+
+describe("a Go live whose answer was lost, then the page reloaded", () => {
+	it("the filmer's page names the recording's attempt, so the tab that asked can carry on with it; no one else's does", async () => {
+		const { deps, sam } = await filmed(ATTEMPT);
+		expect(await (await sam("/live")).text()).toContain(`data-mine="1" data-attempt="${ATTEMPT}"`);
+		expect(await (await makeClient(deps, "coach@x.com")("/live")).text()).not.toContain("data-attempt");
+	});
+});
+
+describe("End game's page saying every part has gone", () => {
+	it("clears the minutes End game said were on the phone, so there's no email and no day's wait; only the phone that filmed it, after End game", async () => {
+		const { deps, gameId, sam, later } = await filmed();
+		const kept = () => deps.db.prepare("SELECT end_kept_minutes FROM live_streams").first<number | null>("end_kept_minutes");
+		const allSent = (client: ReturnType<typeof makeClient>) => client(`/api/live/${gameId}/all-sent`, jsonBody({}));
+		expect((await allSent(sam)).status).toBe(200); // before End game: nothing to clear, and End game's own count still goes in
+		later(30);
+		await sam(`/api/live/${gameId}/end`, jsonBody({ recordedSeconds: 1700, cause: "tapped", keptMinutes: 3 }));
+		expect(await kept()).toBe(3);
+		expect((await allSent(makeClient(deps, "alex@x.com"))).status).toBe(403);
+		expect(await kept()).toBe(3);
+		expect((await allSent(sam)).status).toBe(200);
+		expect(await kept()).toBe(0);
+	});
+	it("a recording R2 already has whole after End game is saved on the next run, not after the day's wait", async () => {
+		const { deps, gameId, sam, video, uploadId, row, later } = await filmed();
+		later(30);
+		await sam(`/api/live/${gameId}/end`, jsonBody({ recordedSeconds: 1700, cause: "tapped", keptMinutes: 3 }));
+		deps.originals.completed.push({ key: (await video()).r2Key!, parts: [{ partNumber: 1, etag: "e1" }] });
+		deps.presigner.gone.add(uploadId);
+		later(6);
+		await runSync(deps);
+		expect(await video()).toMatchObject({ status: "processing" });
+		expect(await row()).toMatchObject({ status: "saved" });
+	});
+});

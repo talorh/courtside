@@ -8,7 +8,7 @@ clipboard below the video (beside it on a computer). Only coaches see them: not 
 the site as a coach.</p>
 <ol class="steps">
 <li>Open the game in <b>Watch games</b>.</li>
-<li>To tie a note to a moment, play the video there and tap <b>Mark time</b> (or type the time). Leave it empty for the
+<li>To tie a note to a moment, play the video there and tap <b>Mark time</b> (or type the time, like 3:42, or in seconds). Leave it empty for the
 whole game.</li>
 <li>Write the note and tap <b>Save note</b>.</li></ol>
 <p class="small">Tap a note's time to jump the video there. <b>Delete</b> takes one off, after asking. <b>Download for

@@ -11,6 +11,11 @@ export function onPhoneMinutes(p) {
 	const minute = p?.bytesPerMinute || BYTES_A_MINUTE;
 	return Math.floor(Math.max((p?.recordedBytes ?? 0) - (p?.sentBytes ?? 0), p?.waitingBytes ?? 0) / minute) + Math.ceil((p?.earlierBytes ?? 0) / minute);
 }
+/** What End game tells the site is still only on this phone (the site waits a day for it, not half an hour): counted at
+ * the 2.5 Mbps asked, not the phone's own higher rate, and anything not yet sent (a part waiting to go, or the last
+ * bytes not yet cut into one) counts as a minute. Once it has all gone the page says so (golive-stop.js). */
+export const keptAtEnd = (p) => Math.max(onPhoneMinutes({ ...p, bytesPerMinute: undefined }),
+	(p?.waitingBytes ?? 0) > 0 || (p?.recordedBytes ?? 0) - (p?.sentBytes ?? 0) > 0 ? 1 : 0);
 // Below this the sending is keeping up, near enough.
 export const BEHIND_MINUTES = 2;
 

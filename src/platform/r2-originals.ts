@@ -12,6 +12,8 @@ export interface OriginalsPort {
 	remove(key: string): Promise<void>;
 	/** Whether the whole object is there (a finished upload). */
 	exists(key: string): Promise<boolean>;
+	/** The whole object's bytes, or null if there's none. */
+	size(key: string): Promise<number | null>;
 	/** Small whole-object writes (the nightly database backup). `sha256` (hex): R2 refuses the write if the bytes differ. */
 	put(key: string, body: string, contentType: string, o?: { sha256?: string; custom?: Record<string, string> }): Promise<void>;
 	/** Every object under a prefix (all of R2's pages), newest last (backups are named by date), with their custom metadata. */
@@ -48,6 +50,9 @@ export function createR2Originals(bucket: R2Bucket): OriginalsPort {
 		},
 		async exists(key) {
 			return (await bucket.head(key)) !== null;
+		},
+		async size(key) {
+			return (await bucket.head(key))?.size ?? null;
 		},
 		async put(key, body, contentType, o = {}) {
 			await bucket.put(key, body, { httpMetadata: { contentType }, customMetadata: o.custom, ...(o.sha256 ? { sha256: o.sha256 } : {}) });

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { webLiveCard } from "../../src/features/live/views/web-live-card.ts";
 // @ts-expect-error: a browser script (plain JS), tested here on its own.
@@ -22,9 +23,13 @@ function screen() {
 
 describe("the Saving screen's words", () => {
 	it("minutes still on this phone: how much is left, and if they have to go, Go live on this phone within 24 hours sends them", () => {
-		const words = savingWords({ totalParts: 40, uploadedParts: 20, waitingBytes: 200_000_000 }, 6);
+		const words = savingWords({ totalParts: 40, uploadedParts: 20, waitingBytes: 200_000_000 }, 6, true);
 		expect(words.nums).toBe("200 MB to go, about 6 minutes at this speed.");
 		expect(words.body).toBe("About 10 minutes of the game are still only on this phone. On Wi-Fi it's quicker. <b>Have to go?</b> They stay on this phone: within 24 hours of End game, open Go live on this phone, in this browser, and tap <b>Save what was recorded</b>. They're sent first.");
+	});
+	it("until End game has reached the site, no Have to go: the site isn't waiting for them yet, so keep the page open", () => {
+		const words = savingWords({ totalParts: 40, uploadedParts: 20, waitingBytes: 200_000_000 }, 6);
+		expect(words.body).toBe("About 10 minutes of the game are still only on this phone. On Wi-Fi it's quicker. End game hasn't reached the site yet: keep this page open until it says Saved.");
 	});
 	it("counts those minutes at the phone's own rate when it's known", () => {
 		expect(savingWords({ totalParts: 40, uploadedParts: 20, waitingBytes: 200_000_000, bytesPerMinute: 34_000_000 }, null).body).toContain("About 5 minutes of the game");
@@ -95,6 +100,14 @@ describe("the Saving screen", () => {
 		} finally {
 			Date.now = real;
 		}
+	});
+	it("says Have to go once End game has reached the site, without waiting for the next part", () => {
+		const { saving, parts } = screen();
+		saving.show();
+		saving.progress({ totalParts: 40, uploadedParts: 20, waitingBytes: 200_000_000, sentBytes: 160_000_000 });
+		expect(parts.text.innerHTML).not.toContain("Have to go?");
+		saving.ended();
+		expect(parts.text.innerHTML).toContain("<b>Have to go?</b>");
 	});
 	it("Saved or a failure stays: show() from a camera slow to leave full screen doesn't put Saving back", () => {
 		const { saving, parts } = screen();
@@ -168,5 +181,13 @@ describe("the Saving screen on the Go live card", () => {
 		const card = webLiveCard(7, null, false, false, "your team manager").__html;
 		expect(card).toContain('<span class="savetick" data-saving-tick hidden><svg');
 		expect(card).toMatch(/data-saving role="dialog" aria-modal="true" aria-labelledby="saving-title" hidden/);
+	});
+});
+
+describe("the Saving screen's styles", () => {
+	it("a pull down on it can't make the browser reload the page mid-save, on the screen or the page behind", () => {
+		const css = readFileSync("public/app.css", "utf8");
+		expect(/\.savescreen\{([^}]*)\}/.exec(css)?.[1]).toContain("overscroll-behavior:none");
+		expect(/html\.savefull,html\.savefull body\{([^}]*)\}/.exec(css)?.[1]).toContain("overscroll-behavior:none");
 	});
 });

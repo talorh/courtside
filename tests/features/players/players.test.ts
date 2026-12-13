@@ -41,7 +41,7 @@ describe("players, entered by the team manager", () => {
 
 	it("gives a number to one current player at a time; a removed player's number is free again", async () => {
 		const deps = await emptySquad();
-		const chris = await addPlayer(deps, { number: "5", name: "Chris" });
+		const chris = (await addPlayer(deps, { number: "5", name: "Chris" }))!;
 		await expect(addPlayer(deps, { number: "5", name: "Jordan" })).rejects.toMatchObject({ status: 409, message: "#5 is already Chris's." });
 		await removePlayer(deps, chris);
 		await addPlayer(deps, { number: "5", name: "Jordan" });
@@ -57,6 +57,18 @@ describe("players, entered by the team manager", () => {
 		expect((await listPlayers(deps.db, deps.team.id)).map((p) => p.name)).toContain("Giannis Antetokounmpo-Smith");
 	});
 
+	it("a player added again just as they are (a second tap of Add a player) is already added, not refused", async () => {
+		const deps = await emptySquad();
+		expect(await addPlayer(deps, { number: "5", name: "Chris" })).toBeTypeOf("number");
+		expect(await addPlayer(deps, { number: "5", name: " Chris " })).toBeNull();
+		await expect(addPlayer(deps, { number: "5", name: "Sam" })).rejects.toMatchObject({ status: 409, message: "#5 is already Chris's." });
+		expect(await names(deps)).toEqual(["#5 Chris"]);
+		// The tenth player, tapped twice: added, not "a full squad".
+		const full = createTestDeps();
+		const [last] = (await listPlayers(full.db, B12)).slice(-1);
+		expect(await addPlayer(full, { number: String(last!.number), name: last!.name })).toBeNull();
+	});
+
 	it("has at most 10 players a team (B12.1 has 10)", async () => {
 		const deps = createTestDeps();
 		expect(await listPlayers(deps.db, B12)).toHaveLength(10);
@@ -65,7 +77,7 @@ describe("players, entered by the team manager", () => {
 
 	it("changes a player with the same rules; keeping your own number is fine", async () => {
 		const deps = await emptySquad();
-		const chris = await addPlayer(deps, { number: "5", name: "Chris" });
+		const chris = (await addPlayer(deps, { number: "5", name: "Chris" }))!;
 		await addPlayer(deps, { number: "19", name: "LeBron" });
 		await updatePlayer(deps, chris, { number: "5", name: "Hank" });
 		await expect(updatePlayer(deps, chris, { number: "19", name: "Hank" })).rejects.toMatchObject({ message: "#19 is already LeBron's." });
@@ -93,6 +105,18 @@ describe("the Players section on Members", () => {
 		expect((await manager(`/players/${sam!.id}/remove`, form({ confirm: "yes" }))).headers.get("Location")).toBe("/manage?done=player-removed#players");
 		expect(await listPlayers(deps.db, B12)).toEqual([]);
 		expect(await (await manager("/manage?done=player-added")).text()).toContain("Player added.");
+	});
+
+	it("Add a player posts once however many taps; a second post that gets through still says it's added, logged once", async () => {
+		const deps = await emptySquad();
+		const manager = makeClient(deps);
+		expect(await (await manager("/manage")).text()).toContain('<form method="post" action="/players" class="playerform add" data-once>');
+		for (const res of [await manager("/players", form({ number: "7", name: "Sam" })), await manager("/players", form({ number: "7", name: "Sam" }))]) {
+			expect([res.status, res.headers.get("Location")]).toEqual([303, "/manage?done=player-added#players"]);
+		}
+		expect(await names(deps)).toEqual(["#7 Sam"]);
+		const logged = await deps.db.prepare("SELECT COUNT(*) AS n FROM admin_log WHERE team_id = ? AND action = 'player_added'").bind(B12).first<number>("n");
+		expect(logged).toBe(1);
 	});
 
 	it("shows the squad with how it's used, to team managers only", async () => {

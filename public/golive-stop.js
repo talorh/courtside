@@ -2,8 +2,9 @@
 // the game video, or (under a minute, the site's call) is thrown away as a test. The camera closes once it's recorded.
 import { endedEarly } from "./golive-saving.js";
 import { fillScreen } from "./golive-screen.js";
-import { onPhoneMinutes } from "./golive-status.js";
-import { api, withRetries } from "./upload-net.js";
+import { keptAtEnd } from "./golive-status.js";
+import { dropKept } from "./golive-kept.js";
+import { api, keepTrying } from "./upload-net.js";
 
 /**
  * `s`: the stream's pieces from golive.js ({ live, rec, phone, pause, media, mix, cam, saving, gameId,
@@ -23,11 +24,16 @@ export async function stopStream(s) {
 	// The phone's watch (golive-watch.js) has stopped, so a failure from here on goes to the site's Log straight away.
 	const tell = (what) => api(`/api/live/${s.gameId}/events`, { events: [{ s: 0, what: what.slice(0, 160), p: true }] }, undefined, { keepalive: true }).catch(warn);
 	// How it ended goes in the site's Log: End game tapped (the only way it ends; the site also takes "camera" from older
-	// pages). keptMinutes: what's still only on this phone, so the site waits for it before saving by itself; counted at
-	// the 2.5 Mbps asked, not the phone's own higher rate, so a few parts still to send count as a minute and it waits.
-	const body = { recordedSeconds: s.rec.recordedSeconds(), cause: "tapped", keptMinutes: onPhoneMinutes({ ...s.progress(), bytesPerMinute: undefined }) };
+	// pages). keptMinutes: what's still only on this phone, so the site waits for it before saving by itself.
+	const body = { recordedSeconds: s.rec.recordedSeconds(), cause: "tapped", keptMinutes: keptAtEnd(s.progress()) };
 	const answer = body.recordedSeconds < 60 ? await api(`/api/live/${s.gameId}/end`, body).catch((err) => warn(err) ?? null) : null;
-	if (!answer) withRetries(() => api(`/api/live/${s.gameId}/end`, body), warn).catch((err) => { warn(err); tell(`End game didn't reach the site: ${err.message ?? err}`); });
+	// Once the site has End game, the Saving screen can say the phone may go: the site waits for what's still on it. It's
+	// tried through any outage, as the recording's parts are, and stops only on the site's refusal.
+	const ended = answer ? Promise.resolve() : keepTrying(() => api(`/api/live/${s.gameId}/end`, body), warn);
+	ended.then(() => s.saving.ended(), (err) => { warn(err); tell(`End game didn't reach the site: ${err.message ?? err}`); });
+	// Every part in storage: the site is told nothing is left on the phone (no email, no day's wait), once it has End
+	// game, whose own count would otherwise land over it.
+	const allSent = () => ended.then(() => api(`/api/live/${s.gameId}/all-sent`, {}, undefined, { keepalive: true })).catch(warn);
 	try {
 		if (answer?.status === "test") {
 			s.rec.cancel();
@@ -37,11 +43,16 @@ export async function stopStream(s) {
 		await s.rec.stop(async () => {
 			await closeCamera();
 			s.saving.progress(s.progress());
-		});
+		}, allSent);
 		s.saving.saved(endedEarly());
 	} catch (err) {
 		// Failed before the recording stopped: the camera still closes, or it would cover what to do (Android full screen).
 		await closeCamera().catch((e) => warn(e));
+		// The site saved it by itself while this page was away (a locked phone): saved, maybe without its last moments.
+		if (err.code === "upload_done") {
+			await dropKept(s.gameId).catch(warn); // what this phone kept of it can't go up now
+			return void s.saving.saved(" The site saved it while this page was away, so the last moments of the game may not be in it.");
+		}
 		s.saving.failed(err);
 		tell(`End game's save failed: ${err.message ?? err}`);
 		throw err;

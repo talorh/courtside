@@ -125,14 +125,14 @@ export async function advanceClips(deps: TeamDeps) {
 		const state = await deps.stream.details(uid);
 		if (!state) {
 			// Stream no longer has it (deleted there by hand, say): failed, so it can be made again.
-			await setClipStatus(deps.db, deps.team.id, clip.id, "failed", "Stream no longer has this clip");
+			if (!(await setClipStatus(deps.db, deps.team.id, clip.id, "failed", "Stream no longer has this clip"))) return;
 			counts.clipsFailed++;
 		} else if (state.state === "ready" && state.readyToStream) {
-			await setClipStatus(deps.db, deps.team.id, clip.id, "ready");
+			if (!(await setClipStatus(deps.db, deps.team.id, clip.id, "ready"))) return;
 			counts.clipsReady++;
 			await requestHd(deps, uid, { clipId: clip.id });
 		} else if (state.state === "error") {
-			await setClipStatus(deps.db, deps.team.id, clip.id, "failed", state.errorReason || "Stream could not make this clip");
+			if (!(await setClipStatus(deps.db, deps.team.id, clip.id, "failed", state.errorReason || "Stream could not make this clip"))) return;
 			counts.clipsFailed++;
 		}
 	}, (c) => ({ clipId: c.id, videoId: c.videoId }));

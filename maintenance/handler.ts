@@ -20,7 +20,7 @@ interface Ports {
 // (OPEN_FILES in src/app/static-files.ts), written out here as this Worker builds alone (tests/maintenance checks they match).
 const SIGN_IN = new Set([
 	"/signin", "/signin/code", "/signin/access", "/signout", "/signin/whoami",
-	"/app.css", "/theme.js", "/signin.js", "/webapp.js", "/pull-refresh.js", "/signout.js", "/confirm.js", "/landing.js",
+	"/app.css", "/theme.js", "/signin.js", "/webapp.js", "/pull-refresh.js", "/signout.js", "/confirm.js", "/landing.js", "/go-back.js",
 	"/logo.png", "/favicon.png", "/favicon.ico", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
 	"/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/manifest.webmanifest", "/robots.txt",
 ]);

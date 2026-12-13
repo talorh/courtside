@@ -10,6 +10,14 @@ describe("upload routes", () => {
 		const next = await seedGame(deps, { startsAt: "2026-10-23T18:40", roundLabel: "10" });
 		expect(await (await makeClient(deps)("/upload")).text()).toContain(`<option value="${next}" selected>`);
 	});
+	it("says each game's tip-off, so two games against the same team on one day read differently", async () => {
+		const deps = createTestDeps();
+		const morning = await seedGame(deps, { startsAt: "2026-10-11T09:00", opponent: "Knox Raiders" });
+		const afternoon = await seedGame(deps, { startsAt: "2026-10-11T14:20", opponent: "Knox Raiders" });
+		const page = await (await makeClient(deps)("/upload")).text();
+		expect(page).toContain(`<option value="${morning}">Sun 11 Oct, 9:00am · vs Knox Raiders</option>`);
+		expect(page).toContain(`<option value="${afternoon}" selected>Sun 11 Oct, 2:20pm · vs Knox Raiders</option>`);
+	});
 	it("lists the latest game played first (picked), going back, then the games to come; none that have their video", async () => {
 		const deps = createTestDeps();
 		const older = await seedGame(deps, { startsAt: "2026-09-20T10:20", roundLabel: "7" });

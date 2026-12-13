@@ -61,9 +61,10 @@ may still be going up), a phone asked where to send a part in that time (${code(
 After an End game that left minutes on the phone, only the page that filmed it saves at once: from anywhere else Save
 says where they are (${code("elsewhere")}), and saves without them only when tapped again. Go live opens on the
 filmer's own game still to save, whatever day it was, and End season waits until the site has saved it. If nobody taps either, the
-5-minute job saves it by itself: half an hour after End game with nothing more from the phone (it had only its last
-parts to send), or after 24 quiet hours where End game said minutes of the game were still only on the phone
-(${code("live_streams.end_kept_minutes")}, from a weak signal: the parent may lock it, go home and not open Go live until
+5-minute job saves it by itself: half an hour after End game with nothing more from the phone (every part had gone),
+at once once R2 has it whole, or after 24 quiet hours where End game said minutes of the game were still only on the phone
+(${code("live_streams.end_kept_minutes")}; anything not yet sent, even the last bytes not cut into a part, counts as a
+minute, and the page clears it with ${code("all-sent")} once every part is in storage, after End game has landed; from a weak signal: the parent may lock it, go home and not open Go live until
 the next evening; an hour after that End game with nothing more from the phone, the 5-minute job emails the parent who
 filmed it what to do (no link, as a mail app opens one in a browser without those minutes; Go live opens on a filmer's own game still to save) and when it saves without them, once (${code("live_streams.kept_email_at")}, a ${code("kept_emailed")} Log line; a failed send is
 a problem, tried again next run; staging's goes to the admins)), or after 12 quiet hours where the page died mid-game with no End game, so a phone has the night to reach Wi-Fi or better signal. Each save's outcome is a ${code("live_save")} line in Workers Logs.</li>
@@ -76,7 +77,11 @@ phone's storage can't be read, Save saves nothing and says so, as saving would l
 in ${code("recording_segments")}, with its own upload in R2 beside the first). A game can have several.</li>
 <li><b>End game</b> completes every part. A part nothing reached R2 for is dropped, and if only one part has anything in
 it, that part is the video and nothing needs joining. Meanwhile the <b>Saving screen</b> fills the phone (${code("golive-saving.js")}; a
-reopened page's Save shows it too), with MB to go and minutes left at the last minute's speed, until Saved and Done.</li>
+reopened page's Save shows it too), with MB to go and minutes left at the last minute's speed, until Saved and Done.
+With minutes still on the phone it offers <b>Have to go?</b> only once End game has reached the site (until then the
+site isn't waiting for them, so it says to keep the page open). A phone locked meanwhile whose recording the site saved
+by itself says Saved when it comes back (its next part is refused as ${code("upload_done")}), noting the last moments
+may not be in it, and an End game that lands after the save is answered as ended, not as a problem.</li>
 <li><b>It takes about ten minutes longer.</b> A carried-on game is ready to watch about ten minutes longer after End
 game than one streamed in one go, as its parts are joined first.</li></ul>
 <h3>How the parts become one video</h3>
@@ -107,7 +112,9 @@ codec partway through, say) is the video encoded again, as a fallback, so the jo
 <li><b>A recording Stream refuses is repaired once.</b> If Stream can't process a Go live recording (the iPhone can write
 a frame with an impossible length, which makes Stream read the video as days long), the joiner copies it, as one part,
 into a fresh file, and Stream is asked again: the Log's Problems says so, and the ${code("video_joined")} line says it was
-repaired. The file Stream refused is kept until the repaired copy plays (or the video is deleted). Refused again, or
+repaired. That's so even once the recording played from its preview, if Stream's full encode fails afterwards: it goes
+back to processing, with no player or download, until the repaired copy plays. The file Stream refused is kept until
+the repaired copy plays (or the video is deleted). Refused again, or
 not repaired, the video fails as any does, Stream's reason first, with its ticket for the admins and its line in the
 Log. An upload, a phone's own file, isn't repaired.</li>
 <li><b>Every team gets its turn.</b> The joiner runs one join at a time for every team. Those waiting take turns by

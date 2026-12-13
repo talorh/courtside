@@ -8,6 +8,17 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 14 Dec 2026
+
+- [Fix] **Go live:** Two saves of a carried-on game at the same moment can no longer delete the game's video or keep only its last part, and a game is never thrown away as a test while its stored file holds more than a test could.
+- [Fix] **Go live:** A phone locked while Saving no longer shows Not saved for a game the site saved, End game keeps trying on a weak signal, a duplicated tab can't join another tab's recording, and the site no longer emails or waits a day when everything had already arrived.
+- [Fix] **Videos:** A game whose full-quality copy fails after its quick preview played is repaired or reported, not left looking ready, and a repaired game is never judged on its preview's length.
+- [Fix] **Clips:** A double tap on Save clip or Save note no longer makes two, and clip and note times can be typed on a phone.
+- [Fix] **Games:** The game page no longer reloads while a coach or team manager is typing, and the LIVE NOW bar and starred clips show the game's phase.
+- [Enhancement] **Look:** White words on the club's buttons and the red ones are easier to read, in the dark theme especially, whatever the club's colours.
+- [Fix] **Sign-in:** A Request access email to the admins no longer carries a stranger's links or text in its subject.
+- [Fix] **Pages:** A refused form offers Go back, and spreadsheets save through the share menu in the iPhone Home Screen app.
+
 ## 12 Dec 2026
 
 - [Enhancement] **Videos:** Games may be playable sooner, as Stream now plays a video from a quick preview first, and a game is marked ready within seconds of Stream finishing, not at the next 5-minute check.

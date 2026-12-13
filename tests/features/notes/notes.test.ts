@@ -15,6 +15,13 @@ async function setup() {
 }
 
 describe("coaches' notes", () => {
+	it("Save note posts once however many taps, and the time takes a colon on a phone's keyboard", async () => {
+		const { gameId, andrew } = await setup();
+		const page = await (await andrew(`/games/${gameId}`)).text();
+		expect(page).toMatch(new RegExp(`<form method="post" action="/games/${gameId}/notes" class="noteform" data-once>`));
+		expect(page).not.toContain('inputmode="numeric"');
+		expect(page).toContain('<script type="module" src="/xlsx-save.js"></script>');
+	});
 	it("coaches write and share notes, ordered by video time, clearly marked as coach-only", async () => {
 		const { gameId, andrew, ben } = await setup();
 		const res = await andrew(`/games/${gameId}/notes`, form({ at: "12:30", body: "Box out on free throws" }));
@@ -28,7 +35,7 @@ describe("coaches' notes", () => {
 		expect(page).toContain("Coaches only</span>");
 		expect(page).toContain("Nobody else sees these: not Watch only, Watch and film or team managers.");
 		expect(page).toContain('placeholder="Box out or else…"');
-		expect(page).toContain("Watching the video? Tap <b>Mark time</b> to use the moment it's up to. Or type a\ntime, like 3:42. For a note about the whole game, leave this blank.");
+		expect(page).toContain("Watching the video? Tap <b>Mark time</b> to use the moment it's up to. Or type a\ntime, like 3:42, or in seconds, like 222. For a note about the whole game, leave this blank.");
 		expect(page.indexOf("Save note")).toBeLessThan(page.indexOf("Press worked"));
 		expect(page.indexOf('<aside class="side">')).toBeLessThan(page.indexOf('id="notes"'));
 		expect(page).toContain('<div class="watch coaching">');
@@ -66,7 +73,7 @@ describe("coaches' notes", () => {
 		await ben(`/games/${gameId}/notes`, form({ at: "", body: "Talk to the ref" }));
 		await ben(`/games/${gameId}/notes`, form({ at: "2:05", body: "Press worked" }));
 		const page = await (await andrew(`/games/${gameId}`)).text();
-		expect(page).toContain(`<a class="btn cbexport" href="/games/${gameId}/notes.xlsx">Download for Excel</a>`);
+		expect(page).toContain(`<a class="btn cbexport" href="/games/${gameId}/notes.xlsx" data-xlsx>Download for Excel</a>`);
 		const res = await andrew(`/games/${gameId}/notes.xlsx`);
 		expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 		expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="saints-b12-1-[0-9-]+-[a-z0-9-]+-coaches-notes\.xlsx"$/);

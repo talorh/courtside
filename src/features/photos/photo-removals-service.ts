@@ -27,8 +27,7 @@ async function requireOpenPhotoRequest(deps: TeamDeps, requestId: number): Promi
 /** Deleting the photo also closes every open request for it (deletePhoto). */
 export async function deletePhotoForRequest(deps: TeamDeps, actor: Member, requestId: number): Promise<void> {
 	const photoId = await requireOpenPhotoRequest(deps, requestId);
-	await deletePhoto(deps, await requirePhoto(deps.db, deps.team.id, photoId), "removal_request", actor.id);
-	await logTeamChange(deps, actor.email, "photo_deleted", PHOTO_REMOVAL_ASKED);
+	if (await deletePhoto(deps, await requirePhoto(deps.db, deps.team.id, photoId), "removal_request", actor.id)) await logTeamChange(deps, actor.email, "photo_deleted", PHOTO_REMOVAL_ASKED);
 }
 
 export async function keepPhoto(deps: TeamDeps, actor: Member, requestId: number, note: string): Promise<void> {

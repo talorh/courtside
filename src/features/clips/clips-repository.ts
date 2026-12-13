@@ -60,10 +60,24 @@ export function insertPartClipWrite(db: D1Database, teamId: string, c: { videoSt
 		.bind(c.label, c.endSeconds, c.streamUid, c.createdBy, teamId, c.videoStreamUid);
 }
 
-export async function setClipStatus(db: D1Database, teamId: string, id: number, status: ClipStatus, reason: string | null = null): Promise<void> {
-	await db.prepare("UPDATE clips SET status = ?, failure_reason = ? WHERE team_id = ? AND id = ?").bind(status, reason, teamId, id).run();
+/** A processing clip made ready or failed: false when another run got there first or it was deleted meanwhile, so only
+ * the run that moved it on counts it and asks for more. */
+export async function setClipStatus(db: D1Database, teamId: string, id: number, status: Exclude<ClipStatus, "processing">, reason: string | null = null): Promise<boolean> {
+	return (await db.prepare("UPDATE clips SET status = ?, failure_reason = ? WHERE team_id = ? AND id = ? AND status = 'processing' AND deleted_at IS NULL")
+		.bind(status, reason, teamId, id).run()).meta.changes > 0;
 }
 
 /** To batch with closing its removal requests (clips-service.ts deleteClip). */
 export const softDeleteClipWrite = (db: D1Database, teamId: string, id: number, nowIso: string) => db
 	.prepare("UPDATE clips SET deleted_at = ? WHERE team_id = ? AND id = ? AND deleted_at IS NULL").bind(nowIso, teamId, id);
+
+/** Whether this member asked for this clip (the same video, start, end and label) since `sinceIso`: Save clip tapped twice.
+ * Another label is a clip of its own. A clip Stream is still making counts; a failed or deleted one doesn't, so it can be
+ * made again. */
+export async function clipAskedSince(db: D1Database, teamId: string,
+	c: { videoId: number; createdBy: number; startSeconds: number; endSeconds: number; label: string; sinceIso: string }): Promise<boolean> {
+	const row = await db.prepare(`SELECT 1 AS one FROM clips WHERE team_id = ? AND video_id = ? AND created_by = ? AND start_seconds = ? AND end_seconds = ?
+		AND label = ? AND part = 0 AND deleted_at IS NULL AND status <> 'failed' AND created_at > ? LIMIT 1`)
+		.bind(teamId, c.videoId, c.createdBy, c.startSeconds, c.endSeconds, c.label, c.sinceIso).first<number>("one");
+	return row !== null;
+}

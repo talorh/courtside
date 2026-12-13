@@ -22,8 +22,12 @@ const when = (iso: string) => formatGameDate(localTime(new Date(iso)));
 
 /** The sign-in page's own tickets: an access request, or an address whose emails bounce. Nobody signed in asked. */
 const fromSignIn = (t: Ticket) => (t.alertKind?.startsWith("access:") ? "access" : t.alertKind?.startsWith("bounced:") ? "bounced" : null);
-/** A line of the request, as the access form wrote it ("Name: Steph Curry"). */
-const asked = (t: Ticket, label: string) => new RegExp(`^${label}: (.+)$`, "m").exec(t.message)?.[1] ?? "";
+/** A line of the request as it was typed: quoted with its web addresses broken for the admins' email (`Name: "x[.]com"`),
+ * or, in an older request, as it was (`Name: Steph Curry`). The page escapes it, so it's text, never a link. */
+function asked(t: Ticket, label: string): string {
+	const line = new RegExp(`^${label}: (?:"(.*)"|(.+))$`, "m").exec(t.message);
+	return line?.[1]?.replaceAll("[.]", ".").replaceAll("[:]//", "://") ?? line?.[2] ?? "";
+}
 
 /** Who asked, their email to copy, and how to reach them: from the admin's own email, as the site never writes to them. */
 function signInPanel(t: Ticket, kind: "access" | "bounced"): SafeHtml {

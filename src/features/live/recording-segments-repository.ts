@@ -54,13 +54,16 @@ export async function deleteSegmentRows(db: D1Database, teamId: string, videoId:
 }
 
 /** A carried-on recording's first upload had nothing in it: its next whole segment is the video's own file and no
- * longer a segment. One write, so a failure between the two can't leave that file as both and joined to itself. */
-export async function promoteSegment(db: D1Database, teamId: string, videoId: number, n: number, r2Key: string): Promise<void> {
+ * longer a segment. One write, so a failure between the two can't leave that file as both and joined to itself. Only
+ * while the video is still uploading on `from`, the file this save read: false if another save has moved it on. */
+export async function promoteSegment(db: D1Database, teamId: string, videoId: number, n: number, r2Key: string, from: string): Promise<boolean> {
 	const [video] = await db.batch([
-		db.prepare("UPDATE videos SET r2_key = ? WHERE team_id = ? AND id = ?").bind(r2Key, teamId, videoId),
-		db.prepare("DELETE FROM recording_segments WHERE team_id = ? AND video_id = ? AND n = ?").bind(teamId, videoId, n),
+		db.prepare("UPDATE videos SET r2_key = ? WHERE team_id = ? AND id = ? AND r2_key = ? AND status = 'uploading' AND deleted_at IS NULL")
+			.bind(r2Key, teamId, videoId, from),
+		db.prepare("DELETE FROM recording_segments WHERE team_id = ? AND video_id = ? AND n = ? AND EXISTS (SELECT 1 FROM videos WHERE team_id = ? AND id = ? AND r2_key = ?)")
+			.bind(teamId, videoId, n, teamId, videoId, r2Key),
 	]);
-	assertChanged(video!, "video");
+	return video!.meta.changes > 0;
 }
 
 /** The joined file (or the one part kept) is the video's original now, the join's bookkeeping is over and its

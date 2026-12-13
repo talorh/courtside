@@ -18,16 +18,18 @@ export function minutesLeft(samples, toGo) {
 	return Math.max(1, Math.ceil(toGo / ((last.sent - first.sent) / (last.at - first.at)) / 60_000));
 }
 
-/** The words for the progress of End game's save (golive-rec.js's progress): { nums, body }, as HTML. */
-export function savingWords(p, minutes) {
+/** The words for the progress of End game's save (golive-rec.js's progress): { nums, body }, as HTML. `ended`: End
+ * game has reached the site, so it waits for what's still on the phone and the filmer may go. */
+export function savingWords(p, minutes, ended = false) {
 	const toGo = p.waitingBytes + (p.earlierBytes ?? 0);
 	const nums = toGo > 0 ? `${mb(toGo)} to go${minutes ? `, about ${minutesWord(minutes)} at this speed` : ""}.` : "Finishing…";
 	// What's still to send is only on this phone (kept there if the page closes). End game told the site so, and it
 	// waits 24 hours for them before saving what reached it by itself (recording-save-service.ts).
 	const behind = onPhoneMinutes({ waitingBytes: p.waitingBytes, earlierBytes: p.earlierBytes, bytesPerMinute: p.bytesPerMinute });
-	const body = behind >= BEHIND_MINUTES
-		? `About ${minutesWord(behind)} of the game are still only on this phone. On Wi-Fi it's quicker. <b>Have to go?</b> They stay on this phone: within 24 hours of End game, open Go live on this phone, in this browser, and tap <b>Save what was recorded</b>. They're sent first.`
-		: "Nearly there. Keep the phone unlocked until it says Saved.";
+	const left = `About ${minutesWord(behind)} of the game are still only on this phone. On Wi-Fi it's quicker.`;
+	const body = behind < BEHIND_MINUTES ? "Nearly there. Keep the phone unlocked until it says Saved."
+		: ended ? `${left} <b>Have to go?</b> They stay on this phone: within 24 hours of End game, open Go live on this phone, in this browser, and tap <b>Save what was recorded</b>. They're sent first.`
+			: `${left} End game hasn't reached the site yet: keep this page open until it says Saved.`;
 	return { nums, body };
 }
 
@@ -46,7 +48,7 @@ export function savingScreen(card) {
 	};
 	// Saved, failed or a test is the last word: nothing after it (a progress update, or show() from a camera slow to
 	// leave full screen) puts "Saving the video" back.
-	let finished = false, samples = [], lastSent = null;
+	let finished = false, samples = [], lastSent = null, ended = false, last = null;
 	const finish = (heading, leadText, button, onDone) => {
 		find(); up();
 		finished = true;
@@ -88,10 +90,13 @@ export function savingScreen(card) {
 			const sent = p.sentBytes ?? 0;
 			if (lastSent !== null && sent > lastSent) samples = samples.concat({ at: Date.now(), sent }).slice(-RATE_PARTS);
 			if (lastSent === null || sent > lastSent) lastSent = sent;
-			const words = savingWords(p, minutesLeft(samples, p.waitingBytes + (p.earlierBytes ?? 0)));
+			last = p;
+			const words = savingWords(p, minutesLeft(samples, p.waitingBytes + (p.earlierBytes ?? 0)), ended);
 			nums.textContent = words.nums;
 			text.innerHTML = words.body;
 		},
+		/** End game has reached the site: the words say the filmer may go, now and from here on. */
+		ended() { ended = true; if (last) screen.progress(last); },
 		/** A reopened page's Save: with `p` ({ sent, count }), sending what the phone kept (golive-kept.js); without,
 		 * why the site is waiting (golive-ask.js). */
 		sending(words, p) {

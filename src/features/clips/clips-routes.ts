@@ -3,6 +3,7 @@ import { HttpError, conflict, forbidden } from "../../app/errors.ts";
 import { jsonOk, redirect } from "../../app/respond.ts";
 import type { RequestCtx, Router } from "../../app/router.ts";
 import { hdDownloadUrl } from "../../platform/stream-tokens.ts";
+import { formatDuration } from "../../shared/time.ts";
 import { idParam, parseForm } from "../../shared/validation.ts";
 import { downloadBaseName, slug } from "../games/game-format.ts";
 import { requireGame } from "../games/games-service.ts";
@@ -10,11 +11,14 @@ import { logMediaDownloads } from "../videos/downloads-repository.ts";
 import { requireVideo } from "../videos/watch-service.ts";
 import { logClip } from "./clip-log.ts";
 import { deleteClipForRequest, keepClip, requestClipRemoval } from "./clip-removals-service.ts";
-import { canDeleteClip, canEditClip, clipFormSchema, clipPlayersSchema, createClip, deleteClip, requireClip, saveClipPlayers } from "./clips-service.ts";
+import { canDeleteClip, canEditClip, clipFormSchema, clipPlayersSchema, createClip, deleteClip, parseClock, requireClip, saveClipPlayers } from "./clips-service.ts";
+import { clipAskedSince } from "./clips-repository.ts";
 import type { Team } from "../teams/team.ts";
 import { teamCopy } from "../teams/team-copy.ts";
 
 const LINK_TTL_SECONDS = 3600;
+/** The same clip asked for again this soon by the same person is Save clip tapped twice, not a second clip. */
+const REPEAT_MS = 60_000;
 const reasonSchema = z.object({ reason: z.string().trim().max(500).default("") });
 const noteSchema = z.object({ note: z.string().trim().max(500).default("") });
 const PREPARING = "The clip's MP4 is still being made. It's usually ready a few minutes after the clip. Please try again shortly.";
@@ -45,7 +49,12 @@ export function registerClipRoutes(router: Router): void {
 	router.post("/videos/:id/clips", "watcher", async ({ req, params, member, deps }) => {
 		const form = await parseForm(req, clipFormSchema, ["players"]);
 		const video = await requireVideo(deps.db, deps.team.id, idParam(params.id, "Video"));
-		await createClip(deps, member, video, form);
+		// A second tap that got through answers as the first did, with no second clip.
+		// Its label as createClip saves it: an unlabelled clip is named by its start time.
+		const startSeconds = parseClock(form.start, "Start"), label = form.label || `Highlight at ${formatDuration(startSeconds)}`;
+		const asked = { videoId: video.id, createdBy: member.id, startSeconds, endSeconds: parseClock(form.end, "End"), label,
+			sinceIso: new Date(deps.now().getTime() - REPEAT_MS).toISOString() };
+		if (!(await clipAskedSince(deps.db, deps.team.id, asked))) await createClip(deps, member, video, form);
 		return redirect(`/games/${video.gameId}?done=clip`);
 	});
 

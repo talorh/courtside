@@ -70,14 +70,15 @@ export function clipsPanel(clips: ClipCard[], gameId: number, currentId: number 
 	return html`<div class="panel clips"><div class="eyebrow">Highlight clips</div>${hint}${clips.length ? html`<ul class="cliplist">${clips.map((c) => clipRow(c, gameId, currentId, member, players, stars))}</ul>` : empty}</div>`;
 }
 
-/** Clip maker (any member). Works by typing times; watch.js adds Mark buttons that read the player's position. */
+/** Clip maker (any member). Works by typing times; watch.js adds Mark buttons that read the player's position. The times
+ * take the phone's usual keyboard: a number pad has no colon on an iPhone. Save clip posts once (confirm.js, data-once). */
 export function clipMaker(videoId: number, players: Player[]): SafeHtml {
 	const time = (name: string, label: string) => html`<label>${label}<span class="markrow">
-<input name="${name}" id="clip-${name}" type="text" inputmode="numeric" placeholder="m:ss" pattern="[0-9:]{1,8}" required>
+<input name="${name}" id="clip-${name}" type="text" placeholder="m:ss" pattern="[0-9:]{1,8}" required>
 <button class="btn quiet mark" type="button" data-mark="clip-${name}" hidden>Mark ${name}</button></span></label>`;
 	return html`<details class="panel" open><summary class="eyebrow">Make a highlight clip</summary>
-<form method="post" action="/videos/${videoId}/clips" class="clipmaker">
-<p class="small">Play the game, tap <b>Mark start</b> at the moment, then <b>Mark end</b>. Or type the times. Clips are 3 seconds to 5 minutes, and everyone in the team can watch and download them. Tick who's in it for their end-of-season reel. To take down one you made, tap Delete under it; for anyone else's, tap Ask to remove.</p>
+<form method="post" action="/videos/${videoId}/clips" class="clipmaker" data-once>
+<p class="small">Play the game, tap <b>Mark start</b> at the moment, then <b>Mark end</b>. Or type the times, like 3:42, or in seconds, like 222. Clips are 3 seconds to 5 minutes, and everyone in the team can watch and download them. Tick who's in it for their end-of-season reel. To take down one you made, tap Delete under it; for anyone else's, tap Ask to remove.</p>
 <div class="clipgrid">${time("start", "Start")}${time("end", "End")}</div>
 <label>Label<input name="label" type="text" maxlength="80" placeholder="Q4, the comeback"></label>
 ${playerPicker(players)}

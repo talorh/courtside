@@ -74,7 +74,11 @@ turns it back on. The choice is kept on that device in its browser's storage unt
 the Log notes it when it's first seen or changes, and Insights counts them.</li>
 <li><b>On a phone's Home Screen</b> the site opens full screen like an app, on a green launch screen. A page can be
 pulled down to refresh, except mid Go live, mid upload or while photos are being added. Go live opens in Safari or
-Chrome instead, as a phone locked for a moment in the Home Screen app can lose its microphone for good.</li></ul>
+Chrome instead, as a phone locked for a moment in the Home Screen app can lose its microphone for good. Export to
+Excel and a game's coaches' notes go through the share menu in the app, not a download.</li>
+<li><b>Pages that check by themselves</b> (a game whose video is on its way, Notifications) reload on their timer, but
+the reload waits while someone is filling in a form on it (a field in use or changed, or a delete's question open), and
+while the page is out of sight (${code("public/page-refresh.js")}). The live player's reload at full time waits the same way.</li></ul>
 <h3>Notifications</h3>
 <p>For team managers: what's uploading, processing or waiting for its HD MP4 now, and the last 30 days of uploads,
 videos ready or failed, HD copies ready, clips and removal requests, refreshed every 2 minutes. It's read from the

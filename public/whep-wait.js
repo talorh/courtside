@@ -1,19 +1,21 @@
 // Game page, live player: what a family sees when the picture stops. The stream may have ended (the page moves on to
 // say so, and to the saved video later), or the filming phone's page died or lost its signal (a card over the last
 // frame says the stream will resume). A picture the family paused isn't stopped: no card, and a tap plays it.
+import { midForm } from "./form-busy.js";
 
 /**
  * The live page doesn't reload itself (that would cut the picture and the sound), so this asks for the page again:
  * when it no longer has a live player (the stream has ended, or the game's video is ready), it reloads to show that.
  * It asks once a minute, when the page is looked at again, and whenever the returned check is called (the picture
- * froze). Signed out or offline, it leaves the page as it is.
+ * froze). Signed out or offline, it leaves the page as it is, and while a coach or team manager is part way through a
+ * form on it (a note, the score) it waits for the next check.
  */
 export function reloadWhenOver(page = () => fetch(location.href, { headers: { Accept: "text/html" }, redirect: "manual" }), reload = () => location.reload()) {
 	const check = async () => {
 		if (document.hidden) return;
 		try {
 			const res = await page();
-			if (res.ok && !(await res.text()).includes("data-live-player")) reload();
+			if (res.ok && !(await res.text()).includes("data-live-player") && !midForm()) reload();
 		} catch (err) {
 			console.warn(`live player: ${err}`);
 		}

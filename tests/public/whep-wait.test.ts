@@ -21,7 +21,9 @@ class FakeVideo {
 	fire(type: string) { for (const fn of this.on.get(type) ?? []) fn(); }
 }
 let shown: (() => void) | null = null;
-const page = (hidden: boolean) => ({ querySelector: () => null, hidden, addEventListener: (type: string, fn: () => void) => { if (type === "visibilitychange") shown = fn; } });
+let fields: Array<{ tagName: string; value: string; defaultValue: string }> = [];
+const page = (hidden: boolean) => ({ querySelector: () => null, querySelectorAll: () => fields, activeElement: null, hidden,
+	addEventListener: (type: string, fn: () => void) => { if (type === "visibilitychange") shown = fn; } });
 
 async function load(hidden = false): Promise<Whep> {
 	vi.stubGlobal("document", page(hidden));
@@ -67,6 +69,17 @@ describe("a family's live player once the stream is over", () => {
 		await vi.advanceTimersByTimeAsync(60_000);
 		expect(asked).not.toHaveBeenCalled();
 		expect(reload).not.toHaveBeenCalled();
+	});
+	it("waits for a coach part way through a note before moving on, then moves on", async () => {
+		const { reloadWhenOver } = await load();
+		const reload = vi.fn();
+		fields = [{ tagName: "TEXTAREA", value: "Box out", defaultValue: "" }];
+		const check = reloadWhenOver(async () => new Response("<b>The live stream has ended</b>"), reload);
+		await check();
+		expect(reload).not.toHaveBeenCalled();
+		fields = [];
+		await check();
+		expect(reload).toHaveBeenCalledTimes(1);
 	});
 	it("checks at once when asked (the picture froze), and when the page is looked at again", async () => {
 		const { reloadWhenOver } = await load();

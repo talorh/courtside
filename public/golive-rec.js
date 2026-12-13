@@ -26,7 +26,7 @@ const sortedParts = (etags) => Object.entries(etags).map(([n, etag]) => ({ partN
  * any `why` holds it (a break, the camera away), and paused time is left out of the video and of recordedSeconds().
  * quietFor(): ms since the phone handed over some recording (an empty piece isn't any) or carried on after a hold;
  * state(): the recorder's own. stop() calls onRecorded(totalParts) as soon as the recording itself has stopped (the
- * camera can close), and resolves once the video is complete.
+ * camera can close), onAllSent() once every part is in storage, and resolves once the video is complete.
  */
 export function record(media, { videoId, partSize, mime, gameId, segment = 1, minutesBefore = 0 }, { onProgress, hint, onFatal, onStopped }) {
 	const state = { videoId, partSize, etags: {}, segment, minutesBefore };
@@ -40,7 +40,7 @@ export function record(media, { videoId, partSize, mime, gameId, segment = 1, mi
 	// How long it has recorded, pauses left out (End game tells the site, for its under-a-minute test rule).
 	let recordedMs = 0, runningSince = Date.now();
 	const holds = new Set();
-	let beforeComplete = Promise.resolve(); // what an earlier page kept, still going up (golive-recover.js)
+	let beforeComplete = Promise.resolve(), earlierFailed = false; // what an earlier page kept, still going up (golive-recover.js)
 	const recordedSeconds = () => Math.round((recordedMs + (runningSince === null ? 0 : Date.now() - runningSince)) / 1000);
 	// This phone's own rate (Safari records well above the 2.5 Mbps asked), once there's a minute of it: what the bytes
 	// still on the phone are worth in minutes, here and on the next page (the note).
@@ -112,7 +112,7 @@ export function record(media, { videoId, partSize, mime, gameId, segment = 1, mi
 		 * Its left() counts in the progress, reported at once and again when it settles (sent, or refused: nothing more). */
 		before(sending) {
 			earlierLeft = sending.left ?? earlierLeft;
-			beforeComplete = sending.catch((err) => console.warn(`earlier part: ${err}`)).finally(() => { earlierLeft = () => 0; report(); });
+			beforeComplete = sending.catch((err) => { earlierFailed = true; console.warn(`earlier part: ${err}`); }).finally(() => { earlierLeft = () => 0; report(); });
 			report();
 		},
 		quietFor: () => Date.now() - lastChunkAt,
@@ -126,7 +126,7 @@ export function record(media, { videoId, partSize, mime, gameId, segment = 1, mi
 			forget(key);
 			kept.clear();
 		},
-		async stop(onRecorded) {
+		async stop(onRecorded, onAllSent) {
 			stopping = true;
 			clearInterval(nudge);
 			if (recorder.state !== "inactive") {
@@ -144,11 +144,11 @@ export function record(media, { videoId, partSize, mime, gameId, segment = 1, mi
 			await sender.idle();
 			if (sender.failed()) throw sender.failed();
 			if (next === 1) throw new Error("Nothing was recorded.");
-			// iPhone labels the video as turned (golive-upright.js): part 1 is fixed and sent again once recording has
-			// stopped, so nothing reads the recording while the phone is still making it.
+			await beforeComplete;
+			// iPhone labels the video as turned (golive-upright.js): part 1 is fixed and sent again now it has stopped.
 			const fixed = await upright(first);
 			if (fixed !== first) state.etags[1] = await sender.upload(1, fixed);
-			await beforeComplete;
+			if (!earlierFailed) onAllSent?.(); // every part, fixed part 1 too, is in storage: nothing is only on this phone now
 			await keepTrying(() => api(`/api/uploads/${videoId}/complete`, { parts: sortedParts(state.etags), segment }), hint);
 			forget(key);
 			kept.clear();

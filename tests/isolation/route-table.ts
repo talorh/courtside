@@ -53,6 +53,7 @@ export const ROUTES: RouteCase[] = [
 	post("/api/live/:gameId/save", (s) => `/api/live/${s.gameId}/save`, () => json({})),
 	post("/api/live/:gameId/continue", (s) => `/api/live/${s.gameId}/continue`, (s) => json({ videoId: s.videoId, mimeType: "video/mp4" })),
 	post("/api/live/:gameId/end", (s) => `/api/live/${s.gameId}/end`, () => json({})),
+	post("/api/live/:gameId/all-sent", (s) => `/api/live/${s.gameId}/all-sent`, () => json({})),
 	post("/live/:gameId/app", (s) => `/live/${s.gameId}/app`), post("/live/:gameId/camera", (s) => `/live/${s.gameId}/camera`),
 	post("/live/:gameId/app-stop", (s) => `/live/${s.gameId}/app-stop`, () => form({ confirm: "yes" })),
 	post("/api/live/:gameId/app-status", (s) => `/api/live/${s.gameId}/app-status`, () => json({})),

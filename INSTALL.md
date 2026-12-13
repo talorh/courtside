@@ -127,7 +127,7 @@ The agent fills both from your answers:
 | The month your season starts | `seasonStartMonth` | 10 |
 | The English you write | `english` | Australian |
 | Your currency, for the Costs page | `currency` | AUD, Australian dollars, 1.42 to the US dollar |
-| Four colours: the deep bar colour, the button colour, its darker ink, its pale tint; and a dark-mode set | `colors` | The example file shows the shape |
+| Four colours: the deep bar colour, the button colour, its darker ink, its pale tint; and a dark-mode set (where white words would be hard to read on your button colour, buttons use a darker shade of it by themselves) | `colors` | The example file shows the shape |
 | Where your state body's child safety standards are | `childSafety` | A name and a link |
 | Your domain: one of its own (recommended), or a subdomain of the club's domain (section 8) | `domain` | saints.example; or courtside.yourclub.org |
 | The Cloudflare zone it's in: the domain itself, or for a subdomain the club's domain | `zone` | saints.example; or yourclub.org |

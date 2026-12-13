@@ -4,6 +4,7 @@ import { findActiveMemberByEmail } from "../../helpers/members.ts";
 import { startUpload } from "../../../src/features/videos/upload-service.ts";
 import { getActiveVideoForGame, getVideo } from "../../../src/features/videos/videos-repository.ts";
 import { runSync } from "../../../src/jobs/sync-videos.ts";
+import { FetchBudgetSpent } from "../../../src/platform/fetch-budget.ts";
 import { form, jsonBody, makeClient } from "../../helpers/app.ts";
 import { createTestDeps } from "../../helpers/fakes.ts";
 import { seedGame, seedVideo } from "../../helpers/seed.ts";
@@ -88,6 +89,26 @@ describe("Stream refusing the HD copy request as a video or clip becomes ready",
 			console.warn = warn;
 		}
 		expect(await deps.db.prepare("SELECT status FROM clips").first<string>("status")).toBe("ready");
+	});
+	it("a run whose outside calls are used up isn't a Stream problem: no warning, nothing in Problems, and the next run asks", async () => {
+		const deps = createTestDeps();
+		await seedVideo(deps, { gameId: await seedGame(deps), status: "processing", streamUid: "u1" });
+		deps.stream.videos.set("u1", { readyToStream: true, state: "ready", errorReason: "", durationSeconds: 2400 });
+		const ask = deps.stream.generateDownload.bind(deps.stream);
+		deps.stream.generateDownload = () => Promise.reject(new FetchBudgetSpent());
+		const warned: string[] = [];
+		const warn = console.warn;
+		console.warn = (line: string) => void warned.push(line);
+		try {
+			expect(await runSync(deps)).toMatchObject({ ready: 1 });
+		} finally {
+			console.warn = warn;
+		}
+		expect(warned.map((l) => JSON.parse(l).event)).not.toContain("hd_request_failed");
+		expect(await deps.db.prepare("SELECT COUNT(*) AS n FROM problems WHERE team_id = ?").bind(deps.team.id).first("n")).toBe(0);
+		deps.stream.generateDownload = ask;
+		await runSync(deps);
+		expect(deps.stream.downloads.get("u1")).toBe("inprogress");
 	});
 });
 

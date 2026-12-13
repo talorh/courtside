@@ -92,3 +92,7 @@ export const listVideosAwaitingHd = (db: D1Database, teamId: string) =>
 export async function notePartsAsked(db: D1Database, teamId: string, id: number, nowIso: string): Promise<void> {
 	await db.prepare("UPDATE videos SET parts_asked_at = ? WHERE team_id = ? AND id = ?").bind(nowIso, teamId, id).run();
 }
+
+/** Why the video was deleted, deleted or not (null while it's on the site, or if there's no such video). */
+export const deletedReason = async (db: D1Database, teamId: string, id: number): Promise<string | null> =>
+	(await db.prepare("SELECT deleted_reason FROM videos WHERE team_id = ? AND id = ?").bind(teamId, id).first<string | null>("deleted_reason")) ?? null;

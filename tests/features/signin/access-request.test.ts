@@ -5,6 +5,8 @@ import { buildAdminRouter } from "../../../src/features/admin/admin-routes.ts";
 import { getHold, signInFigures } from "../../../src/auth/sign-in-codes-repository.ts";
 import { LIMITS } from "../../../src/auth/sign-in-limits.ts";
 import { requestCode } from "../../../src/auth/sign-in-service.ts";
+import type { Ticket } from "../../../src/features/admin/support-desk-repository.ts";
+import { messageEmail } from "../../../src/features/admin/support-emails.ts";
 import { ACCESS_PER_HOUR } from "../../../src/features/signin/access-service.ts";
 import { MANAGER } from "../../helpers/app.ts";
 import { createTestDeps, type TestDeps } from "../../helpers/fakes.ts";
@@ -48,10 +50,38 @@ describe("Request access, from the sign-in page", () => {
 		const page = await text(await ask(deps, {}));
 		expect(page).toContain("Request sent");
 		expect(await tickets(deps)).toEqual([{ source: "site", team_id: null, alert_kind: "access:steph@example.com", title: "Access request: Steph Curry, Saints B12.1", topic: "members", contact: "steph@example.com", status: "new" }]);
-		expect(deps.email.sent.map((e) => e.subject)).toEqual(["Courtside: Access request: Steph Curry, Saints B12.1 (#1)"]);
+		expect(deps.email.sent.map((e) => e.subject)).toEqual(["Courtside: Access request (#1)"]);
 		expect(deps.email.sent[0]!.to).toEqual([MANAGER]);
-		expect(deps.email.sent[0]!.text).toContain("Email: steph@example.com");
+		expect(deps.email.sent[0]!.text).toContain('Name: "Steph Curry"\nTeam: "Saints B12.1"\nEmail: steph@example[.]com');
+		expect(deps.email.sent[0]!.text).toContain("add steph@example[.]com to the team's list");
 		expect(deps.turnstile.calls).toEqual([{ token: "tok", ip: "1.2.3.4", hostname: "saints.example" }]);
+	});
+
+	it("emails the admins nothing a stranger typed in its subject, says who typed the rest, and breaks any web address in it", async () => {
+		const deps = createTestDeps();
+		vi.spyOn(console, "log").mockImplementation(() => {});
+		await ask(deps, { name: "Urgent: sign in at https://saints.example.evil.example/login", team: "Reset at www.evil.example or evil。example" });
+		const [mail] = deps.email.sent;
+		expect(mail!.subject).toBe("Courtside: Access request (#1)");
+		expect(mail!.text).toContain("isn't signed in");
+		expect(mail!.text).toContain('Name: "Urgent: sign in at https[:]//saints[.]example[.]evil[.]example/login"');
+		expect(mail!.text).toContain('Team: "Reset at www[.]evil[.]example or evil[.]example"');
+		// The one link left is the site's own, to the ticket.
+		expect(mail!.text.match(/:\/\//g)).toEqual(["://"]);
+		expect(mail!.text).toContain("The ticket: https://saints.example/admin/support/1");
+		expect(mail!.text).not.toMatch(/evil[.。]example/);
+	});
+
+	it("refuses an address that's a web link in disguise, which the members' own check lets through", async () => {
+		const deps = createTestDeps();
+		vi.spyOn(console, "log").mockImplementation(() => {});
+		const res = await ask(deps, { email: "https://saints.example.evil.example/signin?next=@x.co" });
+		expect(res.status).toBe(400);
+		expect(await text(res)).toContain("That isn't an email address.");
+		expect(await tickets(deps)).toEqual([]);
+		expect(deps.email.sent).toEqual([]);
+		// Plain addresses still go, apostrophes and plus signs included.
+		expect(await text(await ask(deps, { email: "O'Neal+saints@mail.example.com.au" }))).toContain("Request sent");
 	});
 
 	it("takes one open request an address, says an address on a list can sign in, and asks for what's missing", async () => {
@@ -89,6 +119,16 @@ describe("Request access, from the sign-in page", () => {
 		expect(answers.filter((r) => r.status === 200)).toHaveLength(ACCESS_PER_HOUR);
 		expect(answers.filter((r) => r.status === 429)).toHaveLength(15 - ACCESS_PER_HOUR);
 		expect(await tickets(deps)).toHaveLength(ACCESS_PER_HOUR);
+	});
+});
+
+describe("an access request's later emails to the admins", () => {
+	it("call it an access request, never by the name and team a stranger typed", () => {
+		const ticket = { id: 7, source: "site", kind: "support", alertKind: "access:steph@example.com", title: "Access request: see https://evil.example", member: null, team: null } as unknown as Ticket;
+		const given = messageEmail("https://saints.example", ticket, { emailTo: "admin", adminEmail: MANAGER, memberName: null } as never);
+		const urgent = messageEmail("https://saints.example", ticket, { emailTo: "admins", memberName: null, body: "Still waiting." } as never);
+		for (const mail of [given, urgent]) expect(`${mail.subject}\n${mail.text}`).not.toContain("evil");
+		expect(given.subject).toBe("Support #7 is yours: Access request");
 	});
 });
 

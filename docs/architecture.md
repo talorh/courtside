@@ -188,7 +188,12 @@ flowchart TD
  Ask your team manager, or raise an access request here") opens a form for a name, a team and an email, behind the
  same Turnstile check. It opens one of the support desk's own tickets (`source` 'site', `alert_kind`
  `access:<email>`, topic members, title "Access request: <name>, <team>", `contact` the address), emailed to the
- admins as every ticket is. The unique index on open site tickets makes it one open request an address; an address on
+ admins as every ticket is. The email never carries what a stranger typed in its subject ("<site name>: Access request
+ (#<id>)", `support-emails.ts` `mailTitle`, for its later emails too), and its text says the name and team were typed
+ by someone not signed in, quoted, with `://` and a dot before a letter broken (`https[:]//x[.]example`), and the
+ address too, so a mail app makes no link of them. The ticket's page shows them whole again, escaped, and Copy email
+ gives the real address. The form takes only a plain address (`PLAIN_EMAIL`, stricter than the members' `isEmail`).
+ The unique index on open site tickets makes it one open request an address; an address on
  a list is told to sign in; ten an hour for the whole site, then a 429 (counted in the statement that makes the
  ticket, so requests sent together can't all pass it). Every try is a row in `sign_in_events` of its
  own kind, `access` (the address as the sign-in stores it, masked if it isn't one; the admin Log shows them), and past
@@ -255,6 +260,10 @@ the app, and in Safari or Chrome.
  the screen on (Go live from Start camera to Saved, an upload, photos being added), and never while the camera fills
  the screen. With no address bar, back or reload button in the app, this is what makes "Reload the page" messages
  work. The not-a-member page, which has no top bar, has a Try again button.
+- **Pages that check by themselves** (a game whose video is on its way, Notifications: `refreshSeconds` in
+ `ui/layout.ts`) reload from `public/page-refresh.js`, never while someone is part way through a form on the page (a
+ field has the focus or has been changed: `public/form-busy.js`), so a coach's note isn't wiped out. The live player's
+ reload at the end of a stream (`whep-wait.js`) waits the same way. With scripts off, a `<noscript>` refresh does it.
 - **Cookies**: on an iPhone the app keeps its cookies and storage apart from Safari's (iOS copies Safari's cookies once,
  when it's added). It may ask for a code the first time, and keeps its own "carry on" positions and upload progress.
  The sign-in page is the site's own, so the app stays where it is.
@@ -339,7 +348,10 @@ sequenceDiagram
 
 - **Go live:** `POST /api/live/:gameId/browser` opens the input and starts a recording upload (an ordinary `uploading`
  video, `Live <date>.mp4|webm`), linked on `live_streams.recording_video_id`, one at a time per game. The page sends a
- one-off `attempt` id (it's in the R2 key), so asking again after a lost answer gets the same recording. The browser
+ one-off `attempt` id (it's in the R2 key), so asking again after a lost answer gets the same recording. It's kept for
+ the game in the tab's sessionStorage until the answer comes (`golive-attempt.js`), and the filmer's card names its
+ recording's attempt (`data-attempt`), so a page reloaded after a lost answer goes on with Go live, not the recover
+ card. The browser
  sends the live picture by WHIP to the input's `webRTC.url` (capped at 1.5 Mbps) and records with `MediaRecorder`
  (MP4/H.264, or WebM; 2.5 Mbps) not the camera itself but a mix of it (`golive-mixer.js`): the preview drawn onto a
  canvas each frame (`requestVideoFrameCallback`, else each screen refresh) and the microphone through Web Audio, whose
@@ -379,7 +391,9 @@ sequenceDiagram
  saved (`closeBrowserLive`, `live_saved`). A recording under 60 seconds that slipped past (Stop didn't reach the server,
  or a pause) is dropped after processing instead (`dropShortTest`), but only once Stream has made every quality level
  (`pctComplete` 100) or an hour has passed, so a preview's length never deletes a recording; until then it stays
- processing. A carried-on recording never is: its segments' rows are
+ processing. Nor is one whose file in R2 is over two 8 MiB parts, or missing (`originals.size`), End game's own
+ storage rule, so Stream's length alone never deletes a game; and the queue and the cron both dropping it delete it
+ once (the second stops quietly). A carried-on recording never is: its segments' rows are
  gone by then (joined, or the first part kept), so `videos.carried_on_at`, set with its first later segment
  (`insertSegment`), says so, and a first part kept that's under a minute stays the game video. The site still takes `cause: "camera"` from pages
  older than Resume camera.
@@ -460,8 +474,16 @@ sequenceDiagram
  Save says "Checking what's on this phone…" at once, then "Saving…" with a progress bar, and asks before the page is
  left where the browser allows it (`beforeunload`; iPhone Safari doesn't ask). Minutes still on the phone are shown at
  the phone's own rate (`bytesPerMinute`, in the progress and the note, after a minute's recording; an iPhone records at
- about 4.5 Mbps whatever the 2.5 Mbps asked), but End game's `keptMinutes` stays at 2.5 Mbps, as before, so the
- site waits its 24 hours once about 20 MB or more is still on the phone.
+ about 4.5 Mbps whatever the 2.5 Mbps asked), but End game's `keptMinutes` stays at 2.5 Mbps, and any part still
+ waiting to go, or the last bytes not yet cut into one, counts as at least a minute (`keptAtEnd`), so the site waits
+ its 24 hours, not half an hour, for anything left on the phone. Once every part is in storage, and End game has
+ landed (it writes its count only once), the page posts `/api/live/:gameId/all-sent` (keepalive; the filmer only),
+ which clears `end_kept_minutes`: no email and no day's wait. A recording R2 already has whole is saved on the next
+ run, whatever the wait. End game itself is retried with `keepTrying`, through any outage, stopping only on a
+ refusal. The Saving screen offers Have to go? only once End game has reached the site. A phone locked while it
+ saved, whose recording the site has since saved by itself, has its next part refused as `upload_done` (409) and says
+ Saved, noting the last moments may not be in it; End game's background request landing after the save is answered
+ `ended`, not 404.
  Families' player (`whep.js`, `whep-wait.js`) asks the game's page whether the stream is over once no frame has come
  for 3 seconds, and again every 5 seconds for the first 20 (and every minute, and when the page is looked at
  again): End game reloads it to the Full time card within seconds. Otherwise, from 5 seconds
@@ -662,6 +684,12 @@ it still goes to Files and the page says how to move it to Photos. In the Home S
 `/api/videos/:id/download/hd` gives its link (logged as a download, like the link's own route), and the button becomes
 Open in Safari: a real link a tap opens there, with no sign-in needed as the link is signed. Computers and Android
 phones keep plain downloads.
+
+The spreadsheets (the Roster's Export to Excel, a game's coaches' notes, the season pack's roster) are behind the
+sign-in, so Safari couldn't open them for the app. In the Home Screen app on an iPhone or iPad, `public/xlsx-save.js`
+fetches the file with the app's own sign-in and hands it to the share menu (Save to Files, or open it in Excel or
+Numbers); where the share menu can't take a file, the link opens in a window of its own. Safari, Android phones and
+computers keep the plain download.
 
 ## The 5-minute job
 

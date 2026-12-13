@@ -104,11 +104,14 @@ ${viewSwitch("mobile")}</div></header>`;
 }
 
 export function layout(options: LayoutOptions, body: SafeHtml): SafeHtml {
-	const refresh = options.refreshSeconds ? html`<meta http-equiv="refresh" content="${options.refreshSeconds}">` : "";
+	// A page that checks by itself reloads from page-refresh.js, which waits while someone's part way through a form; the
+	// browser's own refresh is only for a browser with scripts off.
+	const every = options.refreshSeconds;
+	const refresh = every ? html`<meta name="refresh-seconds" content="${every}"><noscript><meta http-equiv="refresh" content="${every}"></noscript>` : "";
 	// Page scripts are ES modules (deferred by default; upload.js imports upload-net.js). Every page has webapp.js (the
 	// site as a Home Screen app), pull-refresh.js (pull down to reload, in the app), signout.js (the door at the top
 	// right) and confirm.js (a delete's "are you sure").
-	const scripts = ["/webapp.js", "/pull-refresh.js", "/signout.js", "/confirm.js", ...(options.scripts ?? [])].map((src) => html`<script type="module" src="${src}"></script>`);
+	const scripts = ["/webapp.js", "/pull-refresh.js", "/signout.js", "/confirm.js", ...(every ? ["/page-refresh.js"] : []), ...(options.scripts ?? [])].map((src) => html`<script type="module" src="${src}"></script>`);
 	// Added to a Home Screen, the site is its name (club.ts, not the page's title) and opens on the home page, full screen
 	// (manifest.webmanifest). Fetched with the site's cookies, as every file is behind the sign-in.
 	const { frame } = options;

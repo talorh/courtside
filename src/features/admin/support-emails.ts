@@ -15,6 +15,8 @@ const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 const firstLine = (text: string) => { const line = oneLine(text.split("\n")[0] ?? ""); return line.length > 80 ? `${line.slice(0, 79)}…` : line; };
 /** A ticket's name: its title (the site's own), a feature request's first line, else its topic. */
 export const ticketTitle = (t: Ticket) => t.title ?? (t.kind === "feature" ? firstLine(t.message) || "Feature request" : TOPIC_LABELS[t.topic]);
+/** A ticket's name in an email to the admins: an access request's is never the name and team a stranger typed. */
+const mailTitle = (t: Ticket) => (t.source === "site" && t.alertKind?.startsWith("access:") ? "Access request" : ticketTitle(t));
 /** What the admins call it: "Support #3", "Feature request #4". */
 const tag = (t: Ticket) => `${t.kind === "feature" ? "Feature request" : "Support"} #${t.id}`;
 const STAGE_SUBJECT = { considering: "Under consideration", planned: "Planned", shipped: "Shipped", declined: "Not planned" } as const;
@@ -38,14 +40,14 @@ Replying to this email goes to ${t.member?.email ?? "them"}.`,
 });
 
 /** The site's own ticket about an alert, to the admins. */
-export const siteTicketEmail = (site: string, t: Ticket) => ({ subject: `${CLUB.siteName}: ${ticketTitle(t)} (#${t.id})`, text: `${t.message}\n\nThe ticket: ${adminLink(site, t)}` });
+export const siteTicketEmail = (site: string, t: Ticket) => ({ subject: `${CLUB.siteName}: ${mailTitle(t)} (#${t.id})`, text: `${t.message}\n\nThe ticket: ${adminLink(site, t)}` });
 
 /** A message on a ticket: who it's for (`emailTo`) decides what it says. */
 export function messageEmail(site: string, t: Ticket, m: DeskMessage): { subject: string; text: string; replyTo?: string } {
 	if (m.emailTo === "admins" && m.memberName !== null) {
 		return { subject: `${tag(t)}: ${oneLine(m.memberName)} replied`, replyTo: t.member?.email, text: `${oneLine(m.memberName)} (${team(t)}) replied about ${ticketTitle(t)}:\n\n${m.body}\n\nThe ticket: ${adminLink(site, t)}` };
 	}
-	if (m.emailTo === "admins") return { subject: `${CLUB.siteName}: ${ticketTitle(t)}, now urgent (#${t.id})`, text: `${m.body}\n\nThe ticket: ${adminLink(site, t)}` };
+	if (m.emailTo === "admins") return { subject: `${CLUB.siteName}: ${mailTitle(t)}, now urgent (#${t.id})`, text: `${m.body}\n\nThe ticket: ${adminLink(site, t)}` };
 	const yours = t.kind === "feature" ? "your feature request" : `your question about ${ticketTitle(t)}`;
 	if (m.emailTo === "manager" && m.kind === "reply") {
 		const resolved = t.status === "resolved" ? "\n\nThis one's resolved now: if there's more, reply on the site and it opens again." : "";
@@ -57,5 +59,5 @@ export function messageEmail(site: string, t: Ticket, m: DeskMessage): { subject
 	if (m.emailTo === "manager") {
 		return { subject: `Resolved: your question about ${ticketTitle(t)} (#${t.id})`, text: `The site's admin marked your question resolved.\n\nIf there's more, reply on the site and it opens again: ${managerLink(site, t)}` };
 	}
-	return { subject: `${tag(t)} is yours: ${ticketTitle(t)}`, text: `${m.adminEmail} gave you ${tag(t).toLowerCase()} (${ticketTitle(t)}).\n\nThe ticket: ${adminLink(site, t)}` };
+	return { subject: `${tag(t)} is yours: ${mailTitle(t)}`, text: `${m.adminEmail} gave you ${tag(t).toLowerCase()} (${mailTitle(t)}).\n\nThe ticket: ${adminLink(site, t)}` };
 }

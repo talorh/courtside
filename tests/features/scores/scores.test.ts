@@ -118,6 +118,17 @@ describe("scores", () => {
 		expect(deps.playhq.resultReads).toEqual(["g1", "g1"]);
 	});
 
+	it("PlayHQ's score can't be cleared, only saved over: PlayHQ would put it straight back", async () => {
+		const { deps, gameId } = await playhqGame();
+		deps.playhq.results.set("g1", final(66, 29));
+		at(deps, "2026-10-30T08:15:00Z");
+		await checkFinalScores(deps);
+		const res = await makeClient(deps)(`/games/${gameId}/score/clear`, form({ confirm: "yes" }));
+		expect(res.status).toBe(409);
+		expect(await res.text()).toContain("Save the right score over it instead.");
+		expect(await scoreOf(deps, gameId)).toEqual({ ours: 66, opponent: 29, source: "playhq" });
+	});
+
 	it("PlayHQ: a team manager's Check now on the fixture gets a final score straight away", async () => {
 		const { deps, gameId } = await playhqGame();
 		deps.playhq.results.set("g1", final(39, 55));

@@ -184,7 +184,14 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  `scripts/rules.mjs`, each with its reason: the backup dump (whole tables), teams, the site's admins, a person's
  memberships across teams, which team owns an id (to offer a switch), and the admin area (Insights, the Log and its
  problems, Platform, the support desk, its navigation's counts, and the server error count). A new one needs a reason there and
- a test that it can't reach someone it shouldn't. Jobs reach every team through `runTeams` (`jobs/teams.ts`), one
+ a test that it can't reach someone it shouldn't. The rule reads a query as the code builds it (`scripts/sql-rules.mjs`):
+ a fragment (`${ACTIVE}`) or a `prepare(sql)` from what the name is where it's used (its nearest declaration, or a
+ parameter of the function it's in, `scripts/sql-scope.mjs`), read only when it's a const holding a literal, written
+ in the file or imported; and a helper's WHERE clause or statement (`many(db, where)`, `update(db, sql)`) at every
+ direct call in its file. SQL it can't read (a let, a function's result, a choice between two statements, a helper
+ that's exported, aliased or called through `.call` or `.bind`, a `prepare` not called straight away, a database's
+ `exec`) is flagged outside `CROSS_TEAM` unless its file is in `UNREAD_SQL`, with why. Jobs reach every team through
+ `runTeams` (`jobs/teams.ts`), one
  team's queries at a time.
 - SQL lives only in `*-repository.ts` files and the jobs. Services and routes call repository functions.
 - Rows are `snake_case`; repositories return `camelCase` types (`Game`, `Video`, `CoachNote`), mapped inside the
@@ -246,7 +253,9 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  for one Stream no longer has (`live-service.ts` `openLive`): a deleted input once broke Go live.
 - Email (multi-team, Phase 5): `email.ts` over the `ADMIN_MAIL` binding (Email Sending), which only sends from
  `alerts@saints.example`. `features/admin/admin-mail.ts` is the only code allowed to use it (a rule in
- `scripts/rules.mjs`: nothing else imports the port or calls `email.send`), and it writes only to the admins table's
+ `scripts/rules.mjs`: nothing else imports the port, reaches `deps.email` however it's spelt or passed on
+ (`deps["email"]`, `Pick<AppDeps, "email">`), or uses the `ADMIN_MAIL` binding or `cloudflare:email`), and it writes
+ only to the admins table's
  people, a new team's team manager (its welcome) and a support ticket's own team manager, both from the team's members
  list, never to an address a caller gives. Subjects and addresses can't hold a line break (header injection), and
  the binding's error is thrown with its code.

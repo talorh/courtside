@@ -3,7 +3,7 @@ import { getOpenLiveForGame, wasStreamed } from "../live/live-repository.ts";
 import { listSegments } from "../live/recording-segments-repository.ts";
 import { finishSegments } from "../live/recording-segments-service.ts";
 import type { TeamDeps } from "../../app/deps.ts";
-import { badRequest, conflict, forbidden, notFound } from "../../app/errors.ts";
+import { badRequest, conflict, forbidden, HttpError, notFound } from "../../app/errors.ts";
 import { addDays } from "../../shared/time.ts";
 import { requireGame } from "../games/games-service.ts";
 import type { Member } from "../members/members-repository.ts";
@@ -44,10 +44,10 @@ const STALE_UPLOAD_HOURS = 24;
 async function clearSlot(deps: TeamDeps, member: Member, gameId: number): Promise<void> {
 	const existing = await getActiveVideoForGame(deps.db, deps.team.id, gameId);
 	if (!existing) return;
-	if (existing.status === "failed") return deleteVideo(deps, existing, "replaced");
+	if (existing.status === "failed") return void (await deleteVideo(deps, existing, "replaced"));
 	const staleBefore = addDays(deps.now(), -STALE_UPLOAD_HOURS / 24).toISOString();
 	if (existing.status === "uploading" && (existing.uploadedBy === member.id || existing.createdAt < staleBefore)) {
-		return deleteVideo(deps, existing, "replaced");
+		return void (await deleteVideo(deps, existing, "replaced"));
 	}
 	throw conflict(existing.status === "uploading"
 		? "This game's video is already being uploaded."
@@ -84,6 +84,8 @@ type ActiveUpload = Video & { r2Key: string; r2UploadId: string };
 export async function requireActiveUpload(deps: TeamDeps, member: Member, videoId: number): Promise<ActiveUpload> {
 	const video = await requireVideo(deps.db, deps.team.id, videoId);
 	if (video.uploadedBy !== member.id && member.role !== "manager") throw forbidden("This upload belongs to someone else.");
+	// Its own code when it's saved (a Go live page back after the site saved it by itself says Saved, golive-stop.js).
+	if (video.status === "processing" || video.status === "ready") throw new HttpError(409, "upload_done", "This upload has already finished.");
 	if (video.status !== "uploading" || !video.r2Key || !video.r2UploadId) throw conflict("This upload has already finished.");
 	return video as ActiveUpload;
 }

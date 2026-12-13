@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getActiveMember } from "../../../src/features/members/members-repository.ts";
 import { getPhoto, listPhotos } from "../../../src/features/photos/photos-repository.ts";
-import { addPhoto, deletePhoto, enforcePhotoRetention } from "../../../src/features/photos/photos-service.ts";
+import { addPhoto, deletePhoto, deletePhotoFromPage, enforcePhotoRetention } from "../../../src/features/photos/photos-service.ts";
 import { createTestDeps } from "../../helpers/fakes.ts";
 import { hasExif, testJpeg } from "../../helpers/jpeg.ts";
 
@@ -134,5 +134,20 @@ describe("deleting photos", () => {
 		expect(await enforcePhotoRetention(deps)).toEqual({ photosExpired: 2, errors: [] });
 		expect(await deps.db.prepare("SELECT COUNT(*) AS n FROM photos WHERE deleted_reason = 'retention'").first("n")).toBe(52);
 		expect([...deps.images.stored.keys()]).toEqual([`img-${kept}`]);
+	});
+	it("a photo deleted twice at once (two taps, or a tap and retention) has one line in the Log", async () => {
+		const { deps, filmer } = await setup();
+		const id = await addPhoto(deps, filmer, testJpeg(), "");
+		await deps.db.prepare("UPDATE photos SET delete_after = '2026-10-24T07:00:00.000Z' WHERE id = ?").bind(id).run();
+		const manager = (await getActiveMember(deps.db, deps.team.id, 1))!;
+		// The tap's own delete is under way when retention deletes the photo too.
+		const remove = deps.images.delete.bind(deps.images);
+		let first = true;
+		deps.images.delete = async (imageId: string) => {
+			if (first) { first = false; await enforcePhotoRetention(deps); }
+			return remove(imageId);
+		};
+		await deletePhotoFromPage(deps, manager, id);
+		expect((await deps.db.prepare("SELECT action, detail FROM admin_log WHERE team_id = ? AND action = 'photo_deleted'").bind(deps.team.id).all()).results).toHaveLength(1);
 	});
 });

@@ -1,5 +1,5 @@
 import { html, type SafeHtml } from "../../../shared/html.ts";
-import { formatShortDate } from "../../../shared/time.ts";
+import { formatClock, formatShortDate } from "../../../shared/time.ts";
 import { notice } from "../../../ui/components.ts";
 import { layout, type PageFrame } from "../../../ui/layout.ts";
 import type { GameWithVideo } from "../../games/games-repository.ts";
@@ -16,8 +16,9 @@ const UPLOAD_TIPS = html`<details class="panel tips" open><summary>Upload tips</
 <li><b>Use home Wi-Fi and keep this page open</b> until it says done (about 25 minutes for a full game). If the page reloads, pick the same game and video again: it carries on.</li></ol>
 <p class="small">More help: <a href="/help#record-iphone">iPhone</a> or <a href="/help#record-android">Android</a> in Help.</p></details>`;
 
+/** "Sun 11 Oct, 9:00am · vs Knox Raiders": the tip-off too, so two games against the same team on one day differ. */
 function option(r: GameWithVideo, selectedId: number | null): SafeHtml {
-	const label = `${formatShortDate(r.game.startsAt)} · vs ${r.game.opponent}`;
+	const label = `${formatShortDate(r.game.startsAt)}, ${formatClock(r.game.startsAt.slice(11, 16))} · vs ${r.game.opponent}`;
 	const note = r.videoStatus === "uploading" ? " (upload in progress, pick to carry on)" : "";
 	return html`<option value="${r.game.id}"${r.game.id === selectedId ? html` selected` : ""}>${label}${note}</option>`;
 }

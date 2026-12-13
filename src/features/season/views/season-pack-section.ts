@@ -47,5 +47,5 @@ export function seasonPackSection(p: SeasonPack): SafeHtml {
 <div class="stack"><p>This season's videos, clips and photos are deleted after <b>${formatDay(p.keptUntil)}</b>. Download what the team wants to keep before then: families can download any game, clip or photo themselves too.</p>
 <h3>Games</h3>${games}
 <h3>Each player's highlights</h3>${highlights(p)}
-<h3>Photos and the roster</h3><p>${plural(p.photos, "photo")}: <a href="/photos">save ${p.photos === 1 ? "it" : "them"} on Photos</a>, each with its own Save. <a href="/roster/export.xlsx">The roster as a spreadsheet</a>.</p></div></details>`;
+<h3>Photos and the roster</h3><p>${plural(p.photos, "photo")}: <a href="/photos">save ${p.photos === 1 ? "it" : "them"} on Photos</a>, each with its own Save. <a href="/roster/export.xlsx" data-xlsx>The roster as a spreadsheet</a>.</p></div></details>`;
 }

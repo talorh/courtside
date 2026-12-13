@@ -11,7 +11,8 @@ import { keepAwake } from "./awake.js";
 import { fillScreen, startCamera, whenCameraLost } from "./golive-screen.js";
 import { CAMERA_STOPPED, cameraProblem, screenTip, STARTING, statusText, STOPPING } from "./golive-status.js";
 import { streaming } from "./golive-stream.js";
-import { api, newId } from "./upload-net.js";
+import { api } from "./upload-net.js";
+import { attempts } from "./golive-attempt.js";
 import { inWebApp } from "./webapp.js";
 
 const card = document.querySelector(".weblive");
@@ -25,7 +26,7 @@ function setup(card) {
 	// While the camera fills the screen only it shows, so messages go in its status line too.
 	const say = (text) => { msg.textContent = text; if (cam.classList.contains("full") && text) status.textContent = text; };
 	const run = buttonRunner(say);
-	const mime = pickMime(), attempt = newId(); // asking again after a lost answer gets the same recording back
+	const mime = pickMime(), tries = attempts(card); // asking again after a lost answer, even after a reload, gets the same recording back
 	if (!checkBrowser($("[data-browser]"), Boolean(navigator.mediaDevices?.getUserMedia && window.RTCPeerConnection && window.AudioContext && HTMLCanvasElement.prototype.captureStream && mime))) return;
 
 	let media = null, sound = null, awake = null, previewLost = null;
@@ -86,7 +87,8 @@ function setup(card) {
 			window.removeEventListener("beforeunload", leaving);
 		}
 	} });
-	btn("camera").hidden = recordingInTheWay(card, { btn, say, carryOn }); // a recording to carry on or save: no Start camera
+	// A recording to carry on or save: no Start camera. This tab's own Go live, its answer lost before a reload, goes on.
+	btn("camera").hidden = !tries.lost && recordingInTheWay(card, { btn, say, carryOn });
 	// A recording that has stopped saving (the page came back from being put away): a fresh page finds it and carries on, not asking "Reload site?".
 	btn("reload").onclick = () => { window.removeEventListener("beforeunload", leaving); location.reload(); };
 
@@ -128,13 +130,14 @@ function setup(card) {
 		status.textContent = STARTING;
 		await fillScreen(cam, true);
 		if (pending) return streamingFrom(pending.answer, pending.minutesBefore, pending.sending);
-		const start = await api(`/api/live/${gameId}/browser`, { mimeType: mime, attempt }).catch(async (err) => {
+		const start = await api(`/api/live/${gameId}/browser`, { mimeType: mime, attempt: tries.next() }).catch(async (err) => {
 			tell(`go live refused: ${err.status ?? err.name}: ${err.message}`, true);
 			await fillScreen(cam, false);
 			previewLost = whenCameraLost(media, cameraStopped);
 			show();
 			throw err;
 		});
+		tries.done();
 		streamingFrom(start);
 	}
 }

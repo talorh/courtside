@@ -19,7 +19,7 @@ export function playersSection(players: Player[], open = true): SafeHtml {
 <p class="small">The squad on Home and the players you can tag in highlight clips come from this list. A first name or a full name: only the team can see them.</p>
 ${players.length ? html`<ul class="players">${players.map((p) => playerRow(p, open))}</ul>` : html`<p>No players yet.</p>`}
 ${!open ? "" : full ? html`<p class="small">That's a full squad of ${MAX_PLAYERS}. Remove a player to add another.</p>`
-	: html`<form method="post" action="/players" class="playerform add"><label class="pnum">Number<input name="number" type="number" min="0" max="99" inputmode="numeric" required></label>
+	: html`<form method="post" action="/players" class="playerform add" data-once><label class="pnum">Number<input name="number" type="number" min="0" max="99" inputmode="numeric" required></label>
 <label class="pname">Name<input name="name" type="text" maxlength="40" required></label><button class="btn primary">Add a player</button></form>`}
 <p class="small">${players.length} of ${MAX_PLAYERS} players.</p></section>`;
 }

@@ -35,7 +35,10 @@ refuses the site's own secret key (wrong, revoked, or the widget deleted), no co
 sign in, it's a Site problem in the Log.</p>
 <p>Someone not on a list can tap <b>raise an access request here</b> at the foot of the sign-in page: their name, their
 team and their email, behind the same Turnstile check, open one of the site's own tickets on the support desk (Access
-request: the name, the team), emailed to the admins. An address gets one open request at a time, an address already on a
+request: the name, the team), emailed to the admins. The email's subject is only "Access request" and the ticket's
+number, and its text says the name and team were typed by someone not signed in, with the dots in any web address and
+in their email shown as [.], so nothing in it can be opened (the ticket's Copy email gives the real address). The form
+takes only a plain address: anything with a web link's parts in it is refused. An address gets one open request at a time, an address already on a
 list is told to sign in, and the whole site takes ten an hour. One internet address gets 10 tries in 15 minutes, after
 which the form says to try again later, whatever the address, so it can't be used to find out who is on a list; each
 try is in the Log (Access asked for), and none counts toward the sign-in's own limits. Nothing is ever emailed to the address typed: an admin
@@ -116,6 +119,9 @@ them together, all or none, offered only when every one is the member's own (or 
 removed.</li>
 <li><b>Every download is logged</b> with who took it, a photo's alone or each one in a zip, and kept two years.</li>
 <li><b>Saving on an iPhone</b> goes through the share menu, so photos and clips land in Photos rather than Files. A second
-tap while it's getting them, or with the menu open, does nothing.</li></ul>
+tap while it's getting them, or with the menu open, does nothing.</li>
+<li><b>Spreadsheets in the Home Screen app:</b> the Roster's Export to Excel and a game's coaches' notes go through the
+share menu in the app too (Save to Files, or Excel or Numbers), as a download there opens over the app with no way back
+(${code("public/xlsx-save.js")}). Safari, Android and computers download them as usual.</li></ul>
 <p>Everything a team keeps (videos, clips and photos) is deleted with the team at the end of 31 December of the year
 its season ends, ${code("delete_after")} on each row.</p>`});

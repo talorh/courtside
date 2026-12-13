@@ -35,8 +35,9 @@ export function playhqScoreWrite(db: D1Database, teamId: string, s: { gameId: nu
 		ON CONFLICT (team_id, game_id) DO NOTHING`).bind(teamId, s.gameId, s.ours, s.opponent, s.nowIso);
 }
 
+/** A score typed in, cleared; never PlayHQ's (the next check would put it straight back). */
 export async function clearScore(db: D1Database, teamId: string, gameId: number): Promise<void> {
-	await db.prepare("DELETE FROM game_scores WHERE team_id = ? AND game_id = ?").bind(teamId, gameId).run();
+	await db.prepare("DELETE FROM game_scores WHERE team_id = ? AND game_id = ? AND source = 'manual'").bind(teamId, gameId).run();
 }
 
 export interface ScoreDue { gameId: number; playhqGameId: string; playhqTeamId: string; url: string }

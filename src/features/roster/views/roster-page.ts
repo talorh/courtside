@@ -120,11 +120,11 @@ export function rosterPage(p: RosterPageProps): SafeHtml {
 	const yours = mine ? notice(next ? `Your family (${mine.surname}) is on ${dutyLabel(next.duty, p.duties).toLowerCase()}${at} in the week of ${formatShortDate(`${next.week}T00:00`)}.` : `Your family (${mine.surname}) has no upcoming duties.`) : "";
 	const empty = !p.slots.length ? html`<p class="small">${p.frame.member.role === "manager" ? "Add the families below, then tap Generate roster." : `The roster isn't out yet. ${teamCopy(p.frame.team).Ask} will post it here.`}</p>` : "";
 	const words = dutyWords(p.duties);
-	return layout({ title: "Roster", frame: p.frame, current: "roster", scripts: p.frame.member.role === "manager" && p.frame.team.status === "active" ? ["/roster.js", "/rows.js"] : ["/roster.js"] }, html`${pageHead(words.charAt(0).toUpperCase() + words.slice(1), "Roster")}
+	return layout({ title: "Roster", frame: p.frame, current: "roster", scripts: ["/roster.js", "/xlsx-save.js", ...(p.frame.member.role === "manager" && p.frame.team.status === "active" ? ["/rows.js"] : [])] }, html`${pageHead(words.charAt(0).toUpperCase() + words.slice(1), "Roster")}
 ${notice(p.message)}${yours}
 <p class="small">${dutySentence(p.duties, p.names)}${p.duties.video ? html`, unless filming isn't allowed` : ""}.${p.duties.lollies ? html` A tournament weekend starts without ${dutyLabel("lollies", p.duties).toLowerCase()}.` : ""} Can't make it? Swap with another family, then let ${teamCopy(p.frame.team).ask} know.</p>
 ${p.frame.member.role === "manager" && p.frame.team.status === "active" ? html`<p class="small"><a href="#duties">Team duties</a>: switch ${p.duties.lolliesLabel === "Lollies" ? "lollies" : p.duties.lolliesLabel} or video off, or give one to the same family every week (a parent who films every game, say).</p>` : ""}
-${hasRole(p.frame.member.role, "filmer") ? html`<div class="row-actions"><a class="btn" href="/roster/export.xlsx">Export to Excel</a></div>` : ""}
+${hasRole(p.frame.member.role, "filmer") ? html`<div class="row-actions"><a class="btn" href="/roster/export.xlsx" data-xlsx>Export to Excel</a></div>` : ""}
 ${empty}${upcoming.length ? html`<ol class="duty-weeks">${upcoming.slice(0, UPCOMING_SHOWN).map((w) => weekCard(p, w, mine?.id ?? null))}</ol>` : html`<p>No upcoming games in the fixture.</p>`}
 ${later.length ? html`<details class="panel duty-later"><summary>Later weeks (${later.length})</summary><ol class="duty-weeks">${later.map((w) => weekCard(p, w, mine?.id ?? null))}</ol></details>` : ""}
 ${earlier.length ? html`<details class="panel"><summary>Earlier weeks</summary><ol class="duty-weeks">${earlier.map((w) => weekCard(p, w, mine?.id ?? null))}</ol></details>` : ""}

@@ -5,7 +5,8 @@
 export interface ClubColors {
 	/** The top bar, card header bands and the Home Screen launch screen: the club's deep colour. */
 	bar: string;
-	/** Buttons and links: the club's bright colour, dark enough for white text on it. */
+	/** Buttons and links: the club's bright colour. Buttons with white words use it as it is if white reads at 4.5:1 on
+	 * it, else a darker shade of it that does (app/club-files.ts). */
 	button: string;
 	/** The bright colour's darker shade: hover, and coloured text on the page. */
 	buttonInk: string;

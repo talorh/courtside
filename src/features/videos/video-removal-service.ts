@@ -4,7 +4,7 @@ import { deleteClipsForVideo } from "../clips/clips-service.ts";
 import { joinDealtWith } from "../live/join-alert.ts";
 import { deleteSegmentRows, listSegments } from "../live/recording-segments-repository.ts";
 import { refusedKey } from "../live/repair-service.ts";
-import { softDeleteVideo } from "./video-writes-repository.ts";
+import { markPurged, softDeleteUnsaved, softDeleteVideo } from "./video-writes-repository.ts";
 import type { Video } from "./videos-repository.ts";
 
 export type DeleteReason = "admin" | "removal_request" | "retention" | "upload_cancelled" | "replaced" | "live_test";
@@ -15,16 +15,29 @@ const KEPT_A_DAY: ReadonlySet<DeleteReason> = new Set(["admin", "removal_request
 
 /** Takes the video off the site; its media goes now, or a day later for a person's delete (the cron calls purgeMedia).
  * A failed video moved out of the way (replaced, say) keeps its original, the only copy of the game: R2 lets it go 30
- * days after its upload (infra/r2-lifecycle.json), time to save what it can. */
-export async function deleteVideo(deps: TeamDeps, video: Video, reason: DeleteReason): Promise<void> {
+ * days after its upload (infra/r2-lifecycle.json), time to save what it can. False if another run had already deleted
+ * it: it stops there, quietly. */
+export async function deleteVideo(deps: TeamDeps, video: Video, reason: DeleteReason): Promise<boolean> {
 	const now = deps.now();
-	if (KEPT_A_DAY.has(reason)) await softDeleteVideo(deps.db, deps.team.id, video.id, now.toISOString(), reason, addDays(now, 1).toISOString());
+	let deleted: boolean;
+	if (KEPT_A_DAY.has(reason)) deleted = await softDeleteVideo(deps.db, deps.team.id, video.id, now.toISOString(), reason, addDays(now, 1).toISOString());
 	else {
 		await purgeMedia(deps, video, { keepOriginal: video.status === "failed" && reason !== "retention" });
-		await softDeleteVideo(deps.db, deps.team.id, video.id, now.toISOString(), reason);
+		deleted = await softDeleteVideo(deps.db, deps.team.id, video.id, now.toISOString(), reason);
 	}
 	// Its parts couldn't be joined and the admins were alerted: deleting it deals with that, as Keep the first part does.
-	if (video.joinFailedAt) await joinDealtWith(deps, "The game waiting on it was dealt with: its video was deleted");
+	if (deleted && video.joinFailedAt) await joinDealtWith(deps, "The game waiting on it was dealt with: its video was deleted");
+	return deleted;
+}
+
+/** A recording that turned out to hold nothing (live/recording-save-service.ts), deleted only while it's still that
+ * unsaved recording: one another save got to first (saved, or moved on to a later segment's file) is left alone. It's
+ * claimed before its media goes. False if it was left alone. */
+export async function deleteUnsaved(deps: TeamDeps, video: Video): Promise<boolean> {
+	if (!video.r2Key || !(await softDeleteUnsaved(deps.db, deps.team.id, video.id, video.r2Key, deps.now().toISOString()))) return false;
+	await purgeMedia(deps, video);
+	await markPurged(deps.db, deps.team.id, video.id);
+	return true;
 }
 
 /** Deletes the clips and the media (Stream copy, R2 original or unfinished multipart, a carried-on recording's

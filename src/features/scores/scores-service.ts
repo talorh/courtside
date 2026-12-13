@@ -1,7 +1,7 @@
 import { logProblem } from "../admin/problem-log.ts";
 import { z } from "zod";
 import type { TeamDeps } from "../../app/deps.ts";
-import { badRequest } from "../../app/errors.ts";
+import { badRequest, conflict } from "../../app/errors.ts";
 import { FetchBudgetSpent } from "../../platform/fetch-budget.ts";
 import { runEach } from "../../shared/run-each.ts";
 import { localTime } from "../../shared/time.ts";
@@ -9,7 +9,7 @@ import { GAME_MINUTES, gamePhase } from "../games/game-format.ts";
 import { requireGame } from "../games/games-service.ts";
 import type { Member } from "../members/members-repository.ts";
 import { parsePlayhqLink } from "../games/playhq-service.ts";
-import { enterScoreWrite, playhqScoreWrite, scoreCheckedWrite, scoresDue } from "./scores-repository.ts";
+import { clearScore, enterScoreWrite, getScore, playhqScoreWrite, scoreCheckedWrite, scoresDue } from "./scores-repository.ts";
 
 // No live scores: during the game it's In progress. From half an hour after tip-off PlayHQ
 // is asked every 5-minute run until 3 hours after it (results usually go in at the final buzzer), then about hourly
@@ -31,6 +31,13 @@ export async function enterScore(deps: TeamDeps, member: Member, gameId: number,
 	const game = await requireGame(deps.db, deps.team.id, gameId);
 	if (gamePhase(game.startsAt, localTime(deps.now())) === "upcoming") throw badRequest("This game hasn't started yet, so it has no score.");
 	await enterScoreWrite(deps.db, deps.team.id, { gameId, ...form, enteredBy: member.id, nowIso: deps.now().toISOString() }).run();
+}
+
+/** Clear score, for a score typed in. PlayHQ's is refused (the page doesn't offer it): the next check would put it back. */
+export async function clearEnteredScore(deps: TeamDeps, gameId: number): Promise<void> {
+	await requireGame(deps.db, deps.team.id, gameId);
+	if ((await getScore(deps.db, deps.team.id, gameId))?.source === "playhq") throw conflict("This score came from PlayHQ, so clearing it would only bring it back. Save the right score over it instead.");
+	await clearScore(deps.db, deps.team.id, gameId);
 }
 
 /** Cron, and a fixture's Check now: PlayHQ games from half an hour after tip-off get their final score once PlayHQ has it. */

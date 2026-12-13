@@ -28,8 +28,14 @@ export const ACCESS_PER_HOUR = 10;
 export const ACCESS_PER_IP_15M = LIMITS.unknownPerIp15m;
 const MINUTE = 60_000, HOUR = 3_600_000;
 
-/** Typed text on one line, for a ticket's title and the email's subject. */
+/** Typed text on one line, for a ticket's title. */
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Typed text with what a mail app would turn into a link broken, so the admins' email can't carry a stranger's link:
+ * "https://x.example" reads "https[:]//x[.]example". A dot before a digit stays ("B12.1"). */
+const unlinked = (text: string) => text.replace(/:\/\//g, "[:]//").replace(/[.\u3002\uFF0E\uFF61](?=\p{L})/gu, "[.]");
+/** A plain address, stricter than the members' own check: a stranger's address goes into the admins' email, so nothing
+ * that could be a web link (a scheme, a path, a query) gets through as one. */
+const PLAIN_EMAIL = /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 /** `ip`: who's asking, for the form's limit. Every try is a sign-in event ("access"), which no sign-in limit counts. */
 export async function requestAccess(deps: AppDeps, form: AccessForm, ip: string): Promise<AccessResult> {
@@ -43,7 +49,7 @@ export async function requestAccess(deps: AppDeps, form: AccessForm, ip: string)
 		return "busy";
 	}
 	if (!name || !team || !email) return "missing";
-	if (!isEmail(email)) return "notEmail";
+	if (!isEmail(email) || !PLAIN_EMAIL.test(email)) return "notEmail";
 	// A locked address hears what anyone does, and no ticket is made: locking isn't undone from the sign-in page.
 	if (await isLocked(deps.db, email)) return "sent";
 	const viewer = await loadViewer(deps.db, email, deps.now());
@@ -51,8 +57,10 @@ export async function requestAccess(deps: AppDeps, form: AccessForm, ip: string)
 	if (await hasOpenAccessRequest(deps.db, email)) return "already";
 	const id = await insertAccessTicket(deps.db, {
 		email, title: `Access request: ${name}, ${team}`, nowIso: now.toISOString(),
-		message: `${name} asked for access on the sign-in page.\n\nName: ${name}\nTeam: ${team}\nEmail: ${email}\n\n`
-			+ `To let them in, add ${email} to the team's list (Teams, open the team, Manage team), then resolve this ticket. `
+		message: "Someone who isn't signed in asked for access on the sign-in page. The name and team are what they typed, and nobody has "
+			+ "checked them. Dots in web addresses and in their email show as [.], so nothing here can be opened: copy their email from the ticket.\n\n"
+			+ `Name: "${unlinked(name)}"\nTeam: "${unlinked(team)}"\nEmail: ${unlinked(email)}\n\n`
+			+ `To let them in, add ${unlinked(email)} to the team's list (Teams, open the team, Manage team), then resolve this ticket. `
 			+ "Nothing is emailed to them: once they're on the list, they sign in with that address. If it isn't one of our teams, resolve it.",
 	}, { sinceIso: new Date(now.getTime() - HOUR).toISOString(), max: ACCESS_PER_HOUR });
 	if (id === null) return "already";

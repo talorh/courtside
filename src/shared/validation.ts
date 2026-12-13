@@ -64,10 +64,10 @@ export async function parseForm<T extends z.ZodType>(req: Request, schema: T, li
 }
 
 /** A delete's "are you sure" (ui/confirm.ts): its form says confirm=yes, or nothing happens. Read from a copy, so the
- * handler still gets the form. */
+ * handler still gets the form, and only up to the cap, as every form is. */
 export async function requireConfirm(req: Request): Promise<void> {
-	const form = await req.clone().formData().catch(() => null);
-	if (form?.get("confirm") !== "yes") throw badRequest("Tap Yes to confirm.");
+	const form = await readCapped(req.clone(), (body) => body.formData(), (err) => badRequest("Tap Yes to confirm.", err));
+	if (form.get("confirm") !== "yes") throw badRequest("Tap Yes to confirm.");
 }
 
 export async function parseJson<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {

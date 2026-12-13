@@ -47,7 +47,9 @@ describe("the roster as an Excel file", () => {
 		expect(String(rows[3]![3]).split("\n").map((l) => l.split(": ")[0])).toEqual(["Sat 31 Oct, 9:00am", "Sun 1 Nov, 1:00pm"]);
 		expect((await makeClient(deps, "c@x.com")("/roster/export.xlsx")).status).toBe(200);
 		expect((await makeClient(deps, "p@x.com")("/roster/export.xlsx")).status).toBe(403);
-		expect(await (await makeClient(deps, "f@x.com")("/roster")).text()).toContain('<a class="btn" href="/roster/export.xlsx">Export to Excel</a>');
+		const filmer = await (await makeClient(deps, "f@x.com")("/roster")).text();
+		expect(filmer).toContain('<a class="btn" href="/roster/export.xlsx" data-xlsx>Export to Excel</a>');
+		expect(filmer).toContain('<script type="module" src="/xlsx-save.js"></script>');
 		expect(await (await makeClient(deps, "p@x.com")("/roster")).text()).not.toContain("/roster/export.xlsx");
 	});
 	it("says No video for a week with no filming", async () => {

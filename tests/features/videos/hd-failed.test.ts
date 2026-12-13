@@ -35,3 +35,28 @@ describe("Stream saying it couldn't make a video's HD MP4", () => {
 		expect(await problems(deps)).toEqual([{ what: expect.stringContaining("HD"), times: 1 }]);
 	});
 });
+
+describe("a video ready at its preview whose full encode Stream then fails", () => {
+	it("is failed, logged and ticketed for the admins once, not taken for an HD MP4 Stream couldn't make", async () => {
+		const deps = createTestDeps();
+		const id = await seedVideo(deps, { gameId: await seedGame(deps), streamUid: "u1" });
+		deps.stream.videos.set("u1", { readyToStream: false, state: "error", errorReason: "The video was corrupt.", durationSeconds: -1 });
+		deps.stream.downloads.set("u1", "error");
+		const errors: string[] = [];
+		const error = console.error, warn = console.warn;
+		console.error = (line: string) => void errors.push(line);
+		console.warn = () => {};
+		try {
+			await runSync(deps);
+			await runSync(deps);
+		} finally {
+			console.error = error;
+			console.warn = warn;
+		}
+		expect(await getVideo(deps.db, deps.team.id, id)).toMatchObject({ status: "failed", failureReason: "The video was corrupt.", hdFailedAt: null });
+		expect(errors.map((l) => JSON.parse(l)).filter((l) => l.event === "video_failed")).toEqual([expect.objectContaining({ videoId: id, streamUid: "u1" })]);
+		expect(await deps.db.prepare("SELECT COUNT(*) AS n FROM activity WHERE team_id = ? AND kind = 'video_failed'").bind(deps.team.id).first("n")).toBe(1);
+		expect((await deps.db.prepare("SELECT alert_kind FROM support_requests").all()).results).toEqual([{ alert_kind: `video_failed:${id}` }]);
+		expect(await problems(deps)).toEqual([]);
+	});
+});

@@ -4,8 +4,8 @@ import { forbidden, notFound } from "../../app/errors.ts";
 import { hasRole } from "../../auth/permissions.ts";
 import type { Member } from "../members/members-repository.ts";
 import { finishUpload } from "../videos/upload-finish.ts";
-import { deleteVideo } from "../videos/video-removal-service.ts";
-import { getVideo, type Video } from "../videos/videos-repository.ts";
+import { deleteUnsaved } from "../videos/video-removal-service.ts";
+import { deletedReason, getVideo, type Video } from "../videos/videos-repository.ts";
 import { finishLive, getLatestLiveForGame, getOpenLiveForGame, type LiveStream } from "./live-repository.ts";
 import { switchOff } from "./live-service.ts";
 import { clearKeptMinutes } from "./kept-email-repository.ts";
@@ -47,25 +47,25 @@ async function saveRecordedSoFar(deps: TeamDeps, stream: LiveStream, video: Vide
 	// A recording newer than `quietSeconds` counts as sending too: its first part may still be going up.
 	if (Date.parse(await lastPartAt(deps, video)) > deps.now().getTime() - quietSeconds * 1000) return "sending";
 	const parts = leadingRun(listed ?? []);
-	if (parts.length === 0) {
-		await deleteVideo(deps, video, "upload_cancelled");
-		await finishLive(deps.db, deps.team.id, stream.id, "cancelled", deps.now().toISOString(), "Nothing from the phone reached the site, so there was nothing to save.");
-		await switchOff(deps, stream);
-		return "nothing";
-	}
+	if (parts.length === 0) return cancelEmpty(deps, stream, video);
 	await finishUpload(deps, video, parts, video.uploadedBy);
 	return "saved";
+}
+
+/** Nothing reached R2: the recording is deleted and the stream cancelled, unless another save got there first (two
+ * phones' Save, or one as the cron saves it), which saved it, moved it on to a later segment's file, or found nothing too. */
+async function cancelEmpty(deps: TeamDeps, stream: LiveStream, video: Video): Promise<"saved" | "nothing"> {
+	if (!(await deleteUnsaved(deps, video))) return (await deletedReason(deps.db, deps.team.id, video.id)) === "upload_cancelled" ? "nothing" : "saved";
+	await finishLive(deps.db, deps.team.id, stream.id, "cancelled", deps.now().toISOString(), "Nothing from the phone reached the site, so there was nothing to save.");
+	await switchOff(deps, stream);
+	return "nothing";
 }
 
 /** A carried-on recording: every segment completed from R2's lists (recording-segments-service.ts), once quiet. */
 async function saveSegments(deps: TeamDeps, stream: LiveStream, video: Video, quietSeconds: number): Promise<"saved" | "nothing" | "sending"> {
 	if (Date.parse(await lastPartAt(deps, video)) > deps.now().getTime() - quietSeconds * 1000) return "sending";
 	const finished = await finishSegments(deps, video, null);
-	if (finished !== "nothing") return "saved";
-	await deleteVideo(deps, video, "upload_cancelled");
-	await finishLive(deps.db, deps.team.id, stream.id, "cancelled", deps.now().toISOString(), "Nothing from the phone reached the site, so there was nothing to save.");
-	await switchOff(deps, stream);
-	return "nothing";
+	return finished === "nothing" ? cancelEmpty(deps, stream, video) : "saved";
 }
 
 // How soon the page asks again while the last of a recording is still arriving (STILL_SENDING_SECONDS).
@@ -113,6 +113,13 @@ async function decideSave(deps: TeamDeps, member: Member, gameId: number, o: z.i
 	return { status: "sending", retryIn: Math.min(ASK_AGAIN_SECONDS, waitLeft), waitLeft };
 }
 
+/** R2 already has the recording whole (the phone's last Complete reached it, marking it here didn't): nothing more can
+ * come, so it's saved now, not after the wait. */
+async function wholeInR2(deps: TeamDeps, video: Video): Promise<boolean> {
+	if (!video.r2Key || !video.r2UploadId) return false;
+	return (await deps.presigner.listParts(video.r2Key, video.r2UploadId)) === null && deps.originals.exists(video.r2Key);
+}
+
 /**
  * Cron, for an open stream whose phone isn't streaming: a recording nothing has come from for long enough is saved by
  * itself (flat battery, the page closed for good or closed as Saving appeared). Half an hour after End game; 24 hours
@@ -123,7 +130,7 @@ export async function saveIfStopped(deps: TeamDeps, stream: LiveStream): Promise
 	if (video?.status !== "uploading") return false;
 	const quietSeconds = quietSecondsFor(stream);
 	const since = Date.parse(stream.endRequestedAt ?? video.createdAt);
-	if (deps.now().getTime() - since < quietSeconds * 1000) return false;
+	if (deps.now().getTime() - since < quietSeconds * 1000 && !(await wholeInR2(deps, video))) return false;
 	const result = await saveRecordedSoFar(deps, stream, video, quietSeconds);
 	console.log(JSON.stringify({ event: "live_saved_by_itself", teamId: deps.team.id, liveStreamId: stream.id, videoId: video.id, result }));
 	return result !== "sending";

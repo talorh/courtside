@@ -65,6 +65,8 @@ describe("the Users page's actions", () => {
 		await lockPerson(deps, MANAGER, "steph@example.com");
 		await deps.db.prepare("UPDATE members SET removed_at = 'x' WHERE email = 'steph@example.com' AND team_id = ?").bind(G14_5.id).run();
 		expect(await addToTeam(deps, MANAGER, { email: "steph@example.com", name: "", teamId: G14_5.id, role: "coach" })).toEqual({ locked: true });
+		// Spaces around a pasted address don't hide that they're locked.
+		expect(await addToTeam(deps, MANAGER, { email: " Steph@Example.com ", name: "", teamId: G14_5.id, role: "coach" })).toEqual({ locked: true });
 		expect(await addToTeam(deps, MANAGER, { email: "bird@example.com", name: "", teamId: G14_5.id, role: "coach" })).toEqual({ locked: false });
 		await deps.db.prepare("UPDATE teams SET status = 'closed' WHERE id = ?").bind(G14_5.id).run();
 		await expect(addToTeam(deps, MANAGER, { email: "bird@example.com", name: "", teamId: G14_5.id, role: "watcher" })).rejects.toThrow("That team's season is over");

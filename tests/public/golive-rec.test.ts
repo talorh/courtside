@@ -109,6 +109,41 @@ describe("Go live's recording at End game: the last piece is kept as a part of i
 	});
 });
 
+describe("Go live's recording at End game: telling the site nothing is left on the phone", () => {
+	afterEach(() => vi.unstubAllGlobals());
+	const ending = async (refusePart: number | null) => {
+		const stored = new Map<string, string>();
+		vi.stubGlobal("MediaRecorder", StoppingRecorder);
+		vi.stubGlobal("indexedDB", fakeIndexedDb());
+		vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
+		vi.stubGlobal("document", { documentElement: { dataset: {} }, visibilityState: "visible", addEventListener() {}, removeEventListener() {} });
+		const order: string[] = [];
+		vi.stubGlobal("fetch", async (url: string, init: { body: Blob | string }) => {
+			if (url.endsWith("/part-urls")) {
+				const n = JSON.parse(init.body as string).partNumbers[0];
+				if (n === refusePart) return Response.json({ ok: false, error: { code: "forbidden", message: "Refused." } }, { status: 403 });
+				return Response.json({ ok: true, data: { urls: { [n]: `https://r2.test/part/${n}` } } });
+			}
+			if (url.startsWith("https://r2.test/part/")) { order.push(`part ${url.split("/").pop()}`); return new Response(null, { headers: { ETag: '"e"' } }); }
+			if (url.endsWith("/complete")) { order.push("complete"); return Response.json({ ok: true, data: { status: "processing" } }); }
+			throw new Error(`unexpected ${url}`);
+		});
+		const rec = record({}, { videoId: 41, partSize: 1000, mime: "video/mp4", gameId: 7 }, { onProgress: () => {}, hint: () => {}, onFatal: () => {} });
+		await new Promise((r) => setTimeout(r, 20));
+		StoppingRecorder.made.hand(1000); StoppingRecorder.made.hand(400);
+		await rec.stop(() => {}, () => order.push("all sent")).catch(() => order.push("failed"));
+		return order;
+	};
+	it("every part landed: says so before Complete, so the site doesn't wait a day or email for minutes that aren't there", async () => {
+		const order = await ending(null);
+		expect(order.indexOf("all sent")).toBeGreaterThan(order.indexOf("part 2"));
+		expect(order.indexOf("all sent")).toBeLessThan(order.indexOf("complete"));
+	});
+	it("a part refused: never says nothing is left", async () => {
+		expect(await ending(2)).not.toContain("all sent");
+	});
+});
+
 describe("Go live's recording: what a page reopened later needs to know", () => {
 	afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 

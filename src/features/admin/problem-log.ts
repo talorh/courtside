@@ -2,6 +2,7 @@
 // Worker's logs. Writing one never fails what it's about: a problem that can't be written goes to the Worker's logs
 // alone. An outage is a line, not thousands: the same problem again within half an hour counts on its line.
 import type { AppDeps } from "../../app/deps.ts";
+import { maskEmails } from "../../shared/redact.ts";
 import { addDays } from "../../shared/time.ts";
 import { KINDS } from "./alert-kinds.ts";
 import type { AlertKind } from "./alerts-repository.ts";
@@ -31,7 +32,10 @@ export async function logProblem(deps: Pick<AppDeps, "db" | "now" | "device">, p
 	try {
 		await deps.db.batch(problemStatements(deps.db, row, new Date(now.getTime() - REPEAT_MS).toISOString(), addDays(now, -1).toISOString()));
 	} catch (err) {
-		console.error(JSON.stringify({ event: "problem_log_failed", teamId: p.teamId, kind: p.kind, what: row.what, detail: row.detail, error: String(err) }));
+		// The Worker's logs aren't the admin Log: an address in what failed (an admins change names one) is masked there,
+		// before it's cut to length, so no part of one is left.
+		const what = maskEmails(p.what).slice(0, MAX_WHAT), detail = maskEmails(p.detail ?? said(p.error)).slice(0, MAX_DETAIL);
+		console.error(JSON.stringify({ event: "problem_log_failed", teamId: p.teamId, kind: p.kind, what, detail, error: String(err) }));
 	}
 }
 

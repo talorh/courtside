@@ -13,7 +13,7 @@ export const stopSchema = z.object({
 
 // A minute of recording is about 20 MB (2.5 Mbps picture and the sound), so more than two 8 MB parts in storage is
 // more than a minute recorded, whatever the page counted.
-const MOST_PARTS_IN_A_TEST = 2;
+export const MOST_PARTS_IN_A_TEST = 2;
 
 /**
  * How long the stream counts as, for the under-a-minute test rule. The time since Go live, unless the page says less was

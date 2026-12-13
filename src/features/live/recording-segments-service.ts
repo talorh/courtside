@@ -63,7 +63,8 @@ async function completeSegment(deps: TeamDeps, s: Part, parts: UploadedPart[] | 
 /**
  * Ends a carried-on recording. `current`: the segment the phone just finished, with its parts (End game); null for
  * Save what was recorded, where every segment comes from R2's list. Answers as finishUpload does, "joining" when the
- * video now waits for the join, or "nothing" when no segment had anything in it.
+ * video now waits for the join, or "nothing" when no segment had anything in it; "processing" too when another save of
+ * it got there first.
  */
 export async function finishSegments(deps: TeamDeps, video: Video, current: { n: number; parts: UploadedPart[] } | null): Promise<"processing" | "queued" | "joining" | "nothing"> {
 	const whole: Part[] = [];
@@ -75,8 +76,8 @@ export async function finishSegments(deps: TeamDeps, video: Video, current: { n:
 	if (whole.length === 0) return "nothing";
 	const first = whole[0]!;
 	// The first segment with anything in it is the video's own file (the page may have closed before a part went),
-	// so the join and Keep the first part read files that exist.
-	if (first.n > 1) await promoteSegment(deps.db, deps.team.id, video.id, first.n, first.r2Key);
+	// so the join and Keep the first part read files that exist. Another save that got there first has saved it.
+	if (first.n > 1 && !(await promoteSegment(deps.db, deps.team.id, video.id, first.n, first.r2Key, video.r2Key!))) return "processing";
 	if (whole.length === 1) {
 		// One file: the video is that file, and goes to Stream as any upload does.
 		await deleteSegmentRows(deps.db, deps.team.id, video.id);

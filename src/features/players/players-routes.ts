@@ -11,8 +11,8 @@ const playerSchema = z.object({ number: z.string().max(10), name: z.string().max
 export function registerPlayerRoutes(router: Router): void {
 	router.post("/players", "manager", async ({ req, viewer, deps }) => {
 		const form = await parseForm(req, playerSchema);
-		await addPlayer(deps, form);
-		await logTeamChange(deps, viewer.email, "player_added", `${form.name.trim()} #${Number(form.number)}`);
+		// Already on the squad just as asked (a second tap): it says it's added, with no second line in the Log.
+		if (await addPlayer(deps, form) !== null) await logTeamChange(deps, viewer.email, "player_added", `${form.name.trim()} #${Number(form.number)}`);
 		return redirect("/manage?done=player-added#players");
 	});
 

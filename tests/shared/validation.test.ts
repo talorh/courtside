@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { HttpError } from "../../src/app/errors.ts";
 import { assertChanged } from "../../src/shared/d1.ts";
-import { idParam, MAX_BODY_BYTES, parseForm, parseJson } from "../../src/shared/validation.ts";
+import { idParam, MAX_BODY_BYTES, parseForm, parseJson, requireConfirm } from "../../src/shared/validation.ts";
 
 const schema = z.object({ name: z.string().min(1) });
 const post = (body: BodyInit) => new Request("https://x.test/", { method: "POST", body });
@@ -58,6 +58,17 @@ describe("validation", () => {
 		const counted = streamed(6_000_000, { "Content-Type": "application/x-www-form-urlencoded" });
 		await expect(parseForm(counted.req, schema)).rejects.toMatchObject({ status: 413, code: "too_big" });
 		expect(counted.pulled()).toBeLessThan(MAX_BODY_BYTES + 4 * 65_536);
+	});
+	it("reads a delete's Yes only up to the cap, refusing a bigger form (413), and leaves the form for its handler", async () => {
+		const sized = streamed(6_000_000, { "Content-Type": "application/x-www-form-urlencoded", "Content-Length": String(MAX_BODY_BYTES + 1) });
+		await expect(requireConfirm(sized.req)).rejects.toMatchObject({ status: 413, code: "too_big" });
+		const counted = streamed(6_000_000, { "Content-Type": "application/x-www-form-urlencoded" });
+		await expect(requireConfirm(counted.req)).rejects.toMatchObject({ status: 413, code: "too_big" });
+		expect(counted.pulled()).toBeLessThan(MAX_BODY_BYTES + 4 * 65_536);
+		const yes = post(new URLSearchParams({ confirm: "yes", name: "Jo" }));
+		await requireConfirm(yes);
+		expect(await parseForm(yes, schema)).toEqual({ name: "Jo" });
+		await expect(requireConfirm(post(new URLSearchParams({ name: "Jo" })))).rejects.toMatchObject({ status: 400, message: "Tap Yes to confirm." });
 	});
 	it("parses ids or throws 404", () => {
 		expect(idParam("12", "Game")).toBe(12);

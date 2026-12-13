@@ -78,4 +78,10 @@ describe("favourites", () => {
 		expect((await pat("/clips/999/favourite", form({ on: "1", back: "/games" }))).status).toBe(404);
 		expect((await pat(`/games/${gameId}/favourite`, form({ on: "1", back: "//evil.example" }))).status).toBe(400);
 	});
+	it("a starred clip's game names its VJBL phase, as every other game title does", async () => {
+		const { deps, pat, gameId, clipId } = await setUp();
+		await deps.db.prepare("UPDATE games SET phase = 'crossover' WHERE team_id = ? AND id = ?").bind(deps.team.id, gameId).run();
+		await pat(`/clips/${clipId}/favourite`, form({ on: "1", back: "/games" }));
+		expect(await favourites(pat)).toContain("Crossover game · vs Lakeside Rockets");
+	});
 });

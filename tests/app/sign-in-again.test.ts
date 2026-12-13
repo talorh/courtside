@@ -45,9 +45,10 @@ describe("a request without a sign-in", () => {
 	it("serves a static file only to someone signed in, apart from the sign-in page's own", async () => {
 		expect((await call("/court.webp")).headers.get("Location")).toBe("/signin?next=%2Fcourt.webp");
 		expect((await call("/watch.js")).status).toBe(303);
+		// go-back.js: a refused form on the sign-in or Request access page goes back to it as typed.
 		// The Home Screen icon by both its names: iPhones ask for -precomposed first (a link preview, Add to Home Screen).
 		for (const open of ["/app.css", "/theme.js", "/signin.js", "/webapp.js", "/logo.png", "/fonts/manrope.woff2", "/robots.txt",
-			"/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"]) {
+			"/go-back.js", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"]) {
 			const res = await call(open);
 			expect([open, res.status]).toEqual([open, 200]);
 			expect(await res.text()).toBe(`file ${open}`);

@@ -66,4 +66,11 @@ describe("the live bar", () => {
 		await streaming(deps, minutesAgo(3), null, other);
 		expect(await page(deps, "/fixture")).not.toContain(BAR);
 	});
+	it("names a VJBL grading game's phase, as every other game title does", async () => {
+		const deps = createTestDeps(new Date(NOW));
+		const gameId = await streaming(deps, minutesAgo(3));
+		await deps.db.prepare("UPDATE games SET phase = 'grading1' WHERE team_id = ? AND id = ?").bind(deps.team.id, gameId).run();
+		// Photos lists no games of its own, so the title can only be the bar's.
+		expect(await page(deps, "/photos")).toContain('<span class="livebar-game">Grading phase 1, Round 7 · vs Pine Valley</span>');
+	});
 });

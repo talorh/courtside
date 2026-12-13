@@ -65,7 +65,9 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 		const ask = panel.querySelector("[data-discardask]");
 		let without = false; // the site said End game left minutes on the phone that filmed, and the next tap saves anyway
 		const asking = (on) => { ask.hidden = !on; btn("discard").hidden = on; };
+		let prepared = null; // the site's next segment, once given: a camera that then failed is tried again on its own
 		btn("continue").onclick = () => run(btn("continue"), async () => {
+			if (prepared) return void (await carryOn.ready(...prepared), panel.hidden = true);
 			others(true);
 			// What the old page kept is read first, with the buttons off, so a second tap can't ask for another part.
 			let read;
@@ -85,7 +87,8 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 			const sending = sendWhileStreaming(gameId, k, carryOn.say);
 			// The camera next (the phone may ask for it again); the panel goes once it's there, or says why it isn't.
 			const minutes = (bytes) => minutesOf(bytes, state.bytesPerMinute);
-			await carryOn.ready(answer, (state.minutesBefore ?? 0) + minutes(Object.keys(state.etags ?? {}).length * (state.partSize ?? 0)) + minutes(k?.own ?? 0), sending);
+			prepared = [answer, (state.minutesBefore ?? 0) + minutes(Object.keys(state.etags ?? {}).length * (state.partSize ?? 0)) + minutes(k?.own ?? 0), sending];
+			await carryOn.ready(...prepared);
 			panel.hidden = true;
 		});
 		btn("save").onclick = () => run(btn("save"), async () => {

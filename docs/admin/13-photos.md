@@ -14,5 +14,6 @@
 - **Deleting:** whoever added a photo, or a team manager, deletes it, Images first; anyone else asks for it to be removed.
 - **Every download is logged** with who took it, a photo's alone or each one in a zip, and kept two years.
 - **Saving on an iPhone** goes through the share menu, so photos and clips land in Photos rather than Files. A second tap while it's getting them, or with the menu open, does nothing.
+- **Spreadsheets in the Home Screen app:** the Roster's Export to Excel and a game's coaches' notes go through the share menu in the app too (Save to Files, or Excel or Numbers), as a download there opens over the app with no way back (`public/xlsx-save.js`). Safari, Android and computers download them as usual.
 
 Everything a team keeps (videos, clips and photos) is deleted with the team at the end of 31 December of the year its season ends, `delete_after` on each row.
