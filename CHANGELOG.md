@@ -10,6 +10,7 @@ Builds) sends the top line, in plain words, as its message.
 
 ## 14 Dec 2026
 
+- [Enhancement] **Security:** Keys and secrets can no longer be committed or pushed: every commit, push and release is scanned first, Terraform's state, saved plans and variables included, and the steps for a leaked key are written down.
 - [Fix] **Go live:** Two saves of a carried-on game at the same moment can no longer delete the game's video or keep only its last part, and a game is never thrown away as a test while its stored file holds more than a test could.
 - [Fix] **Go live:** A phone locked while Saving no longer shows Not saved for a game the site saved, End game keeps trying on a weak signal, a duplicated tab can't join another tab's recording, and the site no longer emails or waits a day when everything had already arrived.
 - [Fix] **Videos:** A game whose full-quality copy fails after its quick preview played is repaired or reported, not left looking ready, and a repaired game is never judged on its preview's length.

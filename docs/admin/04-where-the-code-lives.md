@@ -37,7 +37,7 @@ Artifacts takes no passwords and no long-lived keys. Each fetch or push uses a t
 | Setting | Value | Why |
 | --- | --- | --- |
 | Watches | `main` only; other branches build nothing | Staging is deployed from the computer; only production goes through Builds |
-| Build command | `npm ci && npm run check` | The same checks the release ran, again on Cloudflare: types, every unit test, the line limits and the rules |
+| Build command | `npm ci && npm run check` | The same checks the release ran, again on Cloudflare: types, every unit test, the line limits, the rules and the secret scan |
 | Deploy command | `npm run deploy:builds` | Deploys with the newest changelog line as the deployment's message and the commit as its tag, so the dashboard and the Changelog page agree |
 | Deploys with | The token `courtside-workers-builds` | A token that can deploy this Worker and nothing else; the Worker's secrets stay as they are, as a deploy sends none |
 | Build caching | Off | Each build starts clean, so a stale cache can't make a build pass that shouldn't |

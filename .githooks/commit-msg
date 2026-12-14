@@ -1,0 +1,3 @@
+#!/bin/sh
+# No key or token in a commit message (scripts/secret-scan.mjs). Never skip it with --no-verify.
+exec node scripts/secret-scan.mjs --message "$1"

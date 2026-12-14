@@ -22,7 +22,7 @@ Staging is the same code deployed as its own Worker, `staging-courtside`, told i
 | --- | --- | --- |
 | Command | `npm run staging` | `npm run release` |
 | From | The `staging` branch, committed | `main`, fast-forwarded to `staging` |
-| Checked first | `npm run check`: types, unit tests, line limits | Everything in Releases below, the browser tests included |
+| Checked first | `npm run check`: types, unit tests, line limits, rules and the secret scan (git's hooks also scan every commit and push) | Everything in Releases below, the browser tests included |
 | Migrations | Applied to staging's database by the command itself | Must already be on the live database; the release refuses otherwise |
 | How it's deployed | `cf deploy --mode staging` from the computer, only once the live Worker has no preview URLs or Preview; the commit is recorded as `refs/courtside/staging` once `staging-courtside` shows the deployment | Pushed to Cloudflare Artifacts; Workers Builds checks it again and deploys it |
 | Keys | Staging's own, sent with each deploy from the git-ignored secrets files, or at once with `npm run staging -- setup` | The Worker's own secrets, untouched by a deploy |

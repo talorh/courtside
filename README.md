@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-2F6FDB"></a>
   <img alt="Runs on Cloudflare" src="https://img.shields.io/badge/runs%20on-Cloudflare-14274E">
-  <img alt="2,500 unit tests passing" src="https://img.shields.io/badge/unit%20tests-2%2C500%20passing-2F6FDB">
+  <img alt="2,551 unit tests passing" src="https://img.shields.io/badge/unit%20tests-2%2C551%20passing-2F6FDB">
   <img alt="233 browser tests passing" src="https://img.shields.io/badge/browser%20tests-233%20passing-2F6FDB">
   <img alt="Node 26" src="https://img.shields.io/badge/node-26-14274E">
   <img alt="Infrastructure as code: Terraform, optional" src="https://img.shields.io/badge/IaC-Terraform%20(optional)-14274E">
@@ -215,7 +215,8 @@ npm install
 cp .dev.vars.example .dev.vars        # stand-in secrets
 npm run dev:db && npm run dev:seed    # a local database with the example club
 npm run dev                           # http://localhost:5173, already signed in
-npm run check                         # types, unit tests and code rules
+npm run check                         # types, unit tests, code rules and the secret scan
+npm run secrets                       # just the secret scan, over every tracked file
 npm run e2e                           # browser tests on Android, iPhone and Firefox
 ```
 
@@ -227,7 +228,13 @@ Good places to start:
 - [AGENTS.md](AGENTS.md), the rules every change follows
 - [Terraform](docs/runbooks/terraform.md), for a club that manages its Cloudflare account with it
 
-Every change has to pass all 2,500 unit tests and 233 browser tests before it ships. The unit tests include two teams
+**Keys never go in git.** They live in Worker secrets and the git-ignored `.secrets.*.json` files. The secret guard
+(`scripts/secret-scan.mjs`) refuses a key, token, private key or keys file, Terraform's state and variables included,
+in `npm run check`, in git's hooks on every commit, its message and every push (`.githooks/`, turned on by
+`npm install`), and in `npm run release`. Nobody skips it with `--no-verify`. A key that was ever pushed is rotated
+(`docs/runbooks/incident.md` §6), not just deleted.
+
+Every change has to pass all 2,551 unit tests and 233 browser tests before it ships. The unit tests include two teams
 going through every page to prove neither can see the other's. The browser tests run Go live on Android, iPhone and
 Firefox.
 

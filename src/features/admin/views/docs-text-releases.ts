@@ -23,7 +23,7 @@ The two are deployed differently: staging straight from the computer in a minute
 ${table(["", "Staging deploy", "Production deploy"], [
 		["Command", code("npm run staging"), code("npm run release")],
 		["From", html`The ${code("staging")} branch, committed`, html`${code("main")}, fast-forwarded to ${code("staging")}`],
-		["Checked first", html`${code("npm run check")}: types, unit tests, line limits`, "Everything in Releases below, the browser tests included"],
+		["Checked first", html`${code("npm run check")}: types, unit tests, line limits, rules and the secret scan (git's hooks also scan every commit and push)`, "Everything in Releases below, the browser tests included"],
 		["Migrations", html`Applied to staging's database by the command itself`, "Must already be on the live database; the release refuses otherwise"],
 		["How it's deployed", html`${code("cf deploy --mode staging")} from the computer, only once the live Worker has no preview URLs or Preview; the commit is recorded as ${code("refs/courtside/staging")} once ${code("staging-courtside")} shows the deployment`, "Pushed to Cloudflare Artifacts; Workers Builds checks it again and deploys it"],
 		["Keys", html`Staging's own, sent with each deploy from the git-ignored secrets files, or at once with ${code("npm run staging -- setup")}`, "The Worker's own secrets, untouched by a deploy"],

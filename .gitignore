@@ -10,9 +10,26 @@ dist/
 !.env.example
 *.log
 .DS_Store
+dev.vars*
+!dev.vars.example
 .secrets.*
+!.secrets.example.json
+.secrets/
+secret.json
+secrets.json
+.secret.json
+.secrets.json
+secret[._-]*.json
+secrets[._-]*.json
+.secret[._-]*.json
+*[._-]secret.json
+*[._-]secrets.json
 infra/*.local.json
 .playwright-mcp/
+.mcp.json
+coverage/
+test-results/
+playwright-report/
 
 e2e-out/
 join/node_modules
@@ -38,3 +55,19 @@ infra/terraform/*.tfplan
 infra/terraform/*.auto.tfvars.json
 infra/terraform/backend.tf
 crash.log
+
+# Keys of any other kind, never committed (the secret guard, scripts/secret-scan.mjs, refuses them too), and
+# Terraform's state, saved plans and variables wherever they are.
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.npmrc
+*.tfvars
+*.tfvars.json
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/

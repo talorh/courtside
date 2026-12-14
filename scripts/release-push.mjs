@@ -3,7 +3,7 @@
 // check` and then `npm run deploy:builds` (scripts/deploy-from-builds.mjs); then follow that build until it stops.
 import { execFileSync } from "node:child_process";
 import { buildFor } from "./release-checks.mjs";
-
+import { gitIn, scanRange } from "./secret-git.mjs";
 
 /** cf's JSON answer: from the first line that starts one, past any summary line it prints first ("result_info: {...}"). */
 export const parseCfJson = (out) => JSON.parse(out.slice(out.search(/^\s*[[{]/m)));
@@ -19,12 +19,42 @@ export function pushArgs(remote, commit) {
 	return ["push", "--porcelain", remote, `${commit}:refs/heads/main`];
 }
 
+/** The commits the release sends: those since Artifacts' main as last pushed, or on no remote when that isn't known. */
+export const releaseScanRange = (commit, hasCloudflareMain) => [commit, "--not", hasCloudflareMain ? "refs/remotes/cloudflare/main" : "--remotes"];
+
+/** The secret guard's scan of what the release sends, the same as the pre-push hook's, whether or not hooks run. */
+export function secretsBeforeRelease(commit, { cwd = process.cwd() } = {}) {
+	let hasMain = true;
+	try {
+		gitIn(cwd)("rev-parse", "--verify", "-q", "refs/remotes/cloudflare/main^{commit}");
+	} catch {
+		hasMain = false; // never released from here: everything on no remote is scanned
+	}
+	const { problems, notices } = scanRange(releaseScanRange(commit, hasMain), { cwd });
+	for (const n of notices) console.log(`release: secret scan notice: ${n}`);
+	if (problems.length) throw new Error(`the secret scan found what looks like a key in the release (never pushed; ask the admin):\n${problems.join("\n")}`);
+}
+
+/** Notes that Artifacts' main has `commit` now, as the push is by address, so the next release scans only what's new. */
+// Only warns when it can't: the push, and so the deploy, has already gone ahead.
+export function recordPushed(commit, { cwd = process.cwd() } = {}) {
+	try {
+		gitIn(cwd)("update-ref", "refs/remotes/cloudflare/main", commit);
+		return true;
+	} catch (err) {
+		console.warn(`release: couldn't record Artifacts' main; the next release scans a little more (${err.message})`);
+		return false;
+	}
+}
+
 /**
  * Pushes `commit` to main with a write token that lasts 10 minutes and is revoked straight after. The token reaches git in
- * the environment, never on a command line or in .git/config. Returns false if main already had this commit; throws if
- * the push is refused (main on Cloudflare has a commit this one doesn't: never forced).
+ * the environment, never on a command line or in .git/config. Refuses first if the secret scan finds anything. Returns
+ * false if main already had this commit; throws if the push is refused (main on Cloudflare has a commit this one doesn't:
+ * never forced).
  */
 export function pushMain(accountId, name, commit) {
+	secretsBeforeRelease(commit);
 	const remote = `https://${accountId}.artifacts.cloudflare.net/git/${name}/${name}.git`;
 	const create = () => cfJson(["artifacts", "namespaces", "tokens", "create", name, "--repo", name, "--scope", "write", "--ttl", "600"]);
 	// Cloudflare's Artifacts refuses every request now and then for minutes at a time (403 Access denied, with the login
@@ -46,10 +76,11 @@ export function pushMain(accountId, name, commit) {
 	const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraHeader", GIT_CONFIG_VALUE_0: `Authorization: Bearer ${token.plaintext}` };
 	try {
 		const said = execFileSync("git", pushArgs(remote, commit), { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] });
+		recordPushed(commit);
 		return !said.includes("[up to date]");
 	} finally {
 		try {
-			execFileSync("cf", ["artifacts", "namespaces", "tokens", "revoke", token.id, "--namespace", NAMESPACE, "--force"], { stdio: "ignore" });
+			execFileSync("cf", ["artifacts", "namespaces", "tokens", "revoke", token.id, "--namespace", name, "--force"], { stdio: "ignore" });
 		} catch (err) {
 			console.warn(`release: couldn't revoke push token ${token.id} (it expires in 10 minutes anyway): ${err.message}`);
 		}

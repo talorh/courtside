@@ -1,0 +1,4 @@
+#!/bin/sh
+# No key, token or secret file is pushed, in any commit on its way or its message (scripts/secret-scan.mjs). npm run
+# release scans what it sends itself too, hooks or not. Never skip it with --no-verify.
+exec node scripts/secret-scan.mjs --push

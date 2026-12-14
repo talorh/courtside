@@ -53,6 +53,7 @@ node --version                        # the version in .node-version
 grep -l CLOUDFLARE_AUTH_USE_KEYRING=false ~/.bashrc ~/.zshrc 2>/dev/null   # one of them: keeps the cf login in its file, out of the keyring
 cf auth whoami                        # the admin's email, and the club's account (with --profile $CF_PROFILE if set)
 ls ../courtside-prod/.secrets.production.json ../courtside-prod/.secrets.staging.json   # both there (never print them)
+git config core.hooksPath             # .githooks (the secret guard; npm install sets it)
 podman --version                      # the browser test suite runs in podman
 npm run check                         # types, every unit test, line limits and rules: all pass on a clean checkout
 npm run skills                        # the agents' skills, fetched and brought up to date (skills-lock.json)
@@ -116,7 +117,7 @@ npm ci && npm run check                                                       # 
   `git diff --stat ORIG_HEAD HEAD` and the new lines at the top of `CHANGELOG.md`) and plan against it: what you're
   asked for may already be done, or the code you'd change may have moved. Tell the admin what came in, since it goes
   live with the next release, and what it needs beyond the code: a new file in `migrations/` (the live database, step
-  7 below), a change under `join/` (`npm run join -- image`, with their yes), a new secret or setting, or a new field
+  8 below), a change under `join/` (`npm run join -- image`, with their yes), a new secret or setting, or a new field
   in `src/club.ts` or `deploy.config.ts`, which arrives with the example's value: ask them for the club's. On staging,
   try what came in as well as your own change.
 - A conflict in the club's own files keeps the club's: `src/club.ts` and `deploy.config.ts` keep its values and add any
@@ -140,9 +141,14 @@ npm ci && npm run check                                                       # 
 1. Branch off `staging`: `git switch -c feature/<name> staging` (or `fix/<name>` for a repair).
 2. **Tests first.** Write the test, run it, watch it fail for the right reason, then write the code. Every bug fix
    starts with a test that reproduces it.
-3. Run `npm run check` until it passes. For anything a page script or the phone does, also run the browser scenario:
+3. **Keys never go in git.** They live only in Worker secrets and the git-ignored `.secrets.*.json` files. Never print
+   one or put one in a file, command, test or message; stage files by name. The secret guard checks every commit, its
+   message and every push. If it stops you, take the secret out. Never `--no-verify`, `-n` or `-c core.hooksPath=`.
+   Never add `secret-scan: allow`, set `SECRET_SCAN_ALLOW`, or edit `scripts/secret-rules.mjs` to get past a finding:
+   ask the admin.
+4. Run `npm run check` until it passes. For anything a page script or the phone does, also run the browser scenario:
    `npm run e2e -- "<part of its name>"`.
-4. Before committing, check the diff against the skills: `workers-best-practices` for Workers code and config, and
+5. Before committing, check the diff against the skills: `workers-best-practices` for Workers code and config, and
    `security-audit` (a focused review of the change, not a full audit). Fix what they find, or say why it stands.
    Then commit with a clear message. **No AI attribution** in a commit message: no `Co-Authored-By` or similar lines, ever.
    If your tool adds one by default, turn it off. Commit with the admin's own git identity. A change that will go live
@@ -152,17 +158,17 @@ npm ci && npm run check                                                       # 
    text also runs `npm run docs`, so `docs/admin/` stays in step. A change that adds or removes tests updates the
    unit and browser test counts in `README.md` (its badges and its For developers section) to the totals the checks
    print.
-5. Merge into staging: `git switch staging && git merge --no-ff feature/<name>`.
-6. `npm run staging` deploys `staging` to the staging site (it applies staging's database migrations too). Test the
+6. Merge into staging: `git switch staging && git merge --no-ff feature/<name>`.
+7. `npm run staging` deploys `staging` to the staging site (it applies staging's database migrations too). Test the
    change there, signed in: the pages it touches, and Go live, an upload or the jobs if it touches them. If your tool
    can drive a browser, do it yourself at the staging address; otherwise ask the admin to try it on their phone.
-7. Release, only once the admin wants it live: in `../courtside-prod`, `git merge --ff-only staging`, then `npm ci`,
+8. Release, only once the admin wants it live: in `../courtside-prod`, `git merge --ff-only staging`, then `npm ci`,
    `npm run release -- --check-only`, then `npm run release`. It runs every check and the browser suite, then pushes
    `main` to Cloudflare, where Workers Builds deploys it. A release with a new migration needs the migration applied to
    the live database first: `npx cf d1 migrations apply <live database id> --dir migrations --dry-run` (production's
    `d1Id` in `deploy.config.ts`; the dry run only checks the command), then without `--dry-run`, right before the
    release, and check the new table or column is there with a read-only `cf d1 query`.
-8. Watch the live logs for ten minutes after a release, then delete the merged branch: `npm run logs -- --since 15m`
+9. Watch the live logs for ten minutes after a release, then delete the merged branch: `npm run logs -- --since 15m`
    (the Worker's warnings and errors, newest first; `--all` for every line, `--event sync_team --all` for each team's
    5-minute job, `--event stream_events --all` for Stream's events; `docs/runbooks/incident.md`).
 
@@ -245,6 +251,13 @@ You may be asked to deal with a problem on the admin's behalf. Find out before y
 5. **A transient Cloudflare error** (a 403 or 5xx from the API, a build that didn't start) is tried once more after a
    minute; if it happens again, stop and say so.
 6. **Never** force-push, rewrite `main`, skip a check, or edit a migration that has run, to make a problem go away.
+7. **A key leaked** (it reached a commit, a log or a message):
+   - not yet pushed: stop and tell the admin. Take it out of the unpushed commits only with their yes.
+   - pushed (Artifacts' `main` is never force-pushed): tell the admin straight away; they rotate it at once
+     (`docs/runbooks/incident.md` §6). It's then taken out in a new commit. History isn't rewritten: rotating it is
+     what makes it safe.
+   - printed into a transcript, a log or a screenshot (by `cat`, `--text`, an error message): it has leaked. Tell the
+     admin; it's rotated even though it was never pushed.
 
 ## 7. When you finish
 

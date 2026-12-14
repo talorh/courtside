@@ -1,0 +1,3 @@
+#!/bin/sh
+# No key, token or secret file is committed (scripts/secret-scan.mjs). Never skip it with --no-verify.
+exec node scripts/secret-scan.mjs --staged

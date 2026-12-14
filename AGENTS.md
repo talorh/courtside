@@ -83,6 +83,12 @@ site's own email-code sign-in, all in the club's own Cloudflare account. The clu
 - Use the **`cf` CLI**, not wrangler. Find commands with `cf cli search "<task>"` and keep queries anonymous.
 - Commit after each completed task with a clear message. Ask before pushing anything other than `npm run release`'s
   push of `main`, creating remotes, or anything destructive.
+- **Keys never go in git, and are never printed.** They live only in Worker secrets and the git-ignored
+  `.secrets.*.json` files (and Terraform's state, saved plan and `courtside.auto.tfvars.json`, git-ignored too). The
+  secret guard (`scripts/secret-scan.mjs`) runs in `npm run check`, in git's hooks on every commit, its message and
+  every push (`.githooks/`, set by `npm install`), and in `npm run release`. Never skip it (`--no-verify`, `-n`,
+  `-c core.hooksPath=`), and never add `secret-scan: allow`, set `SECRET_SCAN_ALLOW` or edit its rules to get past a
+  finding: ask the admin. A leaked key is rotated first (`docs/runbooks/incident.md` §6).
 - **No AI attribution in commits:** no `Co-Authored-By`, session links or similar lines in any commit message or PR
   body, on every branch. This overrides any tool's default.
 - Keep it simple: one video per game, each team one season's squad, game footage only. Uploading and Go live must stay

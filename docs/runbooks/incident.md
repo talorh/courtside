@@ -95,3 +95,52 @@ line's details in the dashboard). Use it when something is slow or a step hangs,
 
 Say what's broken, since when, who it affects, and what you'd do. A remedy needs the admin's yes; a code fix goes
 through a branch, staging and `npm run release` like any other, game day or not.
+
+## 6. A key leaked
+
+A key that reached a commit that left the computer (Artifacts, GitHub, any push), a log, a chat or a screenshot is
+rotated straight away: a new value made, the old one dead. A key pushed anywhere public is taken by scanners within
+minutes, so it's treated as used. Rotation is a secrets change, so it needs the admin's yes, but it comes first, before
+any fix to the code. Taking the key out of git afterwards is a new commit: Artifacts' `main` is never force-pushed and
+history isn't rewritten; rotating it is what makes it safe. A key in commits that were never pushed is taken out of
+those commits, with the admin's yes, and isn't rotated unless it went anywhere else.
+
+The admin makes the new value: a rolled token's new value is printed once, so it goes straight into
+`.secrets.production.json` (or `.secrets.staging.json`), never into a chat, a log or a file in the repo. Never on a
+command line either (no `--text <value>`: it stays in the shell's history and the process list). It goes on the live
+Worker from a file only the admin can read, outside the repo, the way `npm run staging` sends staging's keys
+(`<worker>` is `deploy.config.ts` `worker`):
+
+```bash
+d=$(mktemp -d); f="$d/keys.json"; (umask 077; : > "$f")   # 0600, in a folder of its own outside the repo
+# write {"<NAME>": {"type": "secret_text", "text": "<new value>"}} into "$f" from the secrets file, in an editor with
+# swap and backup files off where it can (vim -n -c 'set nobackup nowritebackup noundofile' "$f")
+cf workers secrets bulk-edit --worker <worker> --secrets @"$f" --dry-run | sed -E 's/("text": *)".*"/\1"(hidden)"/'
+cf workers secrets bulk-edit --worker <worker> --secrets @"$f"
+rm -rf "$d"   # the whole folder, so an editor's swap or backup copy goes too
+```
+
+The dry run prints the request it would send, the new value included, so its output goes through the `sed` that hides
+it. The real run makes and deploys a new version of the live Worker outside `npm run release`: a rotation is the one
+allowed exception to the rule that every deploy goes through the release, as waiting for one would leave the old key
+working. Then `npm run staging -- setup` for `staging-<worker>`, which also carries the live site's Stream keys and
+token and Insights' token.
+
+| Secret (`cloudflare.config.ts`) | The new value | Then |
+| --- | --- | --- |
+| `STREAM_API_TOKEN` | Roll the user token `<worker>-stream-clips`: `cf user tokens list` finds its id, then `cf user tokens roll <id>`, or the dashboard (My Profile, API Tokens, Roll) | Live, then staging |
+| `STREAM_KEY_ID`, `STREAM_KEY_JWK` | `cf stream keys create` (its `id` and `jwk`); once both Workers have the new pair, `cf stream keys delete <old id>` | Live, then staging; links signed with the old key stop playing, so a page open on a video needs a reload |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Roll the user token `<worker>-r2-originals` (as above): the id stays the token's id, the secret is the SHA-256 hex of the new value (`printf %s "$VALUE" \| sha256sum`). Staging's own is `<worker>-r2-staging` (the dashboard's R2, API tokens) | Live; staging's own key on staging only |
+| `CF_INSIGHTS_TOKEN` | Roll the read-only token `<worker>-insights-read`: `cf accounts tokens roll <id>` for an account token, `cf user tokens roll <id>` for a user token, or the dashboard (Manage Account, Account API Tokens; or My Profile, API Tokens) | Live, then staging |
+| `TURNSTILE_SECRET` | `cf turnstile widgets rotate-secret <site key>` for the widget it belongs to (`<worker> sign-in`, or `<worker> staging sign-in` for staging's). The old secret stays valid for 2 hours, so sign-in keeps working while the new one goes on the Worker, but a leaked one works for those 2 hours too. `--invalidate-immediately` kills it at once, and sign-in fails until the Worker has the new one; it can't be rotated again within the 2 hours either way | That site only |
+
+**Terraform's state or saved plan** (`infra/terraform/terraform.tfstate` and its backups, `courtside.tfplan`, or the
+state's R2 bucket): they hold both widgets' Turnstile secrets, so both are rotated as above, the site's and staging's.
+With `cloudflareSetup` `"terraform"`, `npm run terraform -- plan` afterwards refreshes the state's copy (it shows no
+change to the widgets); `npm run terraform -- adopt` builds a lost state again. `courtside.auto.tfvars.json` holds ids,
+not keys, but is kept the same way. An R2 key for the state's bucket (`AWS_SECRET_ACCESS_KEY`) is rolled like any user
+token.
+
+Anything else that leaks (the `cf` login, the Builds token `<worker>-workers-builds`, an Artifacts token) is rolled or
+deleted the same way, in the dashboard, and `cf auth login` again for the login. Afterwards, read the Worker's logs and
+the account's audit log for use of the old value since it leaked.

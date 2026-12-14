@@ -333,8 +333,15 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  is a whole JPEG and strips any metadata left (`photos/jpeg.ts`) before it's stored.
 - The R2 bucket's CORS allows only `https://saints.example` (`infra/r2-cors.json`).
 - Secrets live in the git-ignored `.secrets.*.json` files and `bindings.secret` in `cloudflare.config.ts`; they
- are never committed, logged or sent to the browser. R2 and Stream links handed to the browser are pre-signed
- and short-lived (`r2-presigner.ts`, `stream-tokens.ts`).
+ are never committed, logged or sent to the browser. The secret guard (`scripts/secret-scan.mjs`, its rules in
+ `scripts/secret-rules.mjs`) refuses a key, token, private key or keys file (Terraform's state, saved plan and
+ variables included), naming the file, line and kind, never the value: `npm run check` scans every tracked file
+ (Workers Builds too), git's hooks (`.githooks/`, set by `npm install`) scan each commit, its message and every push,
+ and `npm run release` scans what it sends itself. Nobody skips it (`--no-verify`, `-n`, `-c core.hooksPath=`). Only
+ the admin marks a line `secret-scan: allow` (the commit then needs `SECRET_SCAN_ALLOW=1`, which agents never set) or
+ changes the rules. A leaked key is rotated first (`docs/runbooks/incident.md` §6); it's then taken out in a new
+ commit, as pushed history isn't rewritten. R2 and Stream links handed to the browser are pre-signed and short-lived
+ (`r2-presigner.ts`, `stream-tokens.ts`).
 - Coaches' notes are visible to coaches only (`notes-routes.ts`); that is checked on every read and write.
 - The admin area is for site admins only: `handle-request.ts` answers "Page not found" to anyone else, page or post,
  before any of its routes run.
