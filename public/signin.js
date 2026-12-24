@@ -5,6 +5,8 @@
 // Cloudflare's Turnstile widget (platform/turnstile.ts): its script is loaded here, and a form waits for its token.
 
 export const WAIT_S = 60;
+/** How long a form waits to be answered before it can be sent again (the post never got there). */
+export const AGAIN_MS = 20_000;
 export const CODE_DIGITS = 6;
 export const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js";
 /** How long a form waits for Turnstile's token before it posts anyway (the site then says to try again). */
@@ -48,27 +50,22 @@ const resend = document.querySelector("[data-resend]");
 let resendReady = false;
 if (resend) {
 	// The code ran out or used its tries (the page marks the button): a new one is all that helps, so no wait.
-	let left = resend.dataset.resendNow === undefined ? WAIT_S : 0;
+	// By the clock, not by ticks: a phone pauses them while its owner looks for the code in their mail app.
+	const readyAt = Date.now() + (resend.dataset.resendNow === undefined ? WAIT_S * 1000 : 0);
 	const tick = () => {
+		const left = Math.ceil((readyAt - Date.now()) / 1000);
 		resend.disabled = left > 0;
 		resend.textContent = left > 0 ? `Send a new code (ready in ${left}s)` : "Send a new code";
-		if (left-- <= 0) { resendReady = true; clearInterval(timer); }
+		if (left <= 0) { resendReady = true; clearInterval(timer); }
 	};
 	const timer = setInterval(tick, 1000);
 	tick();
 }
 const forms = document.querySelectorAll(".signin form");
-for (const form of forms) {
-	form.addEventListener("submit", (e) => {
-		if (form.dataset.sent) { e.preventDefault(); return; }
-		if (checkToken(form) === "" && !form.dataset.checked) { e.preventDefault(); postWhenChecked(form); return; }
-		form.dataset.sent = "1";
-		setTimeout(() => { for (const button of form.querySelectorAll("button")) button.disabled = true; });
-	});
-}
-// Back to this page from the browser's cache (Back after Sign in): the forms work again.
-window.addEventListener("pageshow", (e) => {
-	if (!e.persisted) return;
+let posted;
+/** The forms work again: after Back, or a post that never got there (a weak signal, then the browser's Stop). */
+function again() {
+	clearTimeout(posted);
 	// A token is good once: the one from before is spent, so each widget makes a new one.
 	if (window.turnstile) for (const widget of document.querySelectorAll(".cf-turnstile")) window.turnstile.reset(widget);
 	for (const form of forms) {
@@ -77,6 +74,20 @@ window.addEventListener("pageshow", (e) => {
 		// Send a new code too, once its wait is over (until then its countdown enables it).
 		for (const button of form.querySelectorAll("button")) button.disabled = button === resend && !resendReady;
 	}
+}
+for (const form of forms) {
+	form.addEventListener("submit", (e) => {
+		if (form.dataset.sent) { e.preventDefault(); return; }
+		if (checkToken(form) === "" && !form.dataset.checked) { e.preventDefault(); postWhenChecked(form); return; }
+		form.dataset.sent = "1";
+		setTimeout(() => { for (const button of form.querySelectorAll("button")) button.disabled = true; });
+		clearTimeout(posted);
+		posted = setTimeout(again, AGAIN_MS);
+	});
+}
+// Back to this page from the browser's cache (Back after Sign in): the forms work again.
+window.addEventListener("pageshow", (e) => {
+	if (e.persisted) again();
 });
 
 /** "482913", "482 913" or a pasted "Your code is 482 913" as the field shows it: six digits at most, a space after three. */

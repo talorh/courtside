@@ -331,4 +331,16 @@ describe("deleting a closed team once its date has passed", () => {
 		await expect(sweepOrphans(deps)).resolves.toMatchObject({ orphanInputs: 1 });
 		expect(deps.live.deletedInputs).toEqual(["input-g"]);
 	});
+
+	it("nor when most of the site's live inputs were that team's", async () => {
+		const { deps, g } = await closedG14();
+		quiet();
+		for (let i = 0; i < 7; i++) {
+			deps.live.inputs.set(`input-g${i}`, { name: "g", enabled: false });
+			await deps.db.prepare("INSERT INTO live_streams (team_id, game_id, live_input_uid, started_by, status, created_at) VALUES (?, ?, ?, ?, 'saved', '2026-10-11T08:00:00.000Z')")
+				.bind(G, g.gameId, `input-g${i}`, g.members.filmer).run();
+		}
+		await untilDeleted(deps);
+		await expect(sweepOrphans(deps)).resolves.toMatchObject({ orphanInputs: 7 });
+	});
 });

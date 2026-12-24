@@ -96,3 +96,7 @@ export async function notePartsAsked(db: D1Database, teamId: string, id: number,
 /** Why the video was deleted, deleted or not (null while it's on the site, or if there's no such video). */
 export const deletedReason = async (db: D1Database, teamId: string, id: number): Promise<string | null> =>
 	(await db.prepare("SELECT deleted_reason FROM videos WHERE team_id = ? AND id = ?").bind(teamId, id).first<string | null>("deleted_reason")) ?? null;
+
+/** Whether a video of the team's, deleted ones too, has had this key in R2: no two can. */
+export const r2KeyUsed = async (db: D1Database, teamId: string, key: string): Promise<boolean> =>
+	(await db.prepare("SELECT 1 AS n FROM videos WHERE team_id = ? AND r2_key = ?").bind(teamId, key).first()) !== null;

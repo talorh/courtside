@@ -49,7 +49,7 @@ export const screenTip = (phone) => ({
  * `live`: streaming (or paused); `tall`: the picture is upright; `phone`: whose words to use for its settings; `waiting`:
  * Go live was tapped while upright; `paused`: how long ("2:13") or null; `minutes` since Go live; `connected`: families
  * are getting the live picture; `cameraGone`: the phone switched the camera off mid-game (Resume camera brings it back),
- * or why Resume camera didn't work; `trouble`: what's wrong (" · …"), shown instead of the MB line; `progress`: the
+ * or why Resume camera didn't work; `trouble`: what's wrong (" · …"), shown instead of the MB sent; `progress`: the
  * recording's bytes so far (golive-rec.js).
  */
 export function statusText({ live, tall, phone, waiting, paused, minutes, connected, trouble, progress, cameraGone }) {
@@ -61,5 +61,13 @@ export function statusText({ live, tall, phone, waiting, paused, minutes, connec
 	const behind = onPhoneMinutes(progress);
 	const sent = progress ? ` · ${mb(progress.recordedBytes)} MB recorded, ${mb(progress.sentBytes)} MB sent` : "";
 	const left = behind >= BEHIND_MINUTES ? ` · About ${behind} min of the game only on this phone so far: keep this page open after the game until Saved` : "";
-	return `● LIVE ${minutes} min · ${tall ? "Turn the phone back sideways · " : ""}${watching}${trouble || sent + left}`;
+	return `● LIVE ${minutes} min · ${tall ? "Turn the phone back sideways · " : ""}${watching}${trouble || sent}${left}`;
+}
+
+/** What's wrong while it streams, for `trouble`: the recording stopped for good (`recording`), nothing recorded lately
+ * (`quiet`) and no sound (`sound`), each said until it's set to "". The worst shows, and one that's over leaves the next. */
+export function troubles() {
+	const said = { recording: "", quiet: "", sound: "" };
+	const set = (kind) => (text) => { said[kind] = text; };
+	return { recording: set("recording"), quiet: set("quiet"), sound: set("sound"), text: () => { const worst = said.recording || said.quiet || said.sound; return worst && ` · ${worst}`; } };
 }

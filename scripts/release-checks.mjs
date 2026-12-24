@@ -3,34 +3,36 @@ import { readDeploy } from "./deploy-config.mjs";
 // npm run release's checks, as plain functions (tests/scripts/release-checks.test.ts): which site the config deploys
 // to, whether anything is uploading or streaming on it, and whether the changelog has a line for this deploy.
 
-// A part goes up about every 25 seconds while a phone films or uploads, and the 5-minute run notes a live picture: this
-// long with neither means nothing is going on.
+// Go live asks where to send each part as it's ready, about every 25 seconds, and the 5-minute run notes a live picture:
+// this long with neither means nothing is going on.
 export const QUIET_MINUTES = 15;
-// Behind the maintenance page (npm run release -- --maintenance) nobody can start an upload or a stream, so only a part
-// already on its way to R2 (they go straight there) is waited for.
+// A file upload asks for 24 parts of 16 MB at a time (public/upload-run.js), which take about 51 minutes to send at 1 Mbps.
+// A slower one can be missed: nothing's lost, as its parts go straight to R2 on links that last 6 hours, whatever the
+// Worker does.
+export const FILE_QUIET_MINUTES = 60;
+// Behind the maintenance page (npm run release -- --maintenance) nobody can start an upload or a stream, or ask for more
+// parts. A file's last batch may still be going to R2, but a release there is an urgent one, so it doesn't wait for it.
 export const MAINTENANCE_QUIET_MINUTES = 2;
 
 // What the quiet check reads, in every team (several teams use the site; one team's filter would let a
 // release go out in the middle of another team's game). A stopped stream (its input switched off) is left out: Stream
 // can go on calling it connected, and its recording's upload is what's left, which the uploads check watches.
 export const OPEN_STREAMS_SQL = "SELECT game_id AS gameId, last_live_at AS lastLiveAt, created_at AS createdAt FROM live_streams WHERE status = 'open' AND end_requested_at IS NULL";
-export const UPLOADING_SQL = `SELECT id, game_id AS gameId, r2_key AS r2Key, r2_upload_id AS r2UploadId, created_at AS createdAt,
-	parts_asked_at AS partsAskedAt FROM videos WHERE status = 'uploading' AND deleted_at IS NULL AND r2_upload_id IS NOT NULL`;
-// A carried-on recording's later segments, each its own R2 upload (segment 1 is the video's own, above): after Carry on
-// streaming, the phone's parts go to the newest one.
-export const SEGMENTS_SQL = `SELECT v.id, v.game_id AS gameId, v.created_at AS createdAt, s.r2_key AS r2Key, s.r2_upload_id AS r2UploadId
-	FROM recording_segments s JOIN videos v ON v.id = s.video_id AND v.team_id = s.team_id
-	WHERE v.status = 'uploading' AND v.deleted_at IS NULL AND s.r2_upload_id IS NOT NULL`;
+// Each unfinished upload, with when its phone last asked where to send a part (any segment of a carried-on recording) and
+// whether it's a live recording (1) or a file (0).
+export const UPLOADING_SQL = `SELECT v.id, v.game_id AS gameId, v.created_at AS createdAt, v.parts_asked_at AS partsAskedAt,
+	EXISTS (SELECT 1 FROM live_streams l WHERE l.team_id = v.team_id AND l.recording_video_id = v.id) AS live
+	FROM videos v WHERE v.status = 'uploading' AND v.deleted_at IS NULL AND v.r2_upload_id IS NOT NULL ORDER BY v.id`;
 // A carried-on recording whose parts are being joined (the 5-minute job and the joiner): a deploy mid-join would be
 // tried again, but it's left to finish.
 export const JOINING_SQL = `SELECT v.id, v.game_id AS gameId, v.join_tried_at AS triedAt FROM videos v
 	WHERE v.status = 'processing' AND v.stream_uid IS NULL AND v.deleted_at IS NULL
 	AND EXISTS (SELECT 1 FROM recording_segments s WHERE s.team_id = v.team_id AND s.video_id = v.id)`;
 
-/** The account, database, Worker and secrets file the site deploys to (deploy.config.ts, as text). */
+/** The account, database, bucket and Worker the site deploys to (deploy.config.ts, as text). */
 export function siteFromConfig(text) {
 	const d = readDeploy(text);
-	return { name: d.worker, accountId: d.accountId, d1Id: d.d1Id, bucket: d.bucket, secretsFile: ".secrets.production.json", firstAdmins: d.firstAdmins };
+	return { name: d.worker, accountId: d.accountId, d1Id: d.d1Id, bucket: d.bucket, firstAdmins: d.firstAdmins };
 }
 
 /** Every database a deploy must have migrated first: the live site's (staging's is migrated by npm run staging). */
@@ -39,38 +41,25 @@ export function databasesFromConfig(text) {
 	return [{ name: d.worker, accountId: d.accountId, d1Id: d.d1Id }];
 }
 
-/**
- * Each uploading video once, with when its newest part reached R2 across all its uploads, or its phone last asked where
- * to send one if that's later (as lastPartAt in recording-segments-service.ts). `uploads`: UPLOADING_SQL's rows; `segments`: SEGMENTS_SQL's; `listParts(key, uploadId)`:
- * R2's parts ({ uploaded }), or null for an upload R2 no longer has.
- */
-export async function withLastParts(uploads, segments, listParts) {
-	const videos = new Map();
-	for (const u of [...uploads, ...segments]) {
-		const v = videos.get(u.id) ?? { id: u.id, gameId: u.gameId, createdAt: u.createdAt, lastPartAt: u.partsAskedAt ?? null };
-		for (const p of (await listParts(u.r2Key, u.r2UploadId)) ?? []) if (!v.lastPartAt || p.uploaded > v.lastPartAt) v.lastPartAt = p.uploaded;
-		videos.set(u.id, v);
-	}
-	return [...videos.values()];
-}
-
 const ago = (iso, now) => `${Math.round((now.getTime() - Date.parse(iso)) / 60_000)} min ago`;
 
 /**
- * What a deploy mustn't cut into: an upload or a live recording that sent a part in the last `quietMinutes` (15; 2
- * behind the maintenance page), or started that recently and has sent none yet, or a live picture the 5-minute run saw
+ * What a deploy mustn't cut into: a live recording whose phone asked to send a part in the last `quietMinutes` (15; 2
+ * behind the maintenance page), a file upload that asked in the last hour (2 minutes behind the page), either started that
+ * recently with nothing asked yet, or a live picture the 5-minute run saw
  * in that time (or a stream set up in that time with no picture seen yet), or a join of a recording's parts tried in
  * that time. `streams`: open live streams ({ gameId, lastLiveAt, createdAt });
- * `uploads`: uploading videos ({ id, gameId, createdAt, lastPartAt }); `joins`: videos with parts to join ({ id, gameId,
+ * `uploads`: uploading videos ({ id, gameId, createdAt, partsAskedAt, live }); `joins`: videos with parts to join ({ id, gameId,
  * triedAt }). The reasons; none: quiet.
  */
 export function busyOnSite({ streams, uploads, joins = [], now, quietMinutes = QUIET_MINUTES }) {
-	const recent = (iso) => typeof iso === "string" && now.getTime() - Date.parse(iso) < quietMinutes * 60_000;
+	const recent = (iso, minutes = quietMinutes) => typeof iso === "string" && now.getTime() - Date.parse(iso) < minutes * 60_000;
+	const uploadMinutes = (u) => (u.live || quietMinutes < QUIET_MINUTES ? quietMinutes : FILE_QUIET_MINUTES);
 	return [
 		...streams.filter((s) => recent(s.lastLiveAt ?? s.createdAt))
 			.map((s) => (s.lastLiveAt ? `game ${s.gameId} was live ${ago(s.lastLiveAt, now)}` : `game ${s.gameId}'s stream was set up ${ago(s.createdAt, now)}`)),
-		...uploads.filter((u) => recent(u.lastPartAt ?? u.createdAt))
-			.map((u) => `video ${u.id} (game ${u.gameId}) ${u.lastPartAt ? "sent a part" : "started uploading"} ${ago(u.lastPartAt ?? u.createdAt, now)}`),
+		...uploads.filter((u) => recent(u.partsAskedAt ?? u.createdAt, uploadMinutes(u)))
+			.map((u) => `video ${u.id} (game ${u.gameId}) ${u.partsAskedAt ? "asked to send a part" : "started uploading"} ${ago(u.partsAskedAt ?? u.createdAt, now)}`),
 		...joins.filter((j) => recent(j.triedAt)).map((j) => `video ${j.id} (game ${j.gameId}) is being joined (tried ${ago(j.triedAt, now)})`),
 	];
 }

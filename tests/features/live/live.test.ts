@@ -236,13 +236,19 @@ describe("watching live", () => {
 		expect(await status(deps)).toBe("open");
 		expect(deps.live.inputs.get("live-1")!.enabled).toBe(true);
 	});
-	it("a game being streamed can't be marked No video or deleted (its video is on the way), except by admin with footage", async () => {
-		const { deps, gameId, startStreaming } = await goLive();
+	it("a game being streamed can't be marked No video or deleted (its video is on the way), nor deleted with its footage until the phone has been quiet for two minutes", async () => {
+		const { deps, gameId, later, startStreaming } = await goLive();
 		await startStreaming();
 		expect((await makeClient(deps)(`/fixture/${gameId}`, await gameForm(deps, gameId, { video: "none" }))).status).toBe(409);
 		expect((await makeClient(deps)(`/fixture/${gameId}/delete`, form({ confirm: "yes" }))).status).toBe(409);
 		expect(await status(deps)).toBe("open");
-		await makeClient(deps)(`/fixture/${gameId}/delete-all`, form({ confirm: "yes" }));
+		const deleteAll = () => makeClient(deps)(`/fixture/${gameId}/delete-all`, form({ confirm: "yes" }));
+		expect((await deleteAll()).status).toBe(409);
+		expect(await status(deps)).toBe("open");
+		expect(deps.live.inputs.get("live-1")!.enabled).toBe(true);
+		deps.live.connected.delete("live-1");
+		later(3);
+		expect((await deleteAll()).status).toBe(303);
 		expect(await status(deps)).toBe("cancelled");
 	});
 });

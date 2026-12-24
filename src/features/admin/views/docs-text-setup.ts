@@ -38,22 +38,26 @@ ${cmd(`cd ~/git/courtside-prod
 git branch staging main
 git worktree add ../courtside-staging staging
 git worktree list`)}
-<h3>6. The secrets files</h3>
-<p>The owner gives you ${code(".secrets.production.json")} and ${code(".secrets.staging.json")} (git ignores them; the
-install made them). They go in ${code("courtside-prod")}, readable by you alone, and are linked into
-${code("courtside-staging")} so there's one copy of each. The release's quiet-site check and staging's setup read them;
-never print them or commit them.</p>
+<h3>6. The keys (the owner only)</h3>
+<p>Releases, staging deploys and local development need no keys: each Worker has its own. The owner keeps the originals,
+to set staging up and to change one. We recommend Varlock, which the install brings: it encrypts them for this computer
+alone, or reads them from a password manager, so none is on the computer in plain text. The install writes
+${code(".secrets.production.json")} and ${code(".secrets.staging.json")} first. Save the values in a password manager, then:</p>
 ${cmd(`cd ~/git/courtside-prod
-chmod 600 .secrets.production.json .secrets.staging.json
-ln -s ../courtside-prod/.secrets.production.json ../courtside-prod/.secrets.staging.json ../courtside-staging/`)}
+npm install
+npm run secrets:encrypt -- production
+npm run secrets:encrypt -- staging
+npm run secrets:push -- production --dry-run   # reads them back; sends nothing
+npm run secrets:push -- staging --dry-run
+rm .secrets.production.json .secrets.staging.json`)}
+<p>${code("docs/runbooks/keys.md")} has the rest: a password manager in place of the encrypted files, and changing a key.</p>
 <h3>7. Install, and run the site locally</h3>
-<p>In each folder, ${code("npm install")}. In ${code("courtside-staging")}, ${code(".dev.vars")} from its example with a local
-signing key (the README has the one-line command that makes it), the local database's migrations, then the dev server,
-where you're signed in as the address ${code("deploy.config.ts")} names for development. The dev values are stand-ins, so
+<p>In each folder, ${code("npm install")}. In ${code("courtside-staging")}, the local database's migrations, then the dev server,
+where you're signed in as the address ${code("deploy.config.ts")} names for development. Its keys are stand-ins,
+made as it starts and never in a file, so
 real Stream and R2 don't work locally; staging is where those are tried.</p>
 ${cmd(`cd ~/git/courtside-staging
 npm install
-cp .dev.vars.example .dev.vars
 npm run dev:db && npm run dev:seed
 npm run dev`)}
 <p>Then ${code("npm run check")} in that folder: types, every unit test, the line limits and the rules. It passes on a

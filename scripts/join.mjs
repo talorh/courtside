@@ -7,6 +7,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { unknownArg } from "./args.mjs";
 import { deployConfig, keepLoginInFile, profileArgs } from "./deploy-config.mjs";
 import { ffmpegIsPinned, imagePlan, imageTag, pinnedFfmpeg, selfTestPassed } from "./join-steps.mjs";
 
@@ -21,7 +22,8 @@ const fail = (text) => {
 };
 
 const command = process.argv[2];
-if (!["image", "deploy", "dry-run"].includes(command)) fail("Usage: npm run join -- image | deploy | dry-run");
+const unknown = unknownArg(process.argv.slice(3), []);
+if (!["image", "deploy", "dry-run"].includes(command) || unknown) fail(`${unknown ? `Unknown ${unknown}. ` : ""}Usage: npm run join -- image | deploy | dry-run`);
 
 // cf's own login, refreshed first.
 execFileSync("npx", ["cf", "auth", "whoami", ...profileArgs()], { stdio: "ignore" });

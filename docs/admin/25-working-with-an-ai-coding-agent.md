@@ -52,7 +52,7 @@ git status --short                    # empty, or the admin's own work in progre
 node --version                        # the version in .node-version
 grep -l CLOUDFLARE_AUTH_USE_KEYRING=false ~/.bashrc ~/.zshrc 2>/dev/null   # one of them: keeps the cf login in its file, out of the keyring
 cf auth whoami                        # the admin's email, and the club's account (with --profile $CF_PROFILE if set)
-ls ../courtside-prod/.secrets.production.json ../courtside-prod/.secrets.staging.json   # both there (never print them)
+ls ../courtside-prod/.secrets.*.json 2>/dev/null   # nothing, best: if there are any, suggest encrypting them (docs/runbooks/keys.md)
 git config core.hooksPath             # .githooks (the secret guard; npm install sets it)
 podman --version                      # the browser test suite runs in podman
 npm run check                         # types, every unit test, line limits and rules: all pass on a clean checkout
@@ -141,8 +141,9 @@ npm ci && npm run check                                                       # 
 1. Branch off `staging`: `git switch -c feature/<name> staging` (or `fix/<name>` for a repair).
 2. **Tests first.** Write the test, run it, watch it fail for the right reason, then write the code. Every bug fix
    starts with a test that reproduces it.
-3. **Keys never go in git.** They live only in Worker secrets and the git-ignored `.secrets.*.json` files. Never print
-   one or put one in a file, command, test or message; stage files by name. The secret guard checks every commit, its
+3. **Keys never go in git.** They live only in Worker secrets and, on the owner's computer, in what Varlock reads
+   (`docs/runbooks/keys.md`): encrypted git-ignored files, or their password manager. Everyday work needs none of them.
+   Never open a keys file, and ask the owner's yes before `npm run secrets:push`. Never print one or put one in a file, command, test or message; stage files by name. The secret guard checks every commit, its
    message and every push. If it stops you, take the secret out. Never `--no-verify`, `-n` or `-c core.hooksPath=`.
    Never add `secret-scan: allow`, set `SECRET_SCAN_ALLOW`, or edit `scripts/secret-rules.mjs` to get past a finding:
    ask the admin.

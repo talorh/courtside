@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const account = option("--account"), sqlite = option("--sqlite");
 const [file, db] = args;
-if (!file || (!db && !sqlite)) {
+if (!file || (!db && !sqlite) || args.length > (sqlite ? 1 : 2)) {
 	console.error("Usage: npm run restore-d1 -- <file.sql> <database-id> [--account <account id>], or <file.sql> --sqlite <new file.db>");
 	process.exit(1);
 }

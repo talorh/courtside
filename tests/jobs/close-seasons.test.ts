@@ -47,12 +47,14 @@ describe("a team closes by itself once its season is over", () => {
 		expect(log).toContain("ended Saints G14.5&#39;s season and closed it, to be deleted tonight, as its videos and photos were due on Fri 31 Dec 2027");
 	});
 
-	it("is then deleted by the 5-minute job in the normal way, from that night", async () => {
+	it("is then deleted by the 5-minute job: its photos and videos that night, its rows once December is over in UTC, for Costs", async () => {
 		const { deps } = await g14At(NEW_YEARS_3AM);
 		quiet();
 		await closeSeasonsOver(deps);
 		const sync = later(deps, new Date(NEW_YEARS_3AM.getTime() + 5 * 60_000));
-		for (let i = 0; i < 5 && (await team(deps))?.status !== "deleted"; i++) await runSync(sync);
+		for (let i = 0; i < 5; i++) await runSync(sync);
+		expect([deps.images.deleted, (await team(deps))?.status]).toEqual([["img-g"], "closed"]);
+		await runSync(later(deps, new Date("2028-01-01T00:05:00.000Z")));
 		expect(await team(deps)).toMatchObject({ status: "deleted" });
 		expect(deps.images.deleted).toEqual(["img-g"]);
 		expect((await lines(deps)).map((l) => [l.admin_email, l.action])).toEqual([["site", "team_closed"], ["site", "team_deleted"]]);

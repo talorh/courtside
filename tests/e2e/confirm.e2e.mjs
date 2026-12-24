@@ -67,4 +67,27 @@ export const scenarios = [
 			t.check(t.harness.calls(DELETE).length === 1, `one post (${t.harness.calls(DELETE).length})`);
 		},
 	},
+	{
+		name: "confirm: a post stopped on a weak signal leaves the question working again after 20 seconds",
+		phones: ALL,
+		async run(t) {
+			t.harness.page("/photo", () => photoPageManager());
+			t.harness.page("/photos", () => "<!doctype html><h1>Photos</h1>");
+			t.harness.answer(DELETE, () => ({ delayMs: 60_000, then: { status: 303, location: "/photos" } }));
+			await t.page.clock.install();
+			await t.page.goto(`${t.harness.url}/photo`);
+			await t.page.click("details.confirm > summary");
+			// Stopped by the page itself, in the same step: with a post under way, Chromium's test driver waits for its answer.
+			await t.page.evaluate(() => {
+				document.querySelector(".confirmpanel .btn.danger").click();
+				return new Promise((resolve) => { setTimeout(() => { window.stop(); resolve(); }, 500); });
+			});
+			t.check(t.harness.calls(DELETE).length === 1 && t.page.url().endsWith("/photo"), "the first post started, and the page still there after Stop");
+			t.check(await t.page.locator(".confirmpanel .btn.danger").isDisabled(), "Yes greyed out at first");
+			await t.page.clock.fastForward(21_000);
+			t.harness.answer(DELETE, () => ({ status: 303, location: "/photos" }));
+			await Promise.all([t.page.waitForURL("**/photos", { timeout: 10_000 }), t.page.locator(".confirmpanel .btn.danger").click({ noWaitAfter: true })]);
+			t.check(t.harness.calls(DELETE).length === 2, "the second tap posted");
+		},
+	},
 ];

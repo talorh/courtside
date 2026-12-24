@@ -6,7 +6,7 @@ import { record } from "../activity/activity-service.ts";
 import { requireGame } from "../games/games-service.ts";
 import type { Member } from "../members/members-repository.ts";
 import { insertUploadVideoWrite } from "../videos/video-writes-repository.ts";
-import { getActiveVideoForGame, getVideo, type Video } from "../videos/videos-repository.ts";
+import { getActiveVideoForGame, getVideo, r2KeyUsed, type Video } from "../videos/videos-repository.ts";
 import { deleteVideo } from "../videos/video-removal-service.ts";
 import { cancelLiveWithRecording, finishLive, getOpenLiveForGame, linkRecordingWrite, type LiveStream } from "./live-repository.ts";
 import { openLive, switchOff } from "./live-service.ts";
@@ -59,7 +59,11 @@ export async function startBrowserLive(deps: TeamDeps, member: Member, gameId: n
 	if (existing?.status === "failed") await deleteVideo(deps, existing, "replaced");
 	else if (existing) throw conflict(busy);
 	const ext = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
-	const r2Key = `originals/${deps.team.id}/${attempt ?? crypto.randomUUID()}/live-${game.startsAt.slice(0, 10)}.${ext}`;
+	const keyFor = (id: string) => `originals/${deps.team.id}/${id}/live-${game.startsAt.slice(0, 10)}.${ext}`;
+	// The attempt's own recording can have been deleted from another phone since, its answer never seen here: a
+	// new key, still under the attempt, so asking again finds it.
+	const used = attempt !== undefined && await r2KeyUsed(db, deps.team.id, keyFor(attempt));
+	const r2Key = keyFor(used ? `${attempt}/${crypto.randomUUID()}` : attempt ?? crypto.randomUUID());
 	const r2UploadId = await deps.originals.createMultipart(r2Key, mimeType.split(";")[0]!);
 	// The recording and its link to the stream, together: a failure can't leave a recording that blocks the game.
 	const [inserted] = await db.batch([

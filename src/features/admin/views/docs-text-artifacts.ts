@@ -25,8 +25,8 @@ ${code("feature/")} and ${code("fix/")} branch are worked on. Both share one set
 between them by push or pull: ${code("main")} in ${code("courtside-prod")} is simply fast-forwarded to ${code("staging")} for a
 release. Setting up a computer shows how to make them; Environments and releases how a change moves through them.</p>
 ${table(["Folder", "Branch", "Holds", "Used for"], [
-		[code("courtside-prod"), code("main"), html`The repository (${code(".git")}), the secrets files, its own ${code("node_modules")}`, html`${code("npm run release")} and nothing else`],
-		[code("courtside-staging"), html`${code("staging")}, or a ${code("feature/")} or ${code("fix/")} branch`, html`A worktree: its own files and ${code("node_modules")}, ${code(".dev.vars")}, links to the secrets files`, html`All the work: tests, ${code("npm run dev")}, ${code("npm run staging")}`],
+		[code("courtside-prod"), code("main"), html`The repository (${code(".git")}), its own ${code("node_modules")}`, html`${code("npm run release")} and nothing else`],
+		[code("courtside-staging"), html`${code("staging")}, or a ${code("feature/")} or ${code("fix/")} branch`, html`A worktree: its own files and ${code("node_modules")}`, html`All the work: tests, ${code("npm run dev")}, ${code("npm run staging")}`],
 	])}
 <h3>Getting at the code</h3>
 <p>Artifacts takes no passwords and no long-lived keys. Each fetch or push uses a token made for the moment: the release

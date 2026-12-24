@@ -6,6 +6,7 @@ import { cameraComeback } from "./golive-recam.js";
 import { record } from "./golive-rec.js";
 import { pauseControls } from "./golive-pause.js";
 import { watchPhone } from "./golive-watch.js";
+import { troubles } from "./golive-status.js";
 import { publish } from "./golive-whip.js";
 import { askName } from "./team.js";
 
@@ -21,7 +22,9 @@ const NOT_SAVING = "⚠ The recording isn't saving. Tap Reload and carry on.";
 export function streaming(p) {
 	const s = { live: null, rec: null, pause: null, phone: null, mix: null, recam: null, startedAt: 0, minutesBefore: 0, liveState: "connecting", progress: null, trouble: "" };
 	// The live picture carries on, but something's wrong: say so on the camera screen for as long as it's streaming.
-	const troubled = (text) => { s.trouble = ` · ${text}`; s.phone?.note(text, true); p.show(); };
+	const wrong = troubles();
+	let stopped = false;
+	const say = (kind, text) => { wrong[kind](text); s.trouble = wrong.text(); if (text) s.phone?.note(text, true); p.show(); };
 	// What the recording is made of, for the logs: the recorder, the sound mix, and the picture and sound it records.
 	const tracks = () => s.mix.stream.getTracks().map((t) => `${t.kind} ${t.readyState}${t.muted ? " muted" : ""}`).join(", ");
 	const health = () => `recorder ${s.rec.state()}; sound ${p.sound().sound.state}; ${tracks()}`;
@@ -36,8 +39,8 @@ export function streaming(p) {
 		s.rec = record(s.mix.stream, { videoId: answer.videoId, partSize: answer.partSize, segment: answer.segment, minutesBefore, mime: p.mime, gameId: p.gameId }, {
 			onProgress: (progress) => { s.progress = progress; if (s.live) p.show(); else p.saving.progress(progress); },
 			hint: (text) => { console.warn(`upload: ${text}`); s.phone?.note(`upload: ${text}`); },
-			onFatal: (err) => troubled(`The recording has stopped saving: ${err.status === 401 ? "signed out" : err.message}`),
-			onStopped: () => { troubled("⚠ The recording has stopped. Tap Reload and carry on, or End game to save what was recorded."); p.btn("reload").hidden = false; },
+			onFatal: (err) => say("recording", `The recording has stopped saving: ${err.status === 401 ? "signed out" : err.message}`),
+			onStopped: () => { stopped = true; say("recording", "⚠ The recording has stopped. Tap Reload and carry on, or End game to save what was recorded."); p.btn("reload").hidden = false; },
 		});
 		if (sending) s.rec.before(sending);
 		s.pause = pauseControls({ btn: p.btn, cam: p.cam, live: s.live, rec: s.rec, show: p.show });
@@ -45,10 +48,11 @@ export function streaming(p) {
 		s.recam = cameraComeback({ btn: p.btn, run: p.run, show: p.show, pause: s.pause, swap, media: p.media, note: (what, problem) => s.phone?.note(what, problem) });
 		s.phone = watchPhone(media, p.gameId, {
 			live: () => s.live, rec: s.rec, paused: () => Boolean(s.pause?.carded()), health, onCameraLost: () => s.recam.lost(),
-			onSoundLost: () => { if (!s.trouble) troubled(`⚠ No sound: the phone's microphone has stopped. Keep filming, and tell ${askName()} after the game.`); },
-			onRecordingQuiet: () => { troubled(NOT_SAVING); p.btn("reload").hidden = false; },
-			// It carried on by itself: the warning goes, unless something else has gone wrong since.
-			onRecordingBack: () => { if (s.trouble === ` · ${NOT_SAVING}`) { s.trouble = ""; p.btn("reload").hidden = true; p.show(); } },
+			onSoundLost: () => say("sound", `⚠ No sound: the phone's microphone has stopped. Keep filming, and tell ${askName()} after the game.`),
+			onSoundBack: () => say("sound", ""),
+			onRecordingQuiet: () => { say("quiet", NOT_SAVING); p.btn("reload").hidden = false; },
+			// It carried on by itself: the warning goes, and Reload with it unless the recording has stopped for good since.
+			onRecordingBack: () => { say("quiet", ""); if (!stopped) p.btn("reload").hidden = true; },
 		});
 		p.btn("live").hidden = true;
 		p.btn("stop").hidden = false;

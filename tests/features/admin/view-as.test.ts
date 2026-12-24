@@ -138,7 +138,7 @@ describe("View as coach and the coaches' notes", () => {
 		const gameId = await seedGame(deps);
 		await deps.db.prepare("INSERT INTO members (team_id, email, role, name) VALUES (?, 'coach@x.com', 'coach', 'Coach Pop')").bind(B).run();
 		const coach = (await deps.db.prepare("SELECT id FROM members WHERE team_id = ? AND email = 'coach@x.com'").bind(B).first<{ id: number }>())!;
-		await insertNote(deps.db, B, { gameId, atSeconds: 222, body: "Press after every made basket", createdBy: coach.id });
+		await insertNote(deps.db, B, { gameId, atSeconds: 222, body: "Press after every made basket", createdBy: coach.id, nowIso: "2026-10-15T00:00:00.000Z", sinceIso: "2026-10-14T23:59:00.000Z" });
 		const viewing = makeClient(deps, { viewAs: `${B}:coach` });
 		const page = await (await viewing(`/games/${gameId}`)).text();
 		expect(page).not.toContain("Press after every made basket");

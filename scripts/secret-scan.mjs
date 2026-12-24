@@ -8,8 +8,8 @@
 import { readFileSync } from "node:fs";
 import { scanMessage, scanPush, scanStaged, scanTracked } from "./secret-git.mjs";
 
-const REFUSAL = "Stopped: that looks like a key, token or secret file. Keys live only in Worker secrets (cf secrets) and the"
-	+ " git-ignored .secrets.*.json files. Take it out (git rm --cached for a file). If it was ever pushed, tell the admin"
+const REFUSAL = "Stopped: that looks like a key, token or secret file. Keys live only in Worker secrets and,"
+	+ " on the owner's computer, git-ignored (docs/runbooks/keys.md). Take it out (git rm --cached for a file). If it was ever pushed, tell the admin"
 	+ " straight away: the key is rotated first, as deleting it from git doesn't make it safe. If you think it isn't a"
 	+ " secret, ask the admin: never add `secret-scan: allow` or set SECRET_SCAN_ALLOW yourself, and never edit scripts/secret-rules.mjs to get past"
 	+ " a finding. Never skip this with --no-verify.";

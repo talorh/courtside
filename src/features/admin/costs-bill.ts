@@ -4,6 +4,7 @@
 // brings is taken from the first read that has it, never added up from both. When Cloudflare doesn't answer, the copy
 // saved, and it's asked again 15 minutes later, not on every page in between. A page waits 5 seconds for it at most;
 // the 3am job as long as each call takes (15 seconds each, platform/cloudflare-billing.ts).
+import { FetchBudgetSpent } from "../../platform/fetch-budget.ts";
 import { logProblem } from "./problem-log.ts";
 import { lastSiteProblemAt } from "./problems-repository.ts";
 import type { AppDeps } from "../../app/deps.ts";
@@ -57,6 +58,7 @@ export async function loadBill(deps: AppDeps, o: { force?: boolean } = {}): Prom
 		await saveBill(deps.db, rows, now.toISOString(), dayOf(addDays(now, -KEEP_DAYS)));
 		return { ...(await savedBill(deps.db)), read: "now" };
 	} catch (err) {
+		if (err instanceof FetchBudgetSpent) throw err; // the run's outside calls are used up, not Cloudflare's doing
 		console.error(JSON.stringify({ event: "costs_bill_failed", teamId: null, error: String(err) }));
 		await logProblem(deps, { kind: "site_problem", teamId: null, what: FAILED, error: err });
 		return { ...saved, read: "failed" };

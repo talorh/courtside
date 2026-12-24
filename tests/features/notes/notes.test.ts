@@ -45,6 +45,31 @@ describe("coaches' notes", () => {
 		expect(page).toContain("<span class=\"small\">Ben</span>");
 		expect(page).toContain('data-mark="note-at" hidden>Mark time</button>');
 	});
+	it("takes a note as long as the box allows, whatever its line breaks (a form sends each as two characters)", async () => {
+		const { deps, gameId, andrew } = await setup();
+		const body = `${"x".repeat(9)}\r\n`.repeat(99) + "x".repeat(10);
+		expect((await andrew(`/games/${gameId}/notes`, form({ at: "", body }))).status).toBe(303);
+		expect(await deps.db.prepare("SELECT length(body) AS n FROM coach_notes").first("n")).toBe(1000);
+	});
+	it("the same note again within a minute (a post that looked stopped) is saved once; later, or at another time, it's another", async () => {
+		const { deps, gameId, andrew, ben } = await setup();
+		const count = () => deps.db.prepare("SELECT count(*) AS n FROM coach_notes WHERE deleted_at IS NULL").first<number>("n");
+		const save = (who: typeof andrew, at: string) => who(`/games/${gameId}/notes`, form({ at, body: "Box out" }));
+		expect([(await save(andrew, "1:00")).status, (await save(andrew, "1:00")).status]).toEqual([303, 303]);
+		expect(await count()).toBe(1);
+		await save(andrew, "");
+		await save(andrew, "");
+		await save(ben, "1:00");
+		expect(await count()).toBe(3);
+		// One deleted by mistake can be written again.
+		await andrew("/notes/1/delete", form({ confirm: "yes" }));
+		await save(andrew, "1:00");
+		expect(await count()).toBe(3);
+		const later = deps.now().getTime() + 61_000;
+		deps.now = () => new Date(later);
+		await save(andrew, "1:00");
+		expect(await count()).toBe(4);
+	});
 	it("parents and admins (team managers) never see or write them", async () => {
 		const { deps, gameId, andrew, watcher, admin } = await setup();
 		await andrew(`/games/${gameId}/notes`, form({ at: "1:00", body: "Secret plan" }));

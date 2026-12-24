@@ -7,7 +7,7 @@
 		"node": ">=26.12.0"
 	},
 	"scripts": {
-		"dev": "CLOUDFLARE_AUTH_USE_KEYRING=false cf dev",
+		"dev": "node scripts/dev.mjs",
 		"skills": "export DISABLE_TELEMETRY=1; skills install -a claude-code -a opencode -a windsurf -a roo -a kiro-cli -a goose -a junie -a augment -a continue && skills update -p -y && skills list",
 		"dev:db": "node scripts/dev-db.mjs",
 		"dev:seed": "node scripts/dev-seed.mjs",
@@ -19,6 +19,9 @@
 		"loc": "node scripts/check-loc.mjs",
 		"rules": "node scripts/check-rules.mjs",
 		"secrets": "node scripts/secret-scan.mjs",
+		"secrets:encrypt": "node scripts/keys.mjs encrypt",
+		"secrets:push": "node scripts/keys.mjs push",
+		"secrets:values": "node scripts/keys.mjs values",
 		"prepare": "node scripts/install-hooks.mjs",
 		"e2e": "node scripts/e2e.mjs",
 		"release": "node --no-warnings scripts/release.mjs",
@@ -34,12 +37,13 @@
 		"terraform": "node --no-warnings scripts/terraform.mjs"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "2.0.0-rc.1",
+		"@cloudflare/vite-plugin": "2.2.3",
 		"@types/node": "^26.6.5",
-		"cf": "1.0.0-rc.1",
+		"cf": "1.4.0",
 		"playwright": "1.56.1",
-		"skills": "^1.9.0",
+		"skills": "^1.12.2",
 		"typescript": "^7.0.2",
+		"varlock": "1.26.0",
 		"vite": "^8.3.0",
 		"vitest": "^5.0.4"
 	},

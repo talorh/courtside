@@ -81,13 +81,14 @@ describe("the end-of-season pack", () => {
 		// The date is the last day kept, so the summary says what to download by it, not before it.
 		expect(pack).toContain('<span class="small">Everything to download by <b>Fri 31 Dec 2027</b></span>');
 		expect(pack).toContain("This season's videos, clips and photos are deleted after <b>Fri 31 Dec 2027</b>.");
-		expect(pack).toContain(`<a href="/videos/${video}/download/hd">`);
-		expect(pack).toMatch(new RegExp(`<summary>#\\d+ [^<]+ <span class="small">1 clip</span></summary><ul class="packlist"><li><a href="/clips/${steal}/download">Steal</a>`));
-		expect(pack).toMatch(new RegExp(`<summary>No one in the squad tagged <span class="small">1 clip</span></summary><ul class="packlist"><li><a href="/clips/${block}/download">Block</a>`));
+		expect(pack).toContain(`<a href="/videos/${video}/download/hd" data-save-game="${video}" data-save-named>`);
+		expect(pack).toMatch(new RegExp(`<summary>#\\d+ [^<]+ <span class="small">1 clip</span></summary><ul class="packlist"><li><a href="/clips/${steal}/download" data-save-clip="${steal}" data-save-named>Steal</a>`));
+		expect(pack).toMatch(new RegExp(`<summary>No one in the squad tagged <span class="small">1 clip</span></summary><ul class="packlist"><li><a href="/clips/${block}/download" data-save-clip="${block}" data-save-named>Block</a>`));
 		expect(pack).toContain('0 photos: <a href="/photos">save them on Photos</a>');
 		await deps.db.prepare("INSERT INTO photos (team_id, image_id, taken_at, width, height, bytes, uploaded_by, delete_after, created_at) VALUES (?, 'img-1', '2026-11-07T09:00:00', 10, 10, 10, 1, '2027-12-31T13:00:00.000Z', '2026-11-07T00:00:00.000Z')").bind(deps.team.id).run();
 		expect(await manage(deps)).toContain('1 photo: <a href="/photos">save it on Photos</a>');
 		expect(pack).toContain('<a href="/roster/export.xlsx" data-xlsx>');
+		expect(page).toContain('src="/video-save.js"');
 	});
 
 	it("asks Stream for every HD copy not made yet, and says they're all ready when they are", async () => {
@@ -151,6 +152,6 @@ describe("the end-of-season pack", () => {
 		const left = (await deps.db.prepare("SELECT id FROM players WHERE team_id = ? ORDER BY number LIMIT 1").bind(deps.team.id).first<{ id: number }>())!.id;
 		await deps.db.prepare("INSERT INTO clip_players (team_id, clip_id, player_id) VALUES (?, ?, ?)").bind(deps.team.id, clip, left).run();
 		await deps.db.prepare("UPDATE players SET removed_at = '2026-11-10T00:00:00.000Z' WHERE id = ?").bind(left).run();
-		expect(await manage(deps)).toMatch(new RegExp(`<summary>No one in the squad tagged <span class="small">1 clip</span></summary><ul class="packlist"><li><a href="/clips/${clip}/download">Dunk</a>`));
+		expect(await manage(deps)).toMatch(new RegExp(`<summary>No one in the squad tagged <span class="small">1 clip</span></summary><ul class="packlist"><li><a href="/clips/${clip}/download" data-save-clip="${clip}" data-save-named>Dunk</a>`));
 	});
 });

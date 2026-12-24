@@ -2,6 +2,7 @@
 // is the usual (everyone, by name), so a typed address never fails. Each row is one person's place on one team.
 import { z } from "zod";
 import { ROLES } from "../../auth/permissions.ts";
+import { teamLabel } from "../teams/team-code.ts";
 import type { UserRow } from "./users-repository.ts";
 
 export const USER_STATUSES = {
@@ -50,7 +51,7 @@ function matches(r: UserRow, f: UserFilters, now: Date, multi: Set<string>, seen
 	if (f.status === "locked" && !r.locked) return false;
 	if (f.status === "admin" && !r.isAdmin) return false;
 	const q = f.q.toLowerCase();
-	return !q || r.email.includes(q) || r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q);
+	return !q || r.email.includes(q) || r.name.toLowerCase().includes(q) || teamLabel(r).toLowerCase().includes(q);
 }
 
 const ROLE_ORDER: Record<UserRow["role"], number> = { manager: 0, coach: 1, filmer: 2, watcher: 3 };

@@ -78,13 +78,15 @@ site's own email-code sign-in, all in the club's own Cloudflare account. The clu
 - **No real people named.** Help, docs, tests and the example data use made-up names after the 1992 Dream Team (Jordan #9,
   Magic #15) and the fictional Saints club. Never a real child, family, email address or phone number.
 - **Nothing about a club or an account outside its two files.** The club's name, colours and words are in
-  `src/club.ts`; the account, zone, database, bucket and Worker names in `deploy.config.ts`; keys in Worker secrets and
-  the git-ignored `.secrets.*.json`. No id, address, token or key anywhere else, in code, docs or tests.
+  `src/club.ts`; the account, zone, database, bucket and Worker names in `deploy.config.ts`; keys in Worker secrets and, on
+  the owner's computer, git-ignored (`docs/runbooks/keys.md`). No id, address, token or key anywhere else, in code, docs or tests.
 - Use the **`cf` CLI**, not wrangler. Find commands with `cf cli search "<task>"` and keep queries anonymous.
 - Commit after each completed task with a clear message. Ask before pushing anything other than `npm run release`'s
   push of `main`, creating remotes, or anything destructive.
-- **Keys never go in git, and are never printed.** They live only in Worker secrets and the git-ignored
-  `.secrets.*.json` files (and Terraform's state, saved plan and `courtside.auto.tfvars.json`, git-ignored too). The
+- **Keys never go in git, and are never printed.** They live only in Worker secrets and, on the owner's
+  computer, in what Varlock reads (`infra/keys/.env.schema`, `docs/runbooks/keys.md`): encrypted git-ignored files, or
+  the club's password manager. The plain `.secrets.*.json` files the install writes are encrypted, then deleted. An agent
+  never opens, prints or copies a keys file, and asks the owner's yes before `npm run secrets:push` (Terraform's state, saved plan and `courtside.auto.tfvars.json` hold secrets too, and are git-ignored). The
   secret guard (`scripts/secret-scan.mjs`) runs in `npm run check`, in git's hooks on every commit, its message and
   every push (`.githooks/`, set by `npm install`), and in `npm run release`. Never skip it (`--no-verify`, `-n`,
   `-c core.hooksPath=`), and never add `secret-scan: allow`, set `SECRET_SCAN_ALLOW` or edit its rules to get past a
@@ -107,7 +109,7 @@ site's own email-code sign-in, all in the club's own Cloudflare account. The clu
 | Purpose | Command |
 | --- | --- |
 | Install | `npm install` |
-| Dev server (needs `.dev.vars`, see `.dev.vars.example`) | `npm run dev` |
+| Dev server (no keys needed: it makes stand-ins in memory) | `npm run dev` |
 | Types + tests + line limits + rules | `npm run check` |
 | The agents' skills, from `skills-lock.json`, fetched and updated to the latest | `npm run skills` |
 | One test file | `npx vitest run tests/path/file.test.ts` |
@@ -115,7 +117,8 @@ site's own email-code sign-in, all in the club's own Cloudflare account. The clu
 | The admin Documentation as Markdown, and the agent instructions as a constant | `npm run docs` (after a change to either; commit the result) |
 | The club's generated images, after `src/club.ts` or the logo changes | `npm run club -- all` (`-- placeholder` draws a stand-in logo set; `docs/runbooks/cloudflare-setup.md`, Branding) |
 | Deploy (add the deploy's line at the top of `CHANGELOG.md`, commit on `main`, then) | `npm run release` (pushes `main`, then follows Workers Builds' build and deploy; `-- --check-only`: every check and the dry run, no push) |
-| Staging: the committed code on staging's own Worker, `staging-courtside`, to try on phones before a release | `npm run staging` (`-- --dry-run`; `-- setup` once, and after a key changes) |
+| Staging: the committed code on staging's own Worker, `staging-courtside`, to try on phones before a release | `npm run staging` (`-- --dry-run`; `-- setup` once) |
+| The keys (`docs/runbooks/keys.md`): encrypted for this computer; put on a Worker after one changes (the owner's yes); looked for in the repo's files | `npm run secrets:encrypt -- production` or `-- staging`; `npm run secrets:push -- production` or `-- staging` (`--dry-run` first); `npm run secrets:values` |
 | Maintenance page on or off, or is it on (the owner's yes to change it) | `npm run maintenance -- on`, `-- off`, `-- status` (`-- deploy` by hand: a release deploys it when `maintenance/` changes) |
 | The video joiner's image, after `join/` changes (then commit `join/image-tag.txt` and release) | `npm run join -- image` (`-- dry-run`, `-- deploy` by hand) |
 | Another site admin, when the admin area isn't to hand (the first ones are `deploy.config.ts` `firstAdmins`, made by the first deploy) | `npm run admin -- add <email>` |

@@ -111,7 +111,7 @@ export interface MembersPageProps {
 export function membersPage(p: MembersPageProps): SafeHtml {
 	// A closed season: nobody new and no changes, but people can still be removed.
 	const open = p.frame.team.status === "active";
-	return layout({ title: "Manage team", frame: p.frame, current: "manage", scripts: ["/save-changed.js", "/xlsx-save.js"] }, html`${pageHead("Team managers only", "Manage team")}
+	return layout({ title: "Manage team", frame: p.frame, current: "manage", scripts: ["/save-changed.js", "/xlsx-save.js", "/video-save.js"] }, html`${pageHead("Team managers only", "Manage team")}
 ${notice(p.message)}${setupCard(p.steps)}${waitingPanel(p.waiting)}${p.removals}${playersSection(p.players, open)}
 <div class="stack" id="people"><h2 id="people-h">People</h2>
 <p class="small">Only these emails can use the site.${open ? " Add a person in the row at the bottom: they can sign in straight away, with a code sent to that email." : ""}</p>${open ? FILMING : ""}${sortChips(p.sort)}

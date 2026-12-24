@@ -1,6 +1,7 @@
 // Minutes watched by month and team, for Costs: Cloudflare's analytics by video, each video's minutes put to its team
 // ('' when no team has it), saved by month. Read again when they're over an hour old: this month and last always
 // (last month's last days come in late), and any month of the season not saved yet. One query a month.
+import { FetchBudgetSpent } from "../../platform/fetch-budget.ts";
 import { logProblem } from "./problem-log.ts";
 import type { AppDeps } from "../../app/deps.ts";
 import { monthOf, monthSpan, seasonMonths } from "./costs-prices.ts";
@@ -42,6 +43,7 @@ export async function viewing(deps: AppDeps, seasonStart: number): Promise<Viewi
 		await saveViews(deps.db, months, rows, now.toISOString());
 		return { views: [...saved.filter((r) => !months.includes(r.month)), ...rows.map((r) => ({ ...r, savedAt: now.toISOString() }))], read: "now", savedAt: now.toISOString() };
 	} catch (err) {
+		if (err instanceof FetchBudgetSpent) throw err; // the run's outside calls are used up, not Cloudflare's doing
 		console.error(JSON.stringify({ event: "costs_viewing_failed", teamId: null, error: String(err) }));
 		await logProblem(deps, { kind: "site_problem", teamId: null, what: "Stream's minutes watched couldn't be read for Costs (it shows the copy saved)", error: err });
 		return { views: saved, read: "failed", savedAt: latest(saved) };

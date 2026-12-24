@@ -171,9 +171,11 @@ a dry run first, then for real after your yes. Read-only commands need no yes. W
    `infra/zone/`, each applied with the domain filled in.
 9. **A read-only token** (Secrets) for the admin area's Platform and Costs pages: account analytics, the zone's
    analytics, Security Center insights and billing read.
-10. **The secrets** (Secrets): every key above set on the Worker with `cf workers secrets update`, and kept in the
-    git-ignored `.secrets.production.json` and `.secrets.staging.json` in `courtside-prod` (linked into
-    `courtside-staging`) for the scripts. Nothing printed.
+10. **The secrets** (Secrets): every key above written to the git-ignored `.secrets.production.json` and
+    `.secrets.staging.json` in `courtside-prod`, and set on the Worker with `cf workers secrets update`. Nothing printed.
+    Then, as we recommend, kept with Varlock instead (`docs/runbooks/keys.md`): you save the values in your password
+    manager, `npm run secrets:encrypt -- production` and `-- staging` encrypt them for this computer, and with your yes
+    the two plain files are deleted. Varlock can read them from the password manager instead, if you'd rather.
 11. **Where the code lives** (§4): an Artifacts namespace and repository named for the Worker, and Workers Builds
     triggers on `main` for the site, the maintenance page and the joiner, each running `npm ci && npm run check` and
     then `npm run deploy:builds`. From here on the club's code is in its own account, and a push of `main` is a deploy.

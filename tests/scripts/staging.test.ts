@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error: a plain JS script (scripts/), tested here on its own.
-import { deployedSince, deployEnv, deployPlan, liveWorkerChecks, parseArgs, removeOnExit, setupCalls, stagingFromConfig, stagingSecrets, switchRefusal } from "../../scripts/staging-steps.mjs";
+import { deployedSince, deployEnv, deployPlan, liveWorkerChecks, parseArgs, removeOnExit, setupCalls, stagingFromConfig, stagingKeysPlan, switchRefusal } from "../../scripts/staging-steps.mjs";
 // @ts-expect-error: a plain JS script (scripts/), tested here on its own.
 import { firstAdminSql } from "../../scripts/first-admin.mjs";
+// @ts-expect-error: a plain JS script (scripts/), tested here on its own.
+import { declaredSecrets } from "../../scripts/worker-secrets.mjs";
 
-const LIVE = { STREAM_KEY_ID: "k", STREAM_KEY_JWK: "j", STREAM_API_TOKEN: "t", CF_INSIGHTS_TOKEN: "i", R2_ACCESS_KEY_ID: "live-r2", R2_SECRET_ACCESS_KEY: "live-r2-secret", TURNSTILE_SECRET: "live-ts" };
-const STAGING = { R2_ACCESS_KEY_ID: "staging-r2", R2_SECRET_ACCESS_KEY: "staging-r2-secret", TURNSTILE_SECRET: "staging-ts" };
+const KEYS = { STREAM_KEY_ID: "k", STREAM_KEY_JWK: "j", STREAM_API_TOKEN: "t", CF_INSIGHTS_TOKEN: "i", R2_ACCESS_KEY_ID: "staging-r2", R2_SECRET_ACCESS_KEY: "staging-r2-secret", TURNSTILE_SECRET: "staging-ts" };
 const CONFIG = readFileSync("cloudflare.config.ts", "utf8");
 const DEPLOY = readFileSync("deploy.config.ts", "utf8");
 const profile = process.env.CF_PROFILE ? ` --profile ${process.env.CF_PROFILE}` : "";
@@ -28,15 +29,26 @@ describe("npm run staging (docs/runbooks/staging.md)", () => {
 		expect(staging.host).toBe("staging-courtside.REPLACE_WITH_WORKERS_SUBDOMAIN.workers.dev");
 	});
 
-	it("checks the code, migrates staging's own database, then deploys its own Worker in staging mode with its keys", () => {
+	it("checks the code, migrates staging's own database, then deploys its own Worker in staging mode, sending no keys", () => {
 		const { d1Id } = stagingFromConfig(DEPLOY);
-		const plan = deployPlan({ d1Id, dryRun: true, secretsFile: "/tmp/x/keys.json" });
+		const plan = deployPlan({ d1Id, dryRun: true });
 		expect(plan.map((s: { cmd: string; args: string[] }) => [s.cmd, ...s.args].join(" "))).toEqual([
 			"npm run check",
 			`npx cf d1 migrations apply ${d1Id} --dir migrations${profile} --dry-run`,
-			`npx cf deploy --mode staging --secrets-file /tmp/x/keys.json${profile} --dry-run`,
+			`npx cf deploy --mode staging${profile} --dry-run`,
 		]);
-		expect(deployPlan({ d1Id, dryRun: false, firstAdmins: [], now: "", secretsFile: "k.json" }).at(-1).args).not.toContain("--dry-run");
+		expect(deployPlan({ d1Id, dryRun: false, firstAdmins: [], now: "" }).at(-1).args).not.toContain("--dry-run");
+	});
+
+	it("sends the keys only with the first deploy, when staging's Worker isn't there to hold them yet", () => {
+		const plan = deployPlan({ d1Id: "d", dryRun: false, firstAdmins: ["jordan@saints.example"], now: "2026-11-16T00:00:00.000Z", secretsFile: "/tmp/x/keys.json" });
+		expect(plan.at(-1).args.join(" ")).toBe(`cf deploy --mode staging --secrets-file /tmp/x/keys.json${profile}`);
+		const names = declaredSecrets(CONFIG).map((name: string) => ({ name, type: "secret_text" }));
+		expect(stagingKeysPlan(CONFIG, { ok: true, status: 200, result: names })).toEqual({ send: false });
+		expect(stagingKeysPlan(CONFIG, { ok: false, status: 404, errors: [{ code: 10007 }] })).toEqual({ send: true });
+		expect(stagingKeysPlan(CONFIG, { ok: false, status: 404, errors: [{ code: 7003 }] }).refusal).toMatch(/couldn't read.*404/); // some other 404
+		expect(stagingKeysPlan(CONFIG, { ok: true, status: 200, result: null }).refusal).toMatch(/couldn't read/);
+		expect(stagingKeysPlan(CONFIG, { ok: true, status: 200, result: names.slice(1) }).refusal).toMatch(/STREAM_KEY_ID.*npm run staging -- setup/);
 	});
 
 	it("makes deploy.config.ts firstAdmins staging's first admins after its migrations, while staging has none, and not in a dry run", () => {
@@ -48,18 +60,8 @@ describe("npm run staging (docs/runbooks/staging.md)", () => {
 		expect([plan[2].cmd, ...plan[2].args].join(" ")).toBe(`npx cf d1 query s1 --sql ${firstAdminSql(admins, "2026-11-16T00:00:00.000Z", "npm run staging")}${profile}`);
 	});
 
-	it("gives staging the live site's Stream keys and Insights token, and its own R2 key and Turnstile secret", () => {
-		const keys = stagingSecrets(LIVE, STAGING);
-		expect(Object.keys(keys).sort()).toEqual(["CF_INSIGHTS_TOKEN", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "STREAM_API_TOKEN", "STREAM_KEY_ID", "STREAM_KEY_JWK", "TURNSTILE_SECRET"]);
-		expect(keys.R2_ACCESS_KEY_ID).toBe("staging-r2");
-		expect(keys.TURNSTILE_SECRET).toBe("staging-ts");
-		expect(JSON.stringify(keys)).not.toContain("live-r2");
-		expect(JSON.stringify(keys)).not.toContain("live-ts");
-		expect(() => stagingSecrets(LIVE, {})).toThrow(/R2_ACCESS_KEY_ID/);
-	});
-
 	it("setup turns the live Worker's workers.dev and preview URLs off, deletes its old staging Preview, then puts staging's keys on", () => {
-		const calls = setupCalls("acct", "courtside", "staging-courtside", stagingSecrets(LIVE, STAGING));
+		const calls = setupCalls("acct", "courtside", "staging-courtside", KEYS);
 		expect(calls.map((c: { method: string; path: string }) => `${c.method} ${c.path}`)).toEqual([
 			"POST /accounts/acct/workers/scripts/courtside/subdomain",
 			"DELETE /accounts/acct/workers/workers/courtside/previews/staging",
@@ -74,7 +76,6 @@ describe("npm run staging (docs/runbooks/staging.md)", () => {
 		expect(calls[2]?.contentType).toBe("application/merge-patch+json");
 		expect(calls[2]?.body.secrets.R2_ACCESS_KEY_ID).toEqual({ type: "secret_text", text: "staging-r2" });
 		expect(Object.keys(calls[2]?.body.secrets)).toHaveLength(7);
-		expect(JSON.stringify(calls[2]?.body)).not.toContain("live-r2");
 	});
 
 	it("reads, without changing anything, the live Worker's workers.dev and preview URLs and its Previews before a deploy", () => {
@@ -126,10 +127,10 @@ describe("npm run staging (docs/runbooks/staging.md)", () => {
 	});
 
 	it("runs its steps without any of staging's secret names in the environment, so a shell's export can't take the file's place", () => {
-		const env = deployEnv({ PATH: "/usr/bin", CLOUDFLARE_ACCOUNT_ID: "acct", ...LIVE });
+		const env = deployEnv({ PATH: "/usr/bin", CLOUDFLARE_ACCOUNT_ID: "acct", ...KEYS }, CONFIG);
 		expect(env).toEqual({ PATH: "/usr/bin", CLOUDFLARE_ACCOUNT_ID: "acct" });
 		const shell = { R2_ACCESS_KEY_ID: "x" };
-		deployEnv(shell);
+		deployEnv(shell, CONFIG);
 		expect(shell).toEqual({ R2_ACCESS_KEY_ID: "x" });
 	});
 

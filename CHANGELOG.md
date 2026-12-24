@@ -8,6 +8,17 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 25 Dec 2026
+
+- [Fix] **Go live:** Saving or carrying on after a closed page no longer gives up when one request is lost on a weak signal, No sound goes once the sound is back, and Go live starts again after its recording was deleted from another phone.
+- [Fix] **Videos:** A video can no longer be moved onto a game an app is streaming, and a game can't be deleted while a phone is still filming it.
+- [Fix] **Photos:** Deleting several photos no longer stops because one of them had already gone.
+- [Fix] **Season pack:** Downloads on Manage team save the same way as on the game page in the iPhone Home Screen app, and a download link left open for an hour is renewed.
+- [Fix] **Pages:** A form stopped on a weak signal works again after 20 seconds, Open WhatsApp always holds the message as changed, and a long coach's note with line breaks is no longer refused.
+- [Fix] **Sign-in:** Send a new code is ready after a minute even if you've been in your email app.
+- [Fix] **Admin:** Deleting a team no longer stops the 3am clean-up or moves its costs onto the other teams, and Users finds a team by the name it shows.
+- [Enhancement] **Security:** The site's keys can now be kept with Varlock, encrypted on the owner's computer or in the password manager they already use, instead of in plain files, and a deploy no longer needs them.
+
 ## 14 Dec 2026
 
 - [Enhancement] **Security:** Keys and secrets can no longer be committed or pushed: every commit, push and release is scanned first, Terraform's state, saved plans and variables included, and the steps for a leaked key are written down.

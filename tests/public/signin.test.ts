@@ -55,6 +55,18 @@ describe("the sign-in page's code field", () => {
 		code.on.input!();
 		expect(submit.mock.calls.length).toBe(1);
 	});
+	it("logs in again after 20 seconds when the post never got there", async () => {
+		const { form, submit, code } = await open();
+		const button = { disabled: false };
+		form.querySelectorAll = () => [button];
+		const post = () => { const e = { preventDefault: vi.fn() }; form.on.submit!(e); vi.advanceTimersByTime(1); return e.preventDefault.mock.calls.length === 0; };
+		expect([post(), button.disabled, post()]).toEqual([true, true, false]);
+		vi.advanceTimersByTime(20_000);
+		expect(button.disabled).toBe(false);
+		code.value = "482913";
+		code.on.input!();
+		expect([submit.mock.calls.length, post()]).toEqual([1, true]);
+	});
 	it("brings the field being typed in back into view once the keyboard is up", async () => {
 		const { email, viewport, focus } = await open();
 		focus(email);
@@ -63,6 +75,12 @@ describe("the sign-in page's code field", () => {
 		expect(email.scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
 		viewport.on.resize!();
 		expect(email.scrollIntoView).toHaveBeenCalledTimes(2);
+	});
+	it("Send a new code is ready on time though the phone paused the page while its owner looked in Mail", async () => {
+		const { resend } = await open();
+		vi.setSystemTime(Date.now() + 5 * 60_000); // five minutes away, with no ticks
+		vi.advanceTimersByTime(1000);
+		expect([resend.disabled, resend.textContent]).toEqual([false, "Send a new code"]);
 	});
 	it("Send a new code waits a minute, counting down", async () => {
 		const { resend } = await open();

@@ -30,7 +30,7 @@ step runs as a dry run first; each line says what it did, in local time.
 | Switch on | `npm run maintenance -- on` (deploys the Worker with its route; the maintenance tests run first) |
 | Switch off | `npm run maintenance -- off` (deploys the Worker with no route; if the route is somehow still there, deletes it through the API) |
 | A new version (page wording, the admin list) | Release it: Workers Builds deploys `main` when `maintenance/` changes, keeping it on or off as it is (`scripts/deploy-from-builds.mjs maintenance`). By hand: `npm run maintenance -- deploy` (the same) |
-| A release behind it | `npm run release -- --maintenance` (refuses unless it's on; 2 quiet minutes instead of 15) |
+| A release behind it | `npm run release -- --maintenance` (refuses unless it's on; 2 quiet minutes instead of 15, or 60 for a file upload) |
 
 `maintenance/` is its own `cf` project (`package.json`, `vite.config.ts`, `cloudflare.config.ts`); its `node_modules`
 is a git-ignored link to the repo's, made by the script. It has its own Workers Builds trigger on `main` (`docs/runbooks/cloudflare-setup.md`,

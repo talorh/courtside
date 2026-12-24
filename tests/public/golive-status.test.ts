@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error: a browser script (plain JS), tested here on its own.
-import { onPhoneMinutes, statusText, uprightAdvice } from "../../public/golive-status.js";
+import { onPhoneMinutes, statusText, uprightAdvice, troubles } from "../../public/golive-status.js";
 
 const live = { live: true, tall: false, paused: null, minutes: 12, connected: true, trouble: "", progress: null };
 
@@ -62,6 +62,23 @@ describe("statusText (Go live's camera screen)", () => {
 		expect(uprightAdvice("android")).toMatch(/Auto-rotate/);
 	});
 
+	it("trouble never hides the minutes still only on this phone", () => {
+		expect(statusText({ ...live, trouble: " · ⚠ No sound", progress: { recordedBytes: 100e6, sentBytes: 1e6 } })).toMatch(/⚠ No sound · About \d+ min of the game only on this phone/);
+	});
+	it("what's wrong: the worst first, and one that's over leaves the other showing", () => {
+		const t = troubles();
+		expect(t.text()).toBe("");
+		t.sound("No sound");
+		t.quiet("Isn't saving");
+		expect(t.text()).toBe(" · Isn't saving");
+		t.quiet("");
+		expect(t.text()).toBe(" · No sound");
+		t.recording("Has stopped");
+		t.quiet("Isn't saving");
+		t.quiet("");
+		t.sound("");
+		expect(t.text()).toBe(" · Has stopped");
+	});
 	it("trouble replaces the MB line, and paused says how long and to Resume", () => {
 		expect(statusText({ ...live, trouble: " · ⚠ No sound", progress: { recordedBytes: 1e6, sentBytes: 1e6 } })).toBe("● LIVE 12 min · Families can watch · ⚠ No sound");
 		expect(statusText({ ...live, paused: "2:13" })).toBe('⏸ PAUSED 2:13 · Families see "Game break". Tap Resume before play starts.');

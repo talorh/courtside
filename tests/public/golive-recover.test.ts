@@ -203,6 +203,13 @@ describe("Save on the phone that made the recording: what it kept goes first, or
 		expect(page.screen.hidden).toBe(false); // the Saving screen, through the sending, to Saved
 		expect(page.screen.querySelector("[data-saving-title]").textContent).toBe("Saved");
 	});
+	it("the site's answer lost just after sending what it kept: asked again, as the phone may be down by then", async () => {
+		vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+		let asked = 0;
+		const page = await ownPhone("fine", { "/api/live/7/save": async () => { if (++asked === 1) throw new TypeError("Load failed"); return { status: "saved" }; } });
+		await page.buttons.save!.onclick!();
+		expect([asked, page.note.textContent.startsWith("Saved.")]).toEqual([2, true]);
+	});
 	it("storage that can't be read: tried again, then nothing is saved or cleared, the filmer is told, and the site hears of it", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 		try {

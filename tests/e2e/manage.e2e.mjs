@@ -1,7 +1,7 @@
 // Manage team's People: each person's Save shows only once their name or role is changed (and goes again if it's put
 // back), the list's rows line up on a computer, and the page reads People (with Add a person at its foot), Who's using the
 // site, End of season.
-import { managePage } from "./pages.mjs";
+import { managePage, matchMessagePage } from "./pages.mjs";
 
 const row = (t, email) => t.page.locator("tr", { hasText: email });
 const saveShows = (t, email) => row(t, email).locator("[data-save]").isVisible();
@@ -65,6 +65,39 @@ export const scenarios = [
 				return select.scrollWidth <= select.clientWidth + 1 && (!remove || Math.abs(save.top - remove.top) < save.height);
 			}));
 			t.check(fits.every(Boolean), `on a 1024 px computer the role shows in full and Save sits beside Remove (${fits})`);
+		},
+	},
+	{
+		name: "manage: the sections a Save comes back to land below the bar, not under it",
+		phones: ["android", "iphone", "firefox"],
+		async run(t) {
+			t.harness.page("/manage", managePage);
+			for (const width of [null, 1280]) {
+				if (width) await t.page.setViewportSize({ width, height: 900 });
+				for (const id of ["players", "people", "season-pack"]) {
+					await t.page.goto(`${t.harness.url}/manage?done=saved&at=${id}#${id}`);
+					const at = await t.page.evaluate((s) => {
+						const bar = [...document.querySelectorAll("header, header *, nav, .side, aside")].filter((e) => ["sticky", "fixed"].includes(getComputedStyle(e).position)
+							&& e.getBoundingClientRect().width > innerWidth / 2).map((e) => e.getBoundingClientRect().bottom);
+						return { top: document.getElementById(s).getBoundingClientRect().top, bar: Math.max(0, ...bar) };
+					}, id);
+					t.check(at.top >= at.bar, `${width ?? "phone"}: #${id} below the bar (${JSON.stringify(at)})`);
+				}
+			}
+		},
+	},
+	{
+		name: "match day message: changed, left and come back to, Open WhatsApp holds what the box shows",
+		phones: ["android", "iphone", "firefox"],
+		async run(t) {
+			t.harness.page("/message", matchMessagePage);
+			t.harness.page("/roster", () => "<!doctype html><h1>Roster</h1>");
+			await t.page.goto(`${t.harness.url}/message`);
+			await t.page.locator("#match-message").fill("Changed words");
+			await t.page.goto(`${t.harness.url}/roster`);
+			await t.page.goBack();
+			await t.until(() => t.page.evaluate(() => document.querySelector("[data-wa]").href
+				=== `https://wa.me/?text=${encodeURIComponent(document.querySelector("#match-message").value)}`), "the link to match the box");
 		},
 	},
 ];

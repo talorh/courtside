@@ -15,6 +15,7 @@ import { winPop } from "../../src/features/scores/views/win-pop.ts";
 import { watchPage } from "../../src/features/videos/views/watch-page.ts";
 import { html } from "../../src/shared/html.ts";
 import { launchPage } from "../../src/ui/landing-pages.ts";
+import { messagePage } from "../../src/features/roster/views/message-page.ts";
 import { membersPage } from "../../src/features/members/views/members-page.ts";
 import { signInPage } from "../../src/features/signin/views/signin-page.ts";
 import { layout } from "../../src/ui/layout.ts";
@@ -143,11 +144,19 @@ export function photoPageManager() {
 }
 
 /** Manage team as its team manager sees it: three other people on the list (two team managers, one with a long email, and a coach), Add a person,
- * Who's using the site and the end-of-season pack. */
-export function managePage() {
+ * Who's using the site and the end-of-season pack; `season`: what's in the pack, opened. */
+export function managePage({ season = null } = {}) {
 	const person = (id, email, name, role) => ({ id, teamId: TEAM_ID, email, name, role, lastSeenAt: "2026-11-01T21:00:00.000Z", hideScores: false, hidden: false });
 	const members = [person(1, "filmer@example.com", "Test Filmer", "manager"), person(2, "dani@example.com", "Dani", "manager"), person(3, "dev@example.com", "Dev", "coach"), person(4, "kevin.durant.family@example.com", "Kevin", "manager")];
 	const activity = { total: 4, byRole: { manager: 3, coach: 1, filmer: 0, watcher: 0 }, week: 4, month: 0, older: 0, never: 0 };
-	const pack = { games: [], clips: [], players: [], tagged: new Map(), photos: 0, keptUntil: "2027-03-31", open: false };
+	const pack = { games: [], clips: [], players: [], tagged: new Map(), photos: 0, keptUntil: "2027-03-31", open: false, ...season };
 	return membersPage({ frame: member("manager"), members, players: [], message: null, removals: "", activity, sort: "role", waiting: [], steps: [], pack }).__html;
 }
+
+/** The end-of-season pack with one game (its video `videoId`) and one clip, open, on Manage team. */
+export const seasonPackPage = (videoId) => managePage({ season: {
+	games: [{ videoId, game, durationSeconds: 2460 }], clips: [{ id: CLIP_ID, label: "Steal", game }], open: true,
+} });
+
+/** The match day message for the team's chat, as its team manager sees it. */
+export const matchMessagePage = () => messagePage({ frame: member("manager"), week: "2026-10-26", game, uniform: "green", text: "Hi Team." }).__html;

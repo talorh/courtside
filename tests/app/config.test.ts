@@ -40,13 +40,5 @@ describe("loadConfig", () => {
 	it("keeps a dev email when set", () => {
 		expect(loadConfig({ ...full, DEV_AUTH_EMAIL: "t@x.y" }).devAuthEmail).toBe("t@x.y");
 	});
-	// Local dev's secrets come only from .dev.vars, made by copying the example (runbook, Local development); an empty one
-	// stops the Worker at its first request (STREAM_API_TOKEN was blank).
-	it("the .dev.vars example gives every secret the Worker declares a value, so cf dev starts", () => {
-		const secrets = [...readFileSync("cloudflare.config.ts", "utf8").matchAll(/(\w+): bindings\.secret\(\)/g)].map((m) => m[1]);
-		const example = new Map(readFileSync(".dev.vars.example", "utf8").split("\n").filter((l) => /^\w+=/.test(l))
-			.map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]));
-		expect(secrets).toHaveLength(7);
-		expect(secrets.filter((name) => !example.get(name!))).toEqual([]);
-	});
+
 });

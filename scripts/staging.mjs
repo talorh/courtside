@@ -2,18 +2,20 @@
 // Staging: the site as its own Worker, staging-<worker> (cloudflare.config.ts in staging mode), on its own database and
 // bucket, behind the same sign-in, with test data only: for trying a change on real phones before npm run release.
 // Deploying: the staging branch, committed, the live Worker's previews off and its old Preview gone, npm run check,
-// staging's migrations, the first admins, cf deploy --mode staging with staging's keys, then staging's Worker's new
-// deployment confirmed before it's recorded. setup (first, and after a key changes): the live Worker's workers.dev and
-// preview URLs off, its old staging Preview deleted, then staging's keys put on at once, through the API and never
-// printed. It never touches the live site's database or bucket.
+// staging's migrations, the first admins, cf deploy --mode staging (no keys, as staging's Worker keeps its own: only its
+// first deploy sends them), then its new deployment confirmed before it's recorded. setup (first): the live Worker's
+// workers.dev and preview URLs off, its old staging Preview deleted, then staging's keys put on at once, through the API
+// and never printed (after a key changes, npm run secrets:push -- staging). It never touches the live site's database or bucket.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cfToken, keepLoginInFile, profileArgs } from "./deploy-config.mjs";
+import { cfApi } from "./cf-api.mjs";
+import { keepLoginInFile } from "./deploy-config.mjs";
 import { firstAdminEmails } from "./first-admin.mjs";
+import { loadKeys } from "./keys-steps.mjs";
 import { headMoved, siteFromConfig, STAGING_REF } from "./release-checks.mjs";
-import { deployedSince, deployEnv, deployPlan, liveWorkerChecks, parseArgs, removeOnExit, setupCalls, stagingFromConfig, stagingSecrets, switchRefusal } from "./staging-steps.mjs";
+import { deployedSince, deployEnv, deployPlan, liveWorkerChecks, parseArgs, removeOnExit, setupCalls, stagingFromConfig, stagingKeysPlan, switchRefusal } from "./staging-steps.mjs";
 
 // Every cf command below keeps the login in its plaintext file, out of the keyring.
 keepLoginInFile();
@@ -35,28 +37,14 @@ try {
 	fail(err.message);
 }
 const env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: site.accountId };
-// The keys live in git-ignored files beside the code (the live site's, and staging's R2 key and Turnstile secret).
-const read = (file) => {
-	if (!existsSync(file)) fail(`${file} isn't here (runbook: Staging, Setting it up).`);
-	return JSON.parse(readFileSync(file, "utf8"));
+// Staging's keys (docs/runbooks/keys.md): only setup and staging's first deploy read them.
+const keys = () => {
+	try { return loadKeys("staging", readFileSync("cloudflare.config.ts", "utf8"), process.env); } catch (e) { return fail(`${e.message}.`); }
 };
-const keys = () => stagingSecrets(read(".secrets.production.json"), read(".secrets.staging.json"));
-
-// Cloudflare's API with cf's own login, refreshed first; the token and the keys only ever go to Cloudflare.
-let token = null;
-async function api(method, path, { contentType, body } = {}) {
-	if (!token) {
-		execFileSync("npx", ["cf", "auth", "whoami", ...profileArgs()], { stdio: "ignore", env });
-		try { token = cfToken(homedir()); } catch (e) { fail(e.message); }
-	}
-	const headers = { Authorization: `Bearer ${token}`, ...(contentType ? { "Content-Type": contentType } : {}) };
-	const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-	const reply = await res.json().catch(() => ({}));
-	return { status: res.status, ok: res.ok && reply.success === true, result: reply.result, errors: reply.errors ?? [] };
-}
+const api = cfApi(env, fail);
 
 if (args.command === "setup") {
-	const calls = setupCalls(site.accountId, staging.liveWorker, staging.worker, keys());
+	const calls = setupCalls(site.accountId, staging.liveWorker, staging.worker, args.dryRun ? {} : keys());
 	if (args.dryRun) {
 		for (const c of calls) say(`would ${c.method} ${c.path}: ${c.what}`);
 		process.exit(0);
@@ -64,7 +52,7 @@ if (args.command === "setup") {
 	for (const c of calls) {
 		const reply = await api(c.method, c.path, c);
 		if (!reply.ok && reply.status === 404 && c.ifMissing) say(`${c.what}: ${c.ifMissing}`);
-		else if (!reply.ok) fail(`${c.what}: Cloudflare said ${reply.status} ${JSON.stringify(reply.errors)}.`);
+		else if (!reply.ok) fail(`${c.what}: Cloudflare said ${reply.status} ${JSON.stringify(reply.errors.map((e) => e.code))}.`);
 		else say(`done: ${c.what}`);
 	}
 	say("set up. Deploy the code with: npm run staging");
@@ -81,6 +69,9 @@ const checks = liveWorkerChecks(site.accountId, staging.liveWorker);
 const [subdomain, previews] = await Promise.all([api("GET", checks.subdomain), api("GET", checks.previews)]);
 const refusal = switchRefusal(subdomain.status === 404 ? "missing" : subdomain.ok ? subdomain.result : null, previews.ok ? previews.result : null);
 if (refusal) fail(refusal);
+const secretsConfig = readFileSync("cloudflare.config.ts", "utf8");
+const keysPlan = stagingKeysPlan(secretsConfig, await api("GET", `/accounts/${site.accountId}/workers/scripts/${staging.worker}/secrets`));
+if (keysPlan.refusal) fail(keysPlan.refusal);
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 // The commit being deployed, taken before the deploy: it's the one recorded, and only while HEAD is still on it.
 const deployed = head();
@@ -91,19 +82,21 @@ try {
 } catch (err) {
 	fail(err.message);
 }
-// Staging's keys go with the deploy, in a file only this user can read, written just before the deploy step and removed
-// as soon as it's done, or when the command ends or is stopped. The steps run without those names in their environment.
-const stagingKeys = keys();
-const keysDir = mkdtempSync(join(tmpdir(), "courtside-staging-"));
-const secretsFile = join(keysDir, "keys.json");
-removeOnExit(process, () => rmSync(keysDir, { recursive: true, force: true }));
-const stepEnv = deployEnv(env);
+// The first deploy's keys go with it, in a file only this user can read, written just before the deploy step and removed
+// as soon as it's done, or when the command ends or is stopped. Any other deploy reads no keys. The steps run without
+// those names in their environment.
+const stagingKeys = keysPlan.send ? keys() : null;
+const keysDir = stagingKeys && mkdtempSync(join(tmpdir(), "courtside-staging-"));
+const secretsFile = keysDir && join(keysDir, "keys.json");
+const removeKeys = () => { if (keysDir) rmSync(keysDir, { recursive: true, force: true }); };
+removeOnExit(process, removeKeys);
+const stepEnv = deployEnv(env, secretsConfig);
 let failed = null;
 let deployStarted = 0;
 for (const step of deployPlan({ d1Id: staging.d1Id, dryRun: args.dryRun, firstAdmins, now: new Date().toISOString(), secretsFile })) {
 	say(step.what);
-	if (step.args.includes(secretsFile)) {
-		writeFileSync(secretsFile, JSON.stringify(stagingKeys), { mode: 0o600 });
+	if (step.args.includes("deploy")) {
+		if (secretsFile) writeFileSync(secretsFile, JSON.stringify(stagingKeys), { mode: 0o600 });
 		deployStarted = Date.now();
 	}
 	if (spawnSync(step.cmd, step.args, { stdio: "inherit", env: stepEnv }).status !== 0) {
@@ -111,7 +104,7 @@ for (const step of deployPlan({ d1Id: staging.d1Id, dryRun: args.dryRun, firstAd
 		break;
 	}
 }
-rmSync(keysDir, { recursive: true, force: true });
+removeKeys();
 if (failed) fail(`${failed} failed.`);
 if (args.dryRun) {
 	say(`dry run done: nothing changed (${commit}).`);

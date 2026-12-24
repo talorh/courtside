@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error: a plain Node script, tested here on its own.
-import { addedLines, allowHonoured, forbiddenFile, secretsIn } from "../../scripts/secret-rules.mjs";
+import { addedLines, allowHonoured, forbiddenFile, keysListProblem, secretsIn } from "../../scripts/secret-rules.mjs";
 
 // The secret guard (scripts/secret-rules.mjs, run by scripts/secret-scan.mjs from npm run check and the git hooks):
 // no key, token or secret file is ever committed or pushed. Every fake key here is built at run time, so this file has
@@ -40,6 +41,22 @@ describe("files that must never be committed", () => {
 			"scripts/secret-rules.mjs", "docs/secrets.md", "src/features/secrets-page.json.ts"]) {
 			expect(forbiddenFile(path), path).toBe(false);
 		}
+	});
+});
+
+describe("the keys' list Varlock reads (infra/keys/.env.schema)", () => {
+	const LIST = "infra/keys/.env.schema";
+	it("is the one .env file that may be committed", () => {
+		expect(forbiddenFile(LIST)).toBe(false);
+		for (const path of [".env.schema", "infra/keys/.env", "infra/keys/.env.production.local", "infra/keys/.env.schema.local", `x/${LIST}`]) expect(forbiddenFile(path), path).toBeTruthy();
+	});
+	it("holds only comments, names, and where a password manager has each", () => {
+		for (const line of ["", "# a note", "KEYS_FOR=", "STREAM_API_TOKEN=", 'STREAM_API_TOKEN=op("op://Club/${KEYS_FOR}/STREAM_API_TOKEN")',
+			'R2_SECRET_ACCESS_KEY=op("op://Club/production/R2_SECRET_ACCESS_KEY")', 'X_A=bitwarden("0a1b2c3d-0a1b-4c3d-8e9f-0a1b2c3d4e5f")']) expect(keysListProblem(LIST, line), line).toBe(false);
+		for (const line of ["STREAM_API_TOKEN=abc", "KEYS_FOR=x", `X_A=op("${long("Ab9_x", 40)}")`, `# old: ${long("Ab9_x", 40)}`, 'X_A=op("op://Club/x") abc',
+			`X_A=varlock("local:${long("Ab9", 60)}")`]) expect(keysListProblem(LIST, line), line).toBe(true);
+		expect(readFileSync(LIST, "utf8").split("\n").filter((line) => keysListProblem(LIST, line))).toEqual([]);
+		expect(keysListProblem("README.md", "STREAM_API_TOKEN=abc")).toBe(false); // any other file has the rules below
 	});
 });
 

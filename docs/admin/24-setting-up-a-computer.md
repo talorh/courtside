@@ -50,24 +50,29 @@ git worktree add ../courtside-staging staging
 git worktree list
 ```
 
-### 6. The secrets files
+### 6. The keys (the owner only)
 
-The owner gives you `.secrets.production.json` and `.secrets.staging.json` (git ignores them; the install made them). They go in `courtside-prod`, readable by you alone, and are linked into `courtside-staging` so there's one copy of each. The release's quiet-site check and staging's setup read them; never print them or commit them.
+Releases, staging deploys and local development need no keys: each Worker has its own. The owner keeps the originals, to set staging up and to change one. We recommend Varlock, which the install brings: it encrypts them for this computer alone, or reads them from a password manager, so none is on the computer in plain text. The install writes `.secrets.production.json` and `.secrets.staging.json` first. Save the values in a password manager, then:
 
 ```
 cd ~/git/courtside-prod
-chmod 600 .secrets.production.json .secrets.staging.json
-ln -s ../courtside-prod/.secrets.production.json ../courtside-prod/.secrets.staging.json ../courtside-staging/
+npm install
+npm run secrets:encrypt -- production
+npm run secrets:encrypt -- staging
+npm run secrets:push -- production --dry-run   # reads them back; sends nothing
+npm run secrets:push -- staging --dry-run
+rm .secrets.production.json .secrets.staging.json
 ```
+
+`docs/runbooks/keys.md` has the rest: a password manager in place of the encrypted files, and changing a key.
 
 ### 7. Install, and run the site locally
 
-In each folder, `npm install`. In `courtside-staging`, `.dev.vars` from its example with a local signing key (the README has the one-line command that makes it), the local database's migrations, then the dev server, where you're signed in as the address `deploy.config.ts` names for development. The dev values are stand-ins, so real Stream and R2 don't work locally; staging is where those are tried.
+In each folder, `npm install`. In `courtside-staging`, the local database's migrations, then the dev server, where you're signed in as the address `deploy.config.ts` names for development. Its keys are stand-ins, made as it starts and never in a file, so real Stream and R2 don't work locally; staging is where those are tried.
 
 ```
 cd ~/git/courtside-staging
 npm install
-cp .dev.vars.example .dev.vars
 npm run dev:db && npm run dev:seed
 npm run dev
 ```

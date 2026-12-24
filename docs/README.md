@@ -18,6 +18,7 @@ These change in the same commit as the code they describe.
 | `child-safety.md` | The site against the Child Safe Standards used in Australian junior sport, reviewed each season and with each new feature |
 | `runbooks/cloudflare-setup.md` | Setting up and checking each Cloudflare piece, deploys, rollback and restore, local development, the video joiner and the club's branding |
 | `runbooks/terraform.md` | The optional Terraform way of applying the same Cloudflare setup (`infra/terraform/`): what it manages and doesn't, setting up, plan and apply, a new install, adopting one `cf` made, cf-terraforming, the state |
+| `runbooks/keys.md` | The site's keys: keeping them with Varlock (encrypted on the computer, or in a password manager), putting them on the Workers, changing one |
 | `runbooks/staging.md` | Staging: what it is, what's its own and what it shares with the live site, and how to use it |
 | `runbooks/maintenance.md` | The maintenance page: switching it on and off, a release behind it, and emergencies |
 | `runbooks/incident.md` | Something's broken: finding out what, fast (the Log's Problems, `npm run logs`, traces, Cloudflare's own view) |

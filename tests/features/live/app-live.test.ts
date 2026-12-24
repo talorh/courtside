@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { form, jsonBody, makeClient } from "../../helpers/app.ts";
 import { appGame } from "../../helpers/app-game.ts";
-import { seedVideo } from "../../helpers/seed.ts";
+import { seedGame, seedVideo } from "../../helpers/seed.ts";
+import { runSync } from "../../../src/jobs/sync-videos.ts";
 
 // A game streamed from an external app over RTMPS (an AI tracking camera's own app, say), in place of Go live's camera:
 // choosing it on Go live, its card with the server and stream key, going back to the camera, and who can do what.
@@ -175,5 +176,36 @@ describe("choosing an external app for a game", () => {
 		}
 		expect(lines.join("\n")).toContain('"event":"live_app_chosen"');
 		expect(lines.join("\n")).not.toContain("key-live-1");
+	});
+});
+
+describe("a game an external app is streaming, which has no video yet", () => {
+	it("can't be given another game's video or be deleted with its footage while the app is sending; once it has streamed, its own video is on its way", async () => {
+		const { deps, gameId, choose, later, row } = await appGame();
+		await choose();
+		const admin = makeClient(deps);
+		const other = await seedGame(deps, { startsAt: "2026-10-08T18:40", opponent: "Last Week" });
+		const videoId = await seedVideo(deps, { gameId: other, streamUid: "u1" });
+		const move = () => admin(`/videos/${videoId}/move`, form({ gameId: String(gameId) }));
+		const offered = async () => (await (await admin(`/games/${other}`)).text()).includes(`<option value="${gameId}">`);
+		expect(await offered()).toBe(true); // chosen, but nothing sent
+		deps.live.appConnectedTo.add("live-1"); // sending, before the 5-minute job has noted it
+		expect((await move()).status).toBe(409);
+		expect((await admin(`/fixture/${gameId}/delete-all`, form({ confirm: "yes" }))).status).toBe(409);
+		expect(await row()).toMatchObject({ status: "open" });
+		await runSync(deps);
+		deps.live.appConnectedTo.delete("live-1");
+		later(3);
+		expect((await move()).status).toBe(409); // stopped, and not saved yet
+		expect(await offered()).toBe(false);
+		expect(await row()).toMatchObject({ status: "open" });
+	});
+	it("can be given one when the app was only chosen: the unused stream is closed", async () => {
+		const { deps, gameId, choose, row } = await appGame();
+		await choose();
+		const other = await seedGame(deps, { startsAt: "2026-10-08T18:40", opponent: "Last Week" });
+		const videoId = await seedVideo(deps, { gameId: other, streamUid: "u1" });
+		expect((await makeClient(deps)(`/videos/${videoId}/move`, form({ gameId: String(gameId) }))).status).toBe(303);
+		expect(await row()).toMatchObject({ status: "cancelled" });
 	});
 });
