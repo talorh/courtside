@@ -25,7 +25,7 @@ Staging is the same code deployed as its own Worker, `staging-courtside`, told i
 | Checked first | `npm run check`: types, unit tests, line limits, rules and the secret scan (git's hooks also scan every commit and push) | Everything in Releases below, the browser tests included |
 | Migrations | Applied to staging's database by the command itself | Must already be on the live database; the release refuses otherwise |
 | How it's deployed | `cf deploy --mode staging` from the computer, only once the live Worker has no preview URLs or Preview; the commit is recorded as `refs/courtside/staging` once `staging-courtside` shows the deployment | Pushed to Cloudflare Artifacts; Workers Builds checks it again and deploys it |
-| Keys | Staging's own, sent with each deploy from the git-ignored secrets files, or at once with `npm run staging -- setup` | The Worker's own secrets, untouched by a deploy |
+| Keys | Staging's own, untouched by a deploy once its first has sent them; `npm run secrets:push -- staging` after one changes | The Worker's own secrets, untouched by a deploy; `npm run secrets:push -- production` after one changes |
 | Changelog | Not needed | The deploy's line at the top, which becomes the deployment's message |
 | When | Any time, as often as needed | Not on a day a team plays, unless it fixes something broken; never while anyone is uploading or streaming |
 | Who sees it | Admins and the test accounts, signed in | Every team |
@@ -72,14 +72,14 @@ A release with a new migration needs it on the live database first, right before
 ### Working in two folders
 
 - **One repository.** `courtside-prod` holds it (its `.git` folder); `courtside-staging` is a worktree of it, made with `git worktree add`. Commits, branches and `refs/courtside/staging` are shared, so a branch merged in one folder is there in the other at once, with nothing to push or pull between them.
-- **Each folder has its own files:** its own branch checked out, `node_modules`, `.dev.vars` and local database. The secrets files live in `courtside-prod` and are linked into `courtside-staging`.
+- **Each folder has its own files:** its own branch checked out, its own `node_modules` and local database. Neither needs a key: Setting up a computer says where the owner keeps them.
 - **`courtside-prod` stays on `main`** and is never committed on: it's only fast-forwarded. Git won't check one branch out in both folders, which keeps `main` out of the working folder.
 - **The stash is shared too**, so set work aside with a commit on its branch rather than `git stash`.
 - **Only `main` leaves the computer**, pushed by the release. Work not yet released lives only here, so it's released, or at least merged into `staging`, before a computer is retired.
 
 ### Releases
 
-`npm run release` runs every check in turn and stops at the first that fails: the code is committed on `main`, staging ran this commit (or one that differs only in docs, tests or notes), the computer is quiet (nothing else busy, as the browser tests' camera timings need it), the type checks and unit tests pass, the browser tests pass on Android, iPhone and Firefox (every phone, whatever `PHONES` says), every migration is on every database, nobody has uploaded or streamed on the live site for 15 minutes, the changelog's newest line isn't what the site already runs, and a dry-run deploy works. No release lands on a day a team plays unless it fixes something broken.
+`npm run release` runs every check in turn and stops at the first that fails: the code is committed on `main`, staging ran this commit (or one that differs only in docs, tests or notes), the computer is quiet (nothing else busy, as the browser tests' camera timings need it), the type checks and unit tests pass, the browser tests pass on Android, iPhone and Firefox (every phone, whatever `PHONES` says), every migration is on every database, every secret the config names is on the Worker, nobody has streamed on the live site for 15 minutes or uploaded a file for an hour, the changelog's newest line isn't what the site already runs, and a dry-run deploy works. No release lands on a day a team plays unless it fixes something broken.
 
 ### Builds
 

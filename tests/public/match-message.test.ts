@@ -18,6 +18,8 @@ describe("the match day message's page script", () => {
 		const listeners: Record<string, () => void> = {};
 		const box = { value: "Hi Team.", addEventListener: (type: string, fn: () => void) => { listeners[type] = fn; } };
 		const open = { href: "https://wa.me/?text=Hi%20Team.", hidden: false };
+		const page: Record<string, () => void> = {};
+		vi.stubGlobal("window", { addEventListener: (type: string, fn: () => void) => { page[type] = fn; } });
 		const fits = { hidden: false }, long = { hidden: true };
 		vi.stubGlobal("document", {
 			getElementById: (id: string) => (id === "match-message" ? box : null),
@@ -33,5 +35,9 @@ describe("the match day message's page script", () => {
 		box.value = "Short again";
 		listeners.input!();
 		expect([open.hidden, fits.hidden, long.hidden, open.href]).toEqual([false, false, true, "https://wa.me/?text=Short%20again"]);
+		// Back to the page: the browser puts the changed words in the box without an input event.
+		box.value = "Put back";
+		page.pageshow!();
+		expect(open.href).toBe("https://wa.me/?text=Put%20back");
 	});
 });

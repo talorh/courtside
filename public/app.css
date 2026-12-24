@@ -158,8 +158,8 @@ tr.final td:last-child{box-shadow:inset 0 1px 0 var(--gold),inset 0 -1px 0 var(-
 /* A link to a spot on a page (a Help question, a Roster week, Manage team's people, coaches' notes, a confirm) stops below the
    sticky top bar, not under it: up to 195px tall on a phone or tablet (a team manager's, its buttons wrapped), 147px on
    a computer. Only these targets, so nothing else scrolls differently (Go live's buttons, the player). */
-.faq,.duty-week,#families,#people,#notes,#confirm,#removals,.photogrid a{scroll-margin-top:205px}
-@media (min-width:1024px){.faq,.duty-week,#families,#people,#notes,#confirm,#removals,.photogrid a{scroll-margin-top:157px}}
+.faq,.duty-week,#families,#duties,#players,#people,#season-pack,#notes,#confirm,#removals,.photogrid a{scroll-margin-top:205px}
+@media (min-width:1024px){.faq,.duty-week,#families,#duties,#players,#people,#season-pack,#notes,#confirm,#removals,.photogrid a{scroll-margin-top:157px}}
 /* Manage team: Sort by Name, Role or Last seen, with Watch games' chips. */
 .sortby{align-items:center}
 .sortby span{font-size:13px;color:var(--muted)}

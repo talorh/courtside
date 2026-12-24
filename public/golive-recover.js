@@ -114,7 +114,7 @@ export function recordingInTheWay(card, { btn, say, carryOn }) {
 				const told = (text, p) => { tell(text); screen.show(); screen.sending(text, p); };
 				status = await holdingPage(async () => {
 					if (k?.bytes > 0) await k.send(withBar(told, bar));
-					return askUntilReady(`/api/live/${gameId}/save`, { here, without }, btn("save"), "Saving", "Getting ready to save…", told, screen.waiting);
+					return askUntilReady(`/api/live/${gameId}/save`, { here, without }, btn("save"), "Saving", "Getting ready to save…", told, screen.waiting, k?.bytes > 0);
 				}).catch((err) => {
 					// The phone's storage failing part way: nothing is saved, and the next tap reads it afresh.
 					if (!err?.storage) throw err;

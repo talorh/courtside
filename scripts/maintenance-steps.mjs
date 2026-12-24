@@ -15,6 +15,7 @@ export function parseArgs(argv) {
 	const [command, ...rest] = argv;
 	if (!COMMANDS.includes(command)) return { error: "Say on, off, status or deploy." };
 	if (rest.includes("--back")) return { error: "The page no longer takes a time: it always says we'll be back soon. Just: npm run maintenance -- on" };
+	if (rest.length) return { error: `Unknown ${rest[0]}: it takes on, off, status or deploy alone, and each dry-runs itself first.` };
 	return { command };
 }
 

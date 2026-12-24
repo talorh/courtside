@@ -1,28 +1,29 @@
 // npm run release: the only way to deploy the site (docs/development-standards.md §11). In order,
 // stopping at the first that fails: the code is committed on main; it was tried on staging (npm run staging recorded
 // it, and only docs, tests or notes changed since); npm run check; the browser suite (npm run e2e:
-// Go live on Android, iPhone and Firefox); every migration on every database; nothing uploading or streaming on the live
+// Go live on Android, iPhone and Firefox); every migration on every database; every secret on the Worker; nothing uploading or streaming on the live
 // site; CHANGELOG.md has this deploy's line; cf deploy --dry-run; on a new install, the first admins (scripts/first-admin.mjs,
 // while the live site has never had one); then it pushes the commit to main on Cloudflare,
 // where Workers Builds runs npm run check again and deploys it with that line as its message and the commit as its tag
 // (scripts/release-push.mjs), and follows that build. Nothing skips a step.
-// Node strips its types itself, as it reads the changelog and R2 with the site's own code.
+// Node strips its types itself, as it reads the changelog with the site's own code.
 // `npm run release -- --check-only` does every check and the dry run, then stops without pushing.
 // `npm run release -- --maintenance`: a release behind the maintenance page (docs/runbooks/maintenance.md). It refuses
-// unless the page is on, and waits 2 quiet minutes instead of 15, as nobody can start anything behind it.
+// unless the page is on, and waits 2 quiet minutes instead of 15 (or 60, for a file), as nobody can start anything behind it.
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { availableParallelism, homedir, loadavg } from "node:os";
+import { unknownArg } from "./args.mjs";
 import { newestChange } from "../src/features/changelog/changelog.ts";
-import { createPresigner } from "../src/platform/r2-presigner.ts";
 import { cfToken, keepLoginInFile } from "./deploy-config.mjs";
 import { firstAdminEmails, firstAdminSql } from "./first-admin.mjs";
 import { listRoutes, maintenanceRoutes } from "./maintenance-steps.mjs";
 import {
 	busyComputer, e2eEnv, headMoved,
 	busyOnSite, databasesFromConfig, MAINTENANCE_QUIET_MINUTES, OPEN_STREAMS_SQL, QUIET_MINUTES, rebuildHint, sameAsLive, siteFromConfig,
-	SEGMENTS_SQL, STAGING_REF, stagingDiffArgs, stagingProblem, UPLOADING_SQL, JOINING_SQL, withLastParts,
+	STAGING_REF, stagingDiffArgs, stagingProblem, UPLOADING_SQL, JOINING_SQL,
 } from "./release-checks.mjs";
+import { missingSecrets } from "./worker-secrets.mjs";
 import { pushMain, waitForBuild, workerTag } from "./release-push.mjs";
 
 // Every cf command below keeps the login in its plaintext file, out of the keyring.
@@ -36,6 +37,9 @@ const fail = (why) => {
 const stop = (why) => fail(`Nothing deployed. ${why}`);
 const passes = (cmd, args, env = process.env) => spawnSync(cmd, args, { stdio: "inherit", env }).status === 0;
 const output = (cmd, args, env = {}) => execFileSync(cmd, args, { encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 64e6 });
+
+const unknown = unknownArg(process.argv.slice(2), ["--check-only", "--maintenance"]);
+if (unknown) stop(`Unknown ${unknown}: npm run release [-- --check-only] [-- --maintenance].`);
 
 step("the code is committed on main");
 if (output("git", ["status", "--porcelain"]).trim()) stop("Commit (or put away) the changes first: git status isn't clean.");
@@ -83,6 +87,13 @@ for (const db of databasesFromConfig(config)) {
 	const unapplied = JSON.parse(text.slice(text.indexOf("["))).map((m) => m.Name);
 	if (unapplied.length) stop(`${db.name}'s database (${db.d1Id}) hasn't had ${unapplied.join(", ")}: apply it first (cf d1 migrations apply, --dry-run first).`);
 }
+step("every secret the config names is on the Worker (a deploy sends none)");
+let listed;
+try { listed = cfRun(["workers", "secrets", "list", "--worker", site.name], site.accountId); } catch {
+	stop(`Couldn't list ${site.name}'s secrets. On a new install its Worker isn't there yet: npm run secrets:push -- production makes it, with its keys (docs/runbooks/keys.md).`);
+}
+const missing = missingSecrets(readFileSync("cloudflare.config.ts", "utf8"), JSON.parse(listed.slice(listed.indexOf("["))));
+if (missing.length) stop(`The live Worker hasn't got ${missing.join(", ")}: the admin puts it on first (docs/runbooks/keys.md).`);
 const behindMaintenance = process.argv.includes("--maintenance");
 if (behindMaintenance) {
 	step("the maintenance page is on (--maintenance)");
@@ -98,10 +109,7 @@ function query(sql) {
 	return JSON.parse(text.slice(text.indexOf("[")))[0].results;
 }
 const streams = query(OPEN_STREAMS_SQL);
-const uploading = query(UPLOADING_SQL);
-const secrets = JSON.parse(readFileSync(site.secretsFile, "utf8"));
-const r2 = createPresigner({ accountId: site.accountId, bucket: site.bucket, accessKeyId: secrets.R2_ACCESS_KEY_ID, secretAccessKey: secrets.R2_SECRET_ACCESS_KEY });
-const uploads = await withLastParts(uploading, query(SEGMENTS_SQL), (key, uploadId) => r2.listParts(key, uploadId));
+const uploads = query(UPLOADING_SQL);
 const joins = query(JOINING_SQL);
 const busy = busyOnSite({ streams, uploads, joins, now: new Date(), quietMinutes });
 if (busy.length) stop(`The site is busy: ${busy.join("; ")}. Wait until it has been quiet for ${quietMinutes} minutes.`);

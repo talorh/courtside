@@ -1,5 +1,5 @@
 // What counts as a secret, for scripts/secret-scan.mjs (npm run check, and the git hooks in .githooks/). Keys live only
-// in Worker secrets and the git-ignored .secrets.*.json files; nothing here may ever be committed or pushed. It says
+// in Worker secrets and, on the owner's computer, git-ignored (docs/runbooks/keys.md); nothing here may ever be committed or pushed. It says
 // what kind of secret it found and where, never the value. Only the admin marks a line checked by hand (ALLOW).
 
 export const ALLOW = /secret-scan:\s*allow/;
@@ -21,9 +21,11 @@ const FILES = [
 	/(^|\/)\.npmrc$/,
 ];
 const EXAMPLE = /(^|\/)\.secrets\.example\.json$/;
+// The keys' list Varlock reads: names and references, so it may be committed, but only while every line is one (below).
+const KEYS_LIST = "infra/keys/.env.schema";
 /** Why a file must never be committed, or false. */
 export const forbiddenFile = (path) =>
-	(FILES.some((re) => re.test(path)) && !(EXAMPLE.test(path) && !FILES[0].test(path)) ? "a file that holds keys (keep it git-ignored)" : false);
+	(path !== KEYS_LIST && FILES.some((re) => re.test(path)) && !(EXAMPLE.test(path) && !FILES[0].test(path)) ? "a file that holds keys (keep it git-ignored)" : false);
 
 // Keys with a shape of their own, wherever they are.
 const SHAPED = [
@@ -69,6 +71,18 @@ const AUD_LINE = /aud(ience)?\b/i;
 /** A base64 run that decodes to JSON with a private "d" in it: a JWK, encoded. */
 const base64Jwk = (line) => [...line.matchAll(/eyJ[A-Za-z0-9+/_-]{37,}/g)]
 	.some(([run]) => /"d"\s*:/.test(Buffer.from(run, "base64").toString("latin1")));
+
+// The keys' list may hold only comments, names with nothing after them, and names with a call to a Varlock plugin (its
+// reference in quotes), with nothing long enough to be a key: an item's UUID is fine.
+const KEYS_LIST_LINE = /^\s*$|^#|^[A-Z][A-Z0-9_]*=$|^[A-Z][A-Z0-9_]*=[A-Za-z]\w*\([^()]*\)$/;
+const LONG_RUN = /(?=[\w+=-]*\d)[\w+=-]{20,}/;
+const UUIDS = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
+/** A line of the keys' list that isn't one of those: a value could be in it. The line's own name may be in its reference. */
+export function keysListProblem(file, line) {
+	if (file !== KEYS_LIST) return false;
+	const name = /^([A-Z][A-Z0-9_]*)=/.exec(line)?.[1];
+	return !KEYS_LIST_LINE.test(line) || LONG_RUN.test((name ? line.replaceAll(name, "") : line).replace(UUIDS, ""));
+}
 
 /** Each kind of secret on the line, as words (never the value), or none. The admin's marker lets a finding through. */
 export function secretsIn(line) {

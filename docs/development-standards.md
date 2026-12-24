@@ -332,7 +332,8 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
 - Photos leave the phone already redrawn (no EXIF, so no location: `public/photos.js`), and the Worker checks each
  is a whole JPEG and strips any metadata left (`photos/jpeg.ts`) before it's stored.
 - The R2 bucket's CORS allows only `https://saints.example` (`infra/r2-cors.json`).
-- Secrets live in the git-ignored `.secrets.*.json` files and `bindings.secret` in `cloudflare.config.ts`; they
+- Secrets are `bindings.secret` in `cloudflare.config.ts`; the owner's originals are read through Varlock
+  (`docs/runbooks/keys.md`), and `infra/keys/.env.schema` holds their names, never a value; they
  are never committed, logged or sent to the browser. The secret guard (`scripts/secret-scan.mjs`, its rules in
  `scripts/secret-rules.mjs`) refuses a key, token, private key or keys file (Terraform's state, saved plan and
  variables included), naming the file, line and kind, never the value: `npm run check` scans every tracked file
@@ -407,11 +408,12 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  4. `npm run check`;
  5. the browser suite, on every phone (a `PHONES` left in the shell is dropped);
  6. every migration applied to every database the config names (`cf d1 migrations list`);
- 7. nothing uploading or streaming on the live site, in any team, for 15 minutes (D1's open streams and uploading
- videos, and R2's own list of each upload's parts);
- 8. `CHANGELOG.md` has a newest line that isn't what the live site already runs;
- 9. `cf deploy --dry-run`;
- 10. on a new install, `deploy.config.ts` `firstAdmins` made the live site's first admins, only while it has never had
+ 7. every secret `cloudflare.config.ts` declares is on the live Worker (names only; a deploy sends none);
+  8. nothing streaming on the live site, in any team, for 15 minutes, and no file uploading for 60 (D1's open streams,
+     and when each unfinished upload's phone last asked to send a part: a file asks for 24 at a time);
+  9. `CHANGELOG.md` has a newest line that isn't what the live site already runs;
+ 10. `cf deploy --dry-run`;
+  11. on a new install, `deploy.config.ts` `firstAdmins` made the live site's first admins, only while it has never had
  one (`scripts/first-admin.mjs`).
 
  Then it pushes the commit it checked to `main` in the site's Cloudflare Artifacts repo (`courtside/courtside`), where Workers Builds
@@ -420,8 +422,8 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  push, to be run again for the commit that's there now. A push to `main` is a deploy, so only release pushes it, and only from `main`.
 
  `--maintenance` is the one variation: a release behind the maintenance page (`docs/runbooks/maintenance.md`). It
- refuses unless the page is on, and waits 2 quiet minutes rather than 15, as nobody can start an upload or a stream
- behind it; every other step runs. The maintenance Worker itself (`maintenance/`) deploys through its own Workers
+ refuses unless the page is on, and waits 2 quiet minutes rather than 15 or 60, as nobody can start an upload or a stream
+  behind it (a file's last batch of parts may still be on its way to R2, which a deploy doesn't touch); every other step runs. The maintenance Worker itself (`maintenance/`) deploys through its own Workers
  Builds trigger on `main` when `maintenance/` changes, so a release deploys it; `npm run maintenance` turns the page on
  and off, and `-- deploy` deploys it by hand, its tests and a dry run first. There have been no exceptions since the move
  to Courtside; the move's own steps (the rehearsals, retiring the original copy, the first deploy

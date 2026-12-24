@@ -14,11 +14,14 @@ const box = doc?.getElementById("match-message");
 const open = doc?.querySelector("[data-wa]");
 if (box && open) {
 	const fits = doc.querySelector("[data-wa-fits]"), long = doc.querySelector("[data-wa-long]");
-	box.addEventListener("input", () => {
+	const inStep = () => {
 		const link = waLink(box.value);
 		if (link) open.href = link;
 		open.hidden = !link;
 		if (fits) fits.hidden = !link;
 		if (long) long.hidden = Boolean(link);
-	});
+	};
+	box.addEventListener("input", inStep);
+	// Back to this page, the browser puts the changed words back in the box without an input event.
+	window.addEventListener("pageshow", inStep);
 }

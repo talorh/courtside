@@ -6,14 +6,14 @@ import { whenCameraLost } from "./golive-screen.js";
 import { api } from "./upload-net.js";
 
 /**
- * onCameraLost() if the camera stops (once for each camera: useMedia() watches a new one); onSoundLost() once if the live
- * picture is going out with no sound; onRecordingQuiet() if the recording has handed nothing over for 20 seconds while
+ * onCameraLost() if the camera stops (once for each camera: useMedia() watches a new one); onSoundLost() if the live
+ * picture is going out with no sound, and onSoundBack() once it has sound again; onRecordingQuiet() if the recording has handed nothing over for 20 seconds while
  * live and not paused (the recorder never started, or stalled), and onRecordingBack() if it then carries on by itself.
  * live() is the live connection (golive-whip.js), rec the recording (golive-rec.js), paused() true while families see
  * the Game break card, health() what the recorder and the sound are doing, for a quiet check's line. Returns
  * { note(what, problem), useMedia(media), stop() }.
  */
-export function watchPhone(media, gameId, { live, rec, paused, health, onCameraLost, onSoundLost, onRecordingQuiet, onRecordingBack }) {
+export function watchPhone(media, gameId, { live, rec, paused, health, onCameraLost, onSoundLost, onSoundBack, onRecordingQuiet, onRecordingBack }) {
 	const started = Date.now();
 	const waiting = [];
 	// Notes that couldn't be sent (no signal: the likeliest time for them) go back in the queue for the next sending.
@@ -73,11 +73,17 @@ export function watchPhone(media, gameId, { live, rec, paused, health, onCameraL
 			const more = paused() ? "; paused" : quiet >= 10 && health ? `; ${health()}` : "";
 			note(`check: ${sent ? `${sent.audio} sound, ${sent.video} picture packets sent` : "live not connected"}; recording quiet ${quiet}s${more}`);
 		}
-		last = sent;
+		const heard = Boolean(sent && last && sent.audio > last.audio);
+		// Families hear nothing on a break, so the first check after one has nothing to be compared with.
+		last = paused() ? null : sent;
 		if (silent && !soundGone && !done) {
 			soundGone = true;
 			note("sound stopped", true);
 			onSoundLost();
+		} else if (soundGone && heard && !done) {
+			soundGone = false;
+			note("sound back");
+			onSoundBack?.();
 		}
 		if (quiet >= 20 && live() && !paused() && !recordingQuiet && !done) {
 			recordingQuiet = true;

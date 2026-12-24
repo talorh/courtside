@@ -1,7 +1,8 @@
 // Costs' spent months, saved once they're over (cost_months), so a month stays as Costs showed it: a video deleted
 // later takes nothing out of the months it was stored in, and a team deleted moves none of its share onto the others.
 // The 3am job saves a month once it's been over a week (Cloudflare's last minutes watched and its bill for the month's
-// last days come in late), from a read of both that worked; from then on Costs reads the month from the table.
+// last days come in late), from a read of both that worked; from then on Costs reads the month from the table. A team
+// deleted within that week saves it first (jobs/delete-teams.ts), as its minutes go with it.
 import type { AppDeps } from "../../app/deps.ts";
 import type { Costs } from "./costs-load.ts";
 import type { MonthCost } from "./costs-model.ts";
@@ -36,12 +37,18 @@ export function savedFor(month: string, teams: CostTeam[], rows: Map<string, Mon
 	return new Map(teams.map((t) => [t.id, (t.createdAt < end && rows.get(t.id)) || nothing(month)]));
 }
 
-/** Every team's spent months over a week ago and not saved yet, saved; how many team months. Not from a read of
+/** Whether `month` is over at `now`. */
+export const ended = (month: string, now: Date) => Date.parse(monthSpan(month).end) <= now.getTime();
+
+/** A read of Cloudflare that failed: a month saved from it would be without its minutes watched or bill. */
+export const readFailed = (c: Costs) => c.viewing.read === "failed" || c.bill.read === "failed";
+
+/** Every team's spent months over a week ago (`ready`) and not saved yet, saved; how many team months. Not from a read of
  * Cloudflare that failed (or with no token to read it), which would keep a month without its minutes watched or bill. */
-export async function saveSpentMonths(deps: AppDeps, c: Costs): Promise<number> {
-	if (c.viewing.read === "failed" || c.viewing.read === "off" || c.bill.read === "failed") return 0;
+export async function saveSpentMonths(deps: AppDeps, c: Costs, ready = settled): Promise<number> {
+	if (readFailed(c) || c.viewing.read === "off") return 0;
 	const now = deps.now();
-	const rows = c.costs.flatMap((t) => t.months.filter((m) => !m.estimate && settled(m.month, now) && !c.saved.has(m.month)).map((m): SavedMonth => ({
+	const rows = c.costs.flatMap((t) => t.months.filter((m) => !m.estimate && ready(m.month, now) && !c.saved.has(m.month)).map((m): SavedMonth => ({
 		month: m.month, teamId: t.team.id, storage: m.storage, viewing: m.viewing, uploads: m.uploads, shared: m.shared, billed: m.billed, billedDays: m.billedDays,
 		stored: m.use.stored, gbMonths: m.use.gbMonths, watched: m.use.watched,
 	})));

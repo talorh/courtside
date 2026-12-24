@@ -43,6 +43,7 @@ export async function startBridge(chromium, pageUrl) {
 				// While the filming phone is gone, a player still gets its connection: nothing is sent on it.
 				await t.sender.replaceTrack(window.phoneGone ? null : window.camera.getTracks().find((track) => track.kind === t.receiver.track.kind) ?? null);
 			}
+			if (window.phoneGone) window.answeredEmpty = (window.answeredEmpty ?? 0) + 1;
 			return window.finish(pc);
 		}, offer),
 		/** What has arrived over every WHIP connection so far: packets of sound and picture, and frames decoded. */
@@ -64,11 +65,13 @@ export async function startBridge(chromium, pageUrl) {
 			window.phoneGone = true;
 			for (const pc of window.peers) for (const sender of pc.getSenders()) await sender.replaceTrack(null);
 		}),
+		/** How many players have been given a connection with nothing on it, as the phone was gone. */
+		answeredEmpty: () => page.evaluate(() => window.answeredEmpty ?? 0),
 		/** The filming phone is back over a new connection of its own: the players' connections from before stay as they
 		 * were, with nothing on them, and one that asks again gets the picture. */
 		phoneBack: () => page.evaluate(() => { window.phoneGone = false; }),
 		/** A new test: every connection from the last one is closed. */
-		reset: () => page.evaluate(() => { for (const pc of window.peers) pc.close(); window.peers = []; window.phoneGone = false; }),
+		reset: () => page.evaluate(() => { for (const pc of window.peers) pc.close(); window.peers = []; window.phoneGone = false; window.answeredEmpty = 0; }),
 		close: () => browser.close(),
 	};
 }

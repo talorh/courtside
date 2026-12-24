@@ -11,6 +11,7 @@ import { photoLimits, photoRefusal } from "./photo-limits.ts";
 import { photoFileName } from "./photo-name.ts";
 import { resolveRequestsForPhotoWrite } from "./photo-removals-repository.ts";
 import { dropReservedPhoto, fillPhoto, getPhoto, listExpiredPhotos, type Photo, type PhotoDeleteReason, photoByKey, reservePhoto, softDeletePhotoWrite } from "./photos-repository.ts";
+import { photosWithIds } from "./photos-paging-repository.ts";
 
 /** Cloudflare Images keeps photos up to 10 MB. The phone makes them far smaller first (public/photos.js). */
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -119,9 +120,10 @@ export async function deletePhotoFromPage(deps: TeamDeps, member: Member, photoI
 	if (await deletePhoto(deps, photo, "admin", member.id)) await logTeamChange(deps, member.email, "photo_deleted", "");
 }
 
-/** Several chosen on the Photos page: all of them, or none when any isn't the member's to delete. */
+/** Several chosen on the Photos page: all of them still there, or none when any isn't the member's to delete. */
 export async function deletePhotosFromPage(deps: TeamDeps, member: Member, photoIds: number[]): Promise<void> {
-	const photos = await Promise.all(photoIds.map((id) => requirePhoto(deps.db, deps.team.id, id)));
+	const photos = await photosWithIds(deps.db, deps.team.id, photoIds);
+	if (!photos.length) throw notFound("Photo");
 	if (!photos.every((photo) => canDeletePhoto(member, photo))) throw forbidden("Only whoever added a photo, or the team manager, can delete it.");
 	for (const photo of photos) {
 		if (await deletePhoto(deps, photo, "admin", member.id)) await logTeamChange(deps, member.email, "photo_deleted", "");

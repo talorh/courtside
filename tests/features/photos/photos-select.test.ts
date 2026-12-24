@@ -116,6 +116,16 @@ describe("deleting several photos", () => {
 		expect((await admin("/photos/delete", del(1, 2))).status).toBe(303);
 		expect(deps.images.stored.size).toBe(0);
 	});
+	it("one already deleted elsewhere doesn't stop the others; 404 when none are left", async () => {
+		const { deps, add, filmer, admin } = await setup();
+		await add();
+		await add();
+		await add();
+		expect((await admin("/photos/delete", del(2))).status).toBe(303);
+		expect((await filmer("/photos/delete", del(1, 2, 3))).status).toBe(303);
+		expect(deps.images.stored.size).toBe(0);
+		expect((await filmer("/photos/delete", del(1, 2, 3))).status).toBe(404);
+	});
 	it("needs the question answered, and at least one photo", async () => {
 		const { deps, add, filmer } = await setup();
 		await add();

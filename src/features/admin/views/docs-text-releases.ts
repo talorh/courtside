@@ -26,7 +26,7 @@ ${table(["", "Staging deploy", "Production deploy"], [
 		["Checked first", html`${code("npm run check")}: types, unit tests, line limits, rules and the secret scan (git's hooks also scan every commit and push)`, "Everything in Releases below, the browser tests included"],
 		["Migrations", html`Applied to staging's database by the command itself`, "Must already be on the live database; the release refuses otherwise"],
 		["How it's deployed", html`${code("cf deploy --mode staging")} from the computer, only once the live Worker has no preview URLs or Preview; the commit is recorded as ${code("refs/courtside/staging")} once ${code("staging-courtside")} shows the deployment`, "Pushed to Cloudflare Artifacts; Workers Builds checks it again and deploys it"],
-		["Keys", html`Staging's own, sent with each deploy from the git-ignored secrets files, or at once with ${code("npm run staging -- setup")}`, "The Worker's own secrets, untouched by a deploy"],
+		["Keys", html`Staging's own, untouched by a deploy once its first has sent them; ${code("npm run secrets:push -- staging")} after one changes`, html`The Worker's own secrets, untouched by a deploy; ${code("npm run secrets:push -- production")} after one changes`],
 		["Changelog", "Not needed", "The deploy's line at the top, which becomes the deployment's message"],
 		["When", "Any time, as often as needed", "Not on a day a team plays, unless it fixes something broken; never while anyone is uploading or streaming"],
 		["Who sees it", "Admins and the test accounts, signed in", "Every team"],
@@ -68,8 +68,8 @@ ${code("--dry-run")}. Migrations only ever add, and one that has run is never ed
 <li><b>One repository.</b> ${code("courtside-prod")} holds it (its ${code(".git")} folder); ${code("courtside-staging")} is a
 worktree of it, made with ${code("git worktree add")}. Commits, branches and ${code("refs/courtside/staging")} are shared, so a
 branch merged in one folder is there in the other at once, with nothing to push or pull between them.</li>
-<li><b>Each folder has its own files:</b> its own branch checked out, ${code("node_modules")}, ${code(".dev.vars")} and
-local database. The secrets files live in ${code("courtside-prod")} and are linked into ${code("courtside-staging")}.</li>
+<li><b>Each folder has its own files:</b> its own branch checked out, its own ${code("node_modules")} and
+local database. Neither needs a key: Setting up a computer says where the owner keeps them.</li>
 <li><b>${code("courtside-prod")} stays on ${code("main")}</b> and is never committed on: it's only fast-forwarded. Git won't
 check one branch out in both folders, which keeps ${code("main")} out of the working folder.</li>
 <li><b>The stash is shared too</b>, so set work aside with a commit on its branch rather than ${code("git stash")}.</li>
@@ -79,8 +79,8 @@ it's released, or at least merged into ${code("staging")}, before a computer is 
 <p>${code("npm run release")} runs every check in turn and stops at the first that fails: the code is committed on
 ${code("main")}, staging ran this commit (or one that differs only in docs, tests or notes), the computer is quiet
 (nothing else busy, as the browser tests' camera timings need it), the type checks and unit tests pass, the browser
-tests pass on Android, iPhone and Firefox (every phone, whatever ${code("PHONES")} says), every migration is on every database, nobody has
-uploaded or streamed on the live site for 15 minutes, the changelog's newest line isn't what the site already runs,
+tests pass on Android, iPhone and Firefox (every phone, whatever ${code("PHONES")} says), every migration is on every database, every secret the config names is on the Worker, nobody has
+streamed on the live site for 15 minutes or uploaded a file for an hour, the changelog's newest line isn't what the site already runs,
 and a dry-run deploy works. No release lands on a day a team plays unless it fixes something broken.</p>
 <h3>Builds</h3>
 <p>Nothing is built on a computer and uploaded. The release pushes the commit it checked, as ${code("main")}, to the

@@ -9,7 +9,7 @@ INSTALL.md and this runbook, with the owner saying yes to each plan. The rules f
 
 Rules: the site owner's yes before every apply, read-only commands any time, the same as for `cf`
 (`docs/cloudflare-standards.md`). `npm run terraform` refuses to apply anything but a plan it saved, so the plan the
-owner read is the one applied. The state and the saved plan file hold secrets, like `.secrets.*.json`: the files are
+owner read is the one applied. The state and the saved plan file hold secrets (`docs/runbooks/keys.md`): the files are
 never printed, pasted or committed (reading the plan on screen is fine: Terraform hides the secrets in it).
 
 ## 1. What Terraform manages, and what it doesn't
@@ -85,7 +85,8 @@ the same order INSTALL.md gives:
    filled in (INSTALL.md). `npm run terraform -- setup` says the computer is ready.
 2. `npm run terraform -- plan`, read it with the owner, their yes, `npm run terraform -- apply`. The apply writes the
    databases' ids and the two site keys into `deploy.config.ts` (commit it), and the Turnstile secrets into the
-   git-ignored `.secrets.production.json` and `.secrets.staging.json`, without showing them. From there INSTALL.md's
+   git-ignored `.secrets.production.json` and `.secrets.staging.json`, without showing them. They're always in
+   `courtside-prod`, whichever folder it ran in. If the keys are encrypted already, `npm run secrets:encrypt` takes the new values in and the plain files go. From there INSTALL.md's
    secrets step puts the live one on the Worker, and `npm run staging -- setup` staging's. The apply also makes the
    Stream events queue, which must be there before the first deploy.
 3. Everything else in INSTALL.md section 5 as it stands: the migrations, Stream, Email Sending and Routing, the tokens,
@@ -129,7 +130,7 @@ It doesn't know `cloudflare_image_variant` or R2's CORS, lifecycle and lock reso
 ## 7. The state
 
 The state is `infra/terraform/terraform.tfstate`, git-ignored. It holds the Turnstile secrets in plain text, so it's
-kept like `.secrets.*.json`. Losing it loses nothing in Cloudflare: `adopt` builds it again. For more than one computer,
+kept private, like a keys file. Losing it loses nothing in Cloudflare: `adopt` builds it again. For more than one computer,
 keep it in an R2 bucket of its own with Terraform's `s3` backend (Cloudflare's guide: Terraform, Remote R2 backend),
 `use_lockfile = true` and `use_path_style = true`. The backend goes in a git-ignored `infra/terraform/backend.tf`, and
 its R2 key is set in the shell as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, never in a file. The key is for that

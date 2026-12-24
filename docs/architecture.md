@@ -1078,7 +1078,7 @@ section and keeps one More menu open at a time.
  went, with the message to copy and **Email it again**.
  - **Edit**: who to ask, any time; the code and season only until the team's first game (to fix a typo; the id stays).
  - **End season** closes the team: read-only at once, and refused while a phone is sending the team an upload, a
- recording or a live picture (the release's 15 quiet minutes), or while End game's minutes are still on a phone and the site hasn't saved the recording by itself yet. **Reopen** works until deleting starts, unless an open
+ recording or a live picture (in the last 15 minutes), or while End game's minutes are still on a phone and the site hasn't saved the recording by itself yet. **Reopen** works until deleting starts, unless an open
  team has its code by then, and never once its footage date has passed: the 3am job would close it again with that
  date and it would be deleted that night, so Reopen and Cancel tonight's delete each say so and offer nothing.
 - **Support** (`/admin/support`): the ticket desk (Emails, the support desk and monitoring); its menu link counts
@@ -1322,8 +1322,11 @@ There's no team in the config: each request and job step gets its team (`TeamDep
  JSON bodies in `infra/`, by the setup runbook's `cf` commands or, for a club whose `deploy.config.ts`
  `cloudflareSetup` is `"terraform"`, by `infra/terraform/` from the same files (`npm run terraform`,
  `docs/runbooks/terraform.md`). Either way the Worker itself deploys through Workers Builds.
-- **Local development** uses `.dev.vars` (git-ignored) with `DEV_AUTH_EMAIL`, which only works when the request's host
- is `localhost`.
+- **Local development** has no keys file: `npm run dev` (`scripts/dev.mjs`) gives the server a stand-in for each secret,
+  made as it starts and held in memory. `DEV_AUTH_EMAIL` signs you in, only when the request's host is `localhost`.
+- **The keys** are Worker secrets. The owner's originals are read through Varlock (`infra/keys/.env.schema`, names only;
+  `scripts/keys-steps.mjs`), from git-ignored files it encrypts or from a password manager, only to set staging up and
+  after a key changes (`docs/runbooks/keys.md`).
 - **Observability:** Workers Logs, with query strings hidden (signed links carry credentials in them), traces (each
  request's and job run's D1, R2, outside and Durable Object calls, timed), and Issues, so Cloudflare emails the site
  owner when the Worker starts failing in a new way (`docs/runbooks/cloudflare-setup.md`, §7), in all three Workers. Log

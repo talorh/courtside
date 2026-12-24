@@ -17,7 +17,7 @@ import { listVideosByStatus } from "../videos/videos-repository.ts";
 import { type AdminAction, adminLogStatement } from "./admin-log-repository.ts";
 import { onboardSeasons, parseCode } from "./teams-admin-service.ts";
 
-// As the release's quiet check (scripts/release-checks.mjs): a part goes up about every 25 seconds while a phone films
+// A part goes up about every 25 seconds while a phone films
 // or uploads, and the 5-minute run notes a live picture, so this long with neither means nothing is going on.
 const QUIET_MS = 15 * 60_000;
 

@@ -1,6 +1,6 @@
 // Where the site runs: the Cloudflare account and the things the install made in it (INSTALL.md fills this in).
 // Committed with the code, as Workers Builds deploys from the repository. Nothing secret lives here: the keys are
-// Worker secrets (cf secrets) and the local .secrets.*.json files, which git ignores.
+// Worker secrets, and the owner keeps the originals (docs/runbooks/keys.md).
 export const DEPLOY = {
 	/** The Cloudflare account id (32 hex characters). */
 	accountId: "REPLACE_WITH_ACCOUNT_ID",

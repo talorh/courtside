@@ -18,12 +18,16 @@ export async function listNotes(db: D1Database, teamId: string, gameId: number):
 	return results.map((r) => ({ id: r.id, gameId: r.game_id, atSeconds: r.at_seconds, body: r.body, authorName: r.author, createdAt: r.created_at }));
 }
 
+/** Saved once when the same coach sends the same note again within a minute (`sinceIso`): a second tap, or a post that
+ * looked stopped and wasn't. */
 export async function insertNote(
-	db: D1Database, teamId: string, n: { gameId: number; atSeconds: number | null; body: string; createdBy: number },
+	db: D1Database, teamId: string, n: { gameId: number; atSeconds: number | null; body: string; createdBy: number; nowIso: string; sinceIso: string },
 ): Promise<void> {
 	await db
-		.prepare("INSERT INTO coach_notes (team_id, game_id, at_seconds, body, created_by) VALUES (?, ?, ?, ?, ?)")
-		.bind(teamId, n.gameId, n.atSeconds, n.body, n.createdBy)
+		.prepare(`INSERT INTO coach_notes (team_id, game_id, at_seconds, body, created_by, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6
+			WHERE NOT EXISTS (SELECT 1 FROM coach_notes WHERE team_id = ?1 AND game_id = ?2 AND at_seconds IS ?3 AND body = ?4 AND created_by = ?5
+				AND created_at > ?7 AND deleted_at IS NULL)`)
+		.bind(teamId, n.gameId, n.atSeconds, n.body, n.createdBy, n.nowIso, n.sinceIso)
 		.run();
 }
 

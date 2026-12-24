@@ -3,7 +3,7 @@
 What the site runs on in Cloudflare; how to check each piece; how to change it; how to roll back or restore; local
 development; the video joiner; and the club's branding. `INSTALL.md` walks a new club through making all of it, in
 order, with an AI coding agent; this is the reference each of its steps points to. The ids and names of a club's own
-setup live in `deploy.config.ts` (never here), and its keys in Worker secrets and the git-ignored `.secrets.*.json`.
+setup live in `deploy.config.ts` (never here), and its keys in Worker secrets (`docs/runbooks/keys.md`).
 
 A club that manages its account with Terraform applies the same `infra/` files with `npm run terraform` instead
 (`docs/runbooks/terraform.md`, which says what it covers); the checks in §2 hold either way.
@@ -49,10 +49,10 @@ cf auth whoami                            # your email, this account
 | `STREAM_KEY_ID`, `STREAM_KEY_JWK` | Signing playback links without a call each time | `cf stream keys create` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Pre-signed upload links for the originals bucket | A user token with Workers R2 Storage Bucket Item Write on that bucket only: the access key id is the token's id, the secret is the SHA-256 of its value |
 | `CF_INSIGHTS_TOKEN` | Platform's and Costs' Cloudflare figures, Cloudflare's bill on Costs, the Worker errors in Insights' Alerts (read only) | An account token: Account Analytics Read, the zone's Analytics Read, Security Center Insights Read, Billing Read |
-| `TURNSTILE_SECRET` | Checking the sign-in page's Turnstile tokens | The widget's secret (staging's own in `.secrets.staging.json`) |
+| `TURNSTILE_SECRET` | Checking the sign-in page's Turnstile tokens | The widget's secret (staging has its own) |
 
-Values live in the git-ignored `.secrets.production.json` and `.secrets.staging.json`. Set with `cf workers secrets
-update`. Editing a token keeps its value; rolling one gives it a new value, which breaks the site until the secret is
+The owner's originals are kept as `docs/runbooks/keys.md` says, through Varlock. Set with `npm run secrets:push`, or one
+at a time with `cf workers secrets update`. Editing a token keeps its value; rolling one gives it a new value, which breaks the site until the secret is
 updated, so a token in use is never rolled. `cf accounts tokens create` is refused for the CLI login, so tokens are
 made with `cf user tokens create --name <name> --policies @<git-ignored file>` or in the dashboard.
 
@@ -147,7 +147,7 @@ cf workers secrets update <NAME> --worker <worker> --dry-run
 there fails. That deploy then makes the live Worker the queue's consumer. Stream allows one event subscription an
 account (a second is refused with a 405, "We currently do not support multiple subscriptions on the same resource"),
 so the live site has the queue and the subscription, and staging has neither: on staging a video turns ready with
-Platform's Run the 5-minute job now. `cf` 1.0.0-rc.1's `--source-type` doesn't list `stream`, so the subscription goes
+Platform's Run the 5-minute job now. `cf` 1.4.0's `--source-type` doesn't list `stream`, so the subscription goes
 as a `--body`, the same shape `cf queues subscriptions list` shows. With Terraform the queue is in the plan
 (`infra/terraform/queues.tf`; its id is the `stream_events_queue_id` output), and the subscription is made here, as
 the provider has no resource for it.
@@ -221,7 +221,6 @@ For a fix that will take a while, switch the maintenance page on first (`docs/ru
 ## 6. Local development
 
 ```bash
-cp .dev.vars.example .dev.vars                           # secrets only; put a generated JWK in STREAM_KEY_JWK
 npm run dev:db && npm run dev:seed
 npm run dev                                              # http://localhost:5173, signed in as DEV_AUTH_EMAIL
 rm -rf .cloudflare/state                                 # reset local data (then re-run the migrations)
@@ -229,9 +228,10 @@ rm -rf .cloudflare/state                                 # reset local data (the
 curl -X POST "http://localhost:5173/cdn-cgi/local/explorer/api/local/scheduled?worker=<worker>" -H "Content-Type: application/json" -d '{"cron":"*/5 * * * *"}'
 ```
 
-`.dev.vars` only supplies secrets; plain values come from `cloudflare.config.ts` in development mode. Photos added in
-`cf dev` stay on this computer. `.dev.vars.example` gives every secret a stand-in (the Worker won't start with one
-empty); calls to Stream fail with them and the pages carry on without. Workers AI only runs on Cloudflare, so until
+`npm run dev` gives every secret a stand-in, made as it starts and held in memory (the Worker won't start with one
+empty), so there's no keys file, and it won't start with a `.dev.vars` there. Plain values come from
+`cloudflare.config.ts` in development mode. Photos added in
+`cf dev` stay on this computer. Calls to Stream fail with the stand-ins and the pages carry on without. Workers AI only runs on Cloudflare, so until
 `deploy.config.ts` has the account it isn't bound and Ask and the Documentation assistant say they couldn't answer.
 `npm run dev:seed` empties every table before it fills them, so it starts over however the database has been used. Go live's stream and recording path is tried on
 staging, with real Stream, before a phone test.

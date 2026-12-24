@@ -34,6 +34,16 @@ const save = (client: ReturnType<typeof makeClient>, gameId: number) => client(`
 const statusOf = async (res: Response) => ((await res.json()) as { data?: { status: string } }).data?.status;
 
 describe("asking Go live to start again after a lost answer", () => {
+	it("the same attempt after its recording was deleted elsewhere starts a new recording, not an error at tip-off", async () => {
+		const { deps, start, videoId } = await filmed(ATTEMPT);
+		await deps.db.prepare("UPDATE videos SET status = 'failed', deleted_at = ?, deleted_reason = 'replaced' WHERE id = ?").bind(deps.now().toISOString(), videoId).run();
+		await deps.db.prepare("UPDATE live_streams SET recording_video_id = NULL").run();
+		const again = await start({ attempt: ATTEMPT });
+		expect(again.status).toBe(201);
+		expect(((await again.json()) as { data: { videoId: number } }).data.videoId).not.toBe(videoId);
+		// That answer lost as well: the same new recording back.
+		expect((await start({ attempt: ATTEMPT })).status).toBe(201);
+	});
 	it("the same attempt gets the same recording back; anything else is told the game is being filmed", async () => {
 		const { deps, gameId, videoId, start } = await filmed(ATTEMPT);
 		const again = await start({ attempt: ATTEMPT });

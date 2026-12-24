@@ -48,7 +48,8 @@ export async function everyTeamsRecords(db: D1Database, nowIso: string): Promise
 			UNION SELECT stream_uid FROM clips WHERE stream_uid IS NOT NULL AND deleted_at IS NULL`).bind(nowIso),
 		db.prepare("SELECT live_input_uid AS uid FROM live_streams WHERE status = 'open'"),
 		db.prepare("SELECT stream_uid AS uid FROM videos WHERE stream_uid IS NOT NULL UNION SELECT stream_uid FROM clips WHERE stream_uid IS NOT NULL"),
-		db.prepare("SELECT live_input_uid AS uid FROM live_streams"),
+		// A deleted team's too, or a team with many would look like most of the site's inputs had gone missing.
+		db.prepare("SELECT live_input_uid AS uid FROM live_streams UNION SELECT uid FROM stream_uid_teams"),
 		db.prepare("SELECT image_id, deleted_at FROM photos"),
 	]);
 	const all = (photos?.results ?? []) as Array<{ image_id: string; deleted_at: string | null }>;

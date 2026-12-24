@@ -25,8 +25,8 @@ A computer that works on the site has one clone of the repository and two folder
 
 | Folder | Branch | Holds | Used for |
 | --- | --- | --- | --- |
-| `courtside-prod` | `main` | The repository (`.git`), the secrets files, its own `node_modules` | `npm run release` and nothing else |
-| `courtside-staging` | `staging`, or a `feature/` or `fix/` branch | A worktree: its own files and `node_modules`, `.dev.vars`, links to the secrets files | All the work: tests, `npm run dev`, `npm run staging` |
+| `courtside-prod` | `main` | The repository (`.git`), its own `node_modules` | `npm run release` and nothing else |
+| `courtside-staging` | `staging`, or a `feature/` or `fix/` branch | A worktree: its own files and `node_modules` | All the work: tests, `npm run dev`, `npm run staging` |
 
 ### Getting at the code
 

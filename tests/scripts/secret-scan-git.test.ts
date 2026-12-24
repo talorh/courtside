@@ -39,6 +39,27 @@ const repo = () => {
 };
 const cli = (cwd: string, args: string[], input = "") => spawnSync("node", [SCAN, ...args], { cwd, input, encoding: "utf8" });
 
+describe("the keys' list Varlock reads", () => {
+	it("is stopped at the commit, in the check and at the push when a line in it holds a value", () => {
+		const r = repo();
+		const list = "infra/keys/.env.schema", reference = 'X_TOKEN=op("op://Club/production/X_TOKEN")\n';
+		r.write(list, reference);
+		const start = r.commit("the list");
+		expect(scanTracked({ cwd: r.cwd }).problems).toEqual([]);
+		r.write(list, `${reference}Y_TOKEN=short\n`);
+		r.git("add", "-A");
+		expect(scanStaged({ cwd: r.cwd }).problems).toEqual([`${list}:2: not a comment, or a name and where Varlock finds it`]);
+		for (const setting of ["diff.mnemonicPrefix=true", "diff.dstPrefix=new/", "diff.noprefix=true"]) {
+			r.git("config", ...setting.split("="));
+			expect(scanStaged({ cwd: r.cwd }).problems, setting).toHaveLength(1); // the computer's own diff settings change nothing
+			r.git("config", "--unset", setting.split("=")[0]!);
+		}
+		const tip = r.commit("a value");
+		expect(scanTracked({ cwd: r.cwd }).problems.join()).toContain(`${list}:2`);
+		expect(scanRange([`${start}..${tip}`], { cwd: r.cwd }).problems.join()).toContain(`${list}:2`);
+	});
+});
+
 describe("files with a NUL byte in them", () => {
 	it("are scanned for keys in their printable runs, not skipped as binary", () => {
 		const r = repo();
@@ -239,7 +260,7 @@ describe("when it goes wrong", () => {
 describe("this repository's .gitignore", () => {
 	it("ignores every keys file the guard refuses, so git add never picks one up", () => {
 		const paths = [".secrets.production.json", ".secrets.staging.json", ".secrets/production.json", "backup/secrets-prod.json", ".dev.vars",
-			"dev.vars", ".env.local", "infra/terraform/terraform.tfstate", "infra/terraform/terraform.tfstate.backup",
+			"dev.vars", ".env.local", "infra/keys/.env.production.local", "infra/keys/.env.staging.local", "infra/terraform/terraform.tfstate", "infra/terraform/terraform.tfstate.backup",
 			"infra/terraform/courtside.auto.tfvars.json", "infra/terraform/prod.tfvars", "infra/terraform/courtside.tfplan", "certs/site.pem",
 			"keys/stream.key", "id_ed25519", ".npmrc"];
 		for (const path of paths) {

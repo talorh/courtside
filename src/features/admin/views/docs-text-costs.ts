@@ -69,7 +69,8 @@ them: a team onboarded early for next season starts in its season's first month.
 costs its team video storage and watching (on that team's Costs page, and its season's), and an upload before a
 team's season is that team's. So every month's teams add up to what the month cost.</li>
 <li><b>Months over are saved</b>: a week after a month ends (once Cloudflare's late minutes watched and bill are in),
-the 3am job saves each team's month as Costs shows it, in cost_months, and Costs reads it from there after that. A
+the 3am job saves each team's month as Costs shows it, in cost_months, and Costs reads it from there after that
+(sooner when a team is deleted in that week). A
 video or a team deleted later changes nothing in a month already spent. A month isn't saved from a read of Cloudflare
 that failed; the next night tries again.</li>
 <li><b>Dollars</b> are Cloudflare's US dollars, or ${CLUB.currency.name} at the European Central Bank's rate for the day, read a

@@ -44,6 +44,7 @@ describe("the Users page's filters", () => {
 		expect(ids(filterUsers(ROWS, f("?status=multi"), NOW))).toEqual([2, 3]);
 		expect(ids(filterUsers(ROWS, f("?q=MAGIC"), NOW))).toEqual([4]);
 		expect(ids(filterUsers(ROWS, f("?q=b14"), NOW))).toEqual([3]);
+		expect(ids(filterUsers(ROWS, f("?q=saints+b14.3"), NOW))).toEqual([3]); // as its rows show it
 		expect(ids(filterUsers(ROWS, f("?team=b12.1-2026&role=watcher&q=steph"), NOW))).toEqual([1]);
 	});
 

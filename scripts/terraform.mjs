@@ -9,7 +9,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import { cfToken, keepLoginInFile, profileArgs } from "./deploy-config.mjs";
+import { keysFolder, plainFile } from "./keys-steps.mjs";
 import { setUp } from "./terraform-setup.mjs";
 import { applyRefusal, parseArgs, PLAN_FILE, planArgs, PLATFORMS, setupRefusal, terraformVars, withOutputs } from "./terraform-steps.mjs";
 
@@ -90,7 +92,7 @@ if (status !== 0) fail(`${bin} plan failed.`);
 say(`plan saved as ${DIR}/${PLAN_FILE}. Read it with the site owner; on their yes, npm run terraform -- apply`);
 
 /** The ids an apply made into deploy.config.ts, and the sign-in widgets' secrets into the git-ignored secrets files as
- * TURNSTILE_SECRET (the release and npm run staging -- setup put them on the Workers). Read from the state, never shown. */
+ * TURNSTILE_SECRET (npm run secrets:push and staging's first deploy put them on the Workers). Read from the state, never shown. */
 function writeBack() {
 	const out = spawnSync(bin, ["output", "-json"], { cwd: DIR, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 	if (out.status !== 0) fail("applied, but terraform output failed: deploy.config.ts and the secrets files weren't updated (docs/runbooks/terraform.md §4).");
@@ -101,9 +103,10 @@ function writeBack() {
 		fail(`applied, but ${err.message}`);
 	}
 	const secrets = value("turnstile_secrets");
-	for (const [env, file] of [["live", ".secrets.production.json"], ["staging", ".secrets.staging.json"]]) {
+	const folder = keysFolder();
+	for (const [env, file] of [["live", join(folder, plainFile("production"))], ["staging", join(folder, plainFile("staging"))]]) {
 		const keys = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 		writeFileSync(file, `${JSON.stringify({ ...keys, TURNSTILE_SECRET: secrets[env] }, null, 2)}\n`, { mode: 0o600 });
 	}
-	say("applied. deploy.config.ts has the databases' ids and the site keys (commit it); the secrets files have the Turnstile secrets");
+	say(`applied. deploy.config.ts has the databases' ids and the site keys (commit it); the plain keys files in ${folder} have the Turnstile secrets: encrypt them (npm run secrets:encrypt) or save them in the password manager, then delete the files`);
 }

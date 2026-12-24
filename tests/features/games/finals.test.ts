@@ -16,7 +16,7 @@ describe("finals games", () => {
 	});
 	it("Watch games: a final's card has the gold border, whatever state it's in; other games' cards don't", async () => {
 		const deps = createTestDeps();
-		const semi = await seedGame(deps, { startsAt: "2026-10-04T10:20", roundLabel: "Semi Final", opponent: "Eltham 1" });
+		const semi = await seedGame(deps, { startsAt: "2026-10-04T10:20", roundLabel: "Semi Final", opponent: "Nuggets 1" });
 		const grand = await seedGame(deps, { startsAt: "2027-03-20T10:20", roundLabel: "Grand Final", opponent: "Casey 2" });
 		const round = await seedGame(deps);
 		await seedVideo(deps, { gameId: semi, streamUid: "a" });
@@ -29,7 +29,7 @@ describe("finals games", () => {
 	it("the Fixture: a final's row has it, for families and for the team manager", async () => {
 		const deps = createTestDeps();
 		await deps.db.prepare("INSERT INTO members (team_id, email, role) VALUES (?, 'p@x.com', 'watcher')").bind(deps.team.id).run();
-		const semi = await seedGame(deps, { roundLabel: "Semi Final", opponent: "Eltham 1" });
+		const semi = await seedGame(deps, { roundLabel: "Semi Final", opponent: "Nuggets 1" });
 		const round = await seedGame(deps, { startsAt: "2026-10-04T10:20" });
 		for (const email of ["p@x.com", "sam@saints.example"]) {
 			const page = await (await makeClient(deps, email)("/fixture")).text();
@@ -39,7 +39,7 @@ describe("finals games", () => {
 	});
 	it("Home: the latest game's card and Coming up have it when that game is a final", async () => {
 		const deps = createTestDeps();
-		const semi = await seedGame(deps, { startsAt: "2026-10-04T10:20", roundLabel: "Semi Final", opponent: "Eltham 1" });
+		const semi = await seedGame(deps, { startsAt: "2026-10-04T10:20", roundLabel: "Semi Final", opponent: "Nuggets 1" });
 		await seedVideo(deps, { gameId: semi, streamUid: "a" });
 		await seedGame(deps, { startsAt: "2027-03-20T10:20", roundLabel: "Grand Final", opponent: "Casey 2" });
 		const page = await (await makeClient(deps)("/")).text();

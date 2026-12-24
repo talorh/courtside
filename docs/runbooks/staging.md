@@ -46,7 +46,7 @@ flowchart LR
 ```bash
 npm run staging -- --dry-run # the live Worker checked (no preview URLs, no Preview), npm run check, then dry runs of staging's migrations and the deploy
 npm run staging # the committed code on staging: the same checks, staging's migrations, the first admins (firstAdmins, while staging has none),
- # cf deploy --mode staging with its keys, then staging-courtside's new deployment confirmed before refs/courtside/staging is written
+ # cf deploy --mode staging (it sends no keys), then staging-courtside's new deployment confirmed before refs/courtside/staging is written
 ```
 
 It refuses uncommitted changes, so it's always clear what staging runs, and it deploys only the `staging` branch. A change is built on a `feature/<name>` or `fix/<name>` branch off
@@ -70,7 +70,7 @@ one that differs from it only in docs, tests or notes.
  --location-hint oc` (`--profile <profile>`, dry runs first); the bucket's CORS and lifecycle from `infra/staging/`.
 2. The R2 key, in the dashboard (`cf`'s login can't make API tokens): R2, API tokens, **Create Account API token**,
  `courtside-r2-staging`, Object Read & Write, the `courtside-staging` bucket only. Its Access Key ID and Secret Access Key
- go in `.secrets.staging.json` (git-ignored, beside `.secrets.production.json`; a worktree links both).
+ are staging's own keys, with its Turnstile secret: `docs/runbooks/keys.md` says where to put them.
 3. Staging's address in `deploy.config.ts` `staging.host`: `staging-<worker>.<the account's workers.dev
  subdomain>.workers.dev` (Workers & Pages in the dashboard shows the subdomain).
 4. `npm run staging -- setup` (`--dry-run` first; the owner's yes, as it changes the live Worker), before staging's first
@@ -80,15 +80,14 @@ one that differs from it only in docs, tests or notes.
  Worker before it was a Worker of its own, and that Preview holds staging's address: `DELETE
  /accounts/<id>/workers/workers/<worker>/previews/staging`, as `cf previews delete staging --worker <worker>` does);
  then puts staging's keys on `staging-courtside` at once, without a deploy, through the API and never printed (on the
- first run that Worker isn't there yet, so it says so and leaves the keys to the first deploy). Run it again after any
- of those keys changes (or just `npm run staging`, which sends them too): a Preview already gone is passed over.
+ first run that Worker isn't there yet, so it says so and leaves the keys to the first deploy). After one of those keys changes, `npm run secrets:push -- staging` (`npm run staging` doesn't send them).
 5. `npm run staging`: its first deploy creates the `staging-courtside` Worker. It refuses (read only, a dry run too)
  while the live Worker has workers.dev or preview URLs on or still has any Preview, so staging's address can only be
- its own Worker's (a new install, with no live Worker yet, has neither). Staging's keys go with every deploy (`cf deploy --secrets-file`, a file only you can read, written
- from the two secrets files just before the deploy and removed as soon as it's done, or when the command ends or is
+ its own Worker's (a new install, with no live Worker yet, has neither). Staging's keys go with that first deploy only (`cf deploy --secrets-file`, a file only you can read, written just before the deploy and removed as soon as it's done, or when the command ends or is
  stopped with Ctrl-C; the steps run with those seven names taken out of the environment, so a shell's export can't
  send another value), as a Worker that doesn't exist yet can't be given secrets any other way: the live site's Stream
- keys and Insights' read-only token, and staging's own R2 key and Turnstile secret. Once the deploy says it worked, it
+ keys and Insights' read-only token, and staging's own R2 key and Turnstile secret. Every later deploy reads no keys: it checks that `staging-courtside`
+   has every secret the config names, and Cloudflare keeps them. Once the deploy says it worked, it
  checks that `staging-courtside` has a deployment from just now before recording the commit as on staging.
 
 ## Taking it down

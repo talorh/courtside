@@ -43,6 +43,8 @@ export const scenarios = [
 			// The player's connection stays up with nothing on it, so it has to ask again by itself; and again, since the
 			// phone is still gone.
 			await t.until(() => asked() >= 2, "the player to ask for the picture again", 30_000);
+			// Back only once that ask has been answered with nothing: any sooner, it can get the picture and never ask again.
+			await t.until(async () => (await t.bridge.answeredEmpty()) >= 1, "the player to be answered with no picture", 10_000);
 			await t.bridge.phoneBack();
 			await t.until(() => asked() >= 3, "the player to keep asking while it has no picture", 40_000);
 			await t.until(async () => !(await waiting()), "the picture to be back, and the card gone", 20_000);

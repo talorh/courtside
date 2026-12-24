@@ -5,9 +5,12 @@
 // inputs are the nightly sweep's (never deleted by hand).
 import { type AppDeps, type TeamDeps, withTeam } from "../app/deps.ts";
 import { adminLogStatement } from "../features/admin/admin-log-repository.ts";
+import { loadCosts } from "../features/admin/costs-load.ts";
+import { monthOf, monthSpan } from "../features/admin/costs-prices.ts";
+import { ended, readFailed, saveSpentMonths } from "../features/admin/costs-saved.ts";
 import { deletePhoto } from "../features/photos/photos-service.ts";
 import { deleteLeftovers, type DeletedRows, deleteTeamRows, forgetOriginal, forgetStreamCopy, originalsLeft, photosLeft, streamCopiesLeft } from "../features/teams/team-purge-repository.ts";
-import { isBeingDeleted } from "../features/teams/team.ts";
+import { isBeingDeleted, type Team } from "../features/teams/team.ts";
 import { listTeamsIn } from "../features/teams/teams-repository.ts";
 import { FetchBudgetSpent } from "../platform/fetch-budget.ts";
 
@@ -57,6 +60,31 @@ const describe = (d: DeletedRows) => `${n(d.photos, "photo", "photos")}, ${n(d.c
 	+ `${n(d.games, "game", "games")} and ${n(d.people, "person's", "people's")} details deleted; the download log keeps `
 	+ `${n(d.kept.videos, "video", "videos")}, ${n(d.kept.games, "game", "games")} and ${n(d.kept.people, "person's", "people's")} details`;
 
+const DAY_MS = 86_400_000;
+
+/** Costs' months already over are saved, so the team's rows can go: its minutes stored go with them, and the teams left
+ * would carry its share. False means the next run tries again: Cloudflare's figures couldn't be read, or the date is in
+ * its month's last hours (a season's is, in a time zone ahead of UTC, which the bill counts in). A day past the date they go even if the figures can't be read. */
+async function costsSaved(deps: AppDeps, team: Team): Promise<boolean> {
+	const now = deps.now(), due = Date.parse(team.deleteAfter!);
+	const late = now.getTime() - due > DAY_MS;
+	const monthEnds = Date.parse(monthSpan(monthOf(team.deleteAfter!)).end);
+	if (monthEnds - due < DAY_MS && now.getTime() < monthEnds) return false;
+	try {
+		const costs = await loadCosts(deps);
+		if (readFailed(costs)) return late;
+		// A bill copy from before this month hasn't last month's final hours: its next read has.
+		const billAt = costs.bill.savedAt, thisMonth = monthSpan(monthOf(now.toISOString())).start;
+		if (!late && billAt !== null && billAt < thisMonth) return false;
+		await saveSpentMonths(deps, costs, ended);
+		return true;
+	} catch (err) {
+		if (err instanceof FetchBudgetSpent) throw err;
+		console.error(JSON.stringify({ event: "save_costs_failed", teamId: null, error: String(err) }));
+		return late;
+	}
+}
+
 /** The 5-minute job's last step: a slice of each closed team whose date has passed, oldest first, until the run's
  * calls for deleting are used up. Errors are returned (the run fails loudly), and a team that fails leaves the next its
  * turn; running out of calls is no error, and ends the run's deleting. */
@@ -70,7 +98,7 @@ export async function deleteTeamsDue(deps: AppDeps): Promise<{ deleted: number; 
 		if (spent.calls >= SLICE_CALLS) break;
 		const before = spent.calls;
 		try {
-			if (await deleteMedia(withTeam(deps, team), SLICE_CALLS, spent, errors)) {
+			if (await deleteMedia(withTeam(deps, team), SLICE_CALLS, spent, errors) && await costsSaved(deps, team)) {
 				const nowIso = deps.now().toISOString();
 				const rows = await deleteTeamRows(deps.db, team.id, nowIso);
 				await adminLogStatement(deps.db, { device: "", adminEmail: "site", teamId: team.id, action: "team_deleted", detail: describe(rows), at: nowIso }).run();

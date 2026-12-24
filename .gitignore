@@ -5,13 +5,13 @@ dist/
 .cloudflare/
 .wrangler/
 .dev.vars*
-!.dev.vars.example
 .env*
 !.env.example
+# The keys' list, names and references only: the secret guard checks each line of it.
+!infra/keys/.env.schema
 *.log
 .DS_Store
 dev.vars*
-!dev.vars.example
 .secrets.*
 !.secrets.example.json
 .secrets/

@@ -65,8 +65,8 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
  Builds checks and deploys it (development standards §11). Never `cf deploy` by hand.
 - **Staging is its own Worker**, `staging-courtside`: the same code and config built in staging mode (`npm run
  staging`: `cf deploy --mode staging`), on its own database and bucket, with no domain, no cron triggers and no preview
- URLs, at its workers.dev address (`deploy.config.ts` `staging.host`), and no queue of Stream's events. Its keys go with each deploy (`--secrets-file`)
- or through `npm run staging -- setup`.
+ URLs, at its workers.dev address (`deploy.config.ts` `staging.host`), and no queue of Stream's events. It keeps its own
+  keys: a deploy sends none, and `npm run secrets:push -- staging` changes them.
 - **The site Worker has no Durable Object of its own**: anything that needs one lives in a second Worker the site binds
  to across Workers (the joiner), which staging's Worker binds to as well.
 
@@ -209,8 +209,8 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
 
 ## Secrets
 
-- Secrets are declared with `bindings.secret` and set with `cf workers secrets update` or
- `cf deploy --secrets-file <git-ignored file>`. They're never committed, logged or rendered.
+- Secrets are declared with `bindings.secret` and set with `npm run secrets:push` (`docs/runbooks/keys.md`)
+  or `cf workers secrets update`. They're never committed, logged or rendered.
 - API tokens get the minimum permissions and are listed in the runbook with their scope: `courtside-stream-clips`
  (Stream Edit), the R2 token for pre-signed links (this bucket only), and `courtside-insights-read`.
 - Editing a token keeps its value; rolling one gives it a new value, which breaks the site until the secret is updated,

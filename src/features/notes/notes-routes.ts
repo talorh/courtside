@@ -32,7 +32,8 @@ export function registerNoteRoutes(router: Router): void {
 		const game = await requireGame(db, deps.team.id, idParam(params.id, "Game"));
 		const form = await parseForm(req, noteSchema);
 		const atSeconds = form.at ? parseClock(form.at, "Time") : null;
-		await insertNote(db, deps.team.id, { gameId: game.id, atSeconds, body: form.body, createdBy: member.id });
+		const now = deps.now();
+		await insertNote(db, deps.team.id, { gameId: game.id, atSeconds, body: form.body, createdBy: member.id, nowIso: now.toISOString(), sinceIso: new Date(now.getTime() - 60_000).toISOString() });
 		return redirect(`/games/${game.id}?done=note#notes`);
 	});
 

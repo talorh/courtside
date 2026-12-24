@@ -50,12 +50,14 @@ function parseWith<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
 	return result.data;
 }
 
-/** `lists`: fields a form can send several times (ticked checkboxes), always read as an array. */
+/** A line break is one character, as the page's boxes count it (a form sends two), so words that fit the box fit here.
+ * `lists`: fields a form can send several times (ticked checkboxes), always read as an array. */
 export async function parseForm<T extends z.ZodType>(req: Request, schema: T, lists: string[] = []): Promise<z.infer<T>> {
 	const form = await readCapped(req, (body) => body.formData(), (err) => badRequest("Please send the form from the page.", err));
 	const data: Record<string, string | string[]> = Object.fromEntries(lists.map((key) => [key, []]));
-	for (const [key, value] of form) {
-		if (typeof value !== "string") continue;
+	for (const [key, sent] of form) {
+		if (typeof sent !== "string") continue;
+		const value = sent.replaceAll("\r\n", "\n");
 		const list = data[key];
 		if (Array.isArray(list)) list.push(value);
 		else data[key] = value;

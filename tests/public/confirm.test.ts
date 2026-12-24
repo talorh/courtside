@@ -55,7 +55,7 @@ async function open(questionsAtLoad = 1) {
 	const fire = (type: string, target: { heard?: Heard }) => {
 		const e = { target, preventDefault: vi.fn() };
 		for (const fn of [...(target.heard?.[type] ?? []), ...(onDocument[type] ?? [])]) fn(e);
-		vi.runAllTimers();
+		vi.advanceTimersByTime(1);
 		return e.preventDefault.mock.calls.length > 0;
 	};
 	const once = () => { const made = makeOnce(); onces.push(made); return made; };
@@ -67,6 +67,24 @@ describe("the confirm question", () => {
 		const page = await open();
 		expect(page.fire("submit", page.first.form)).toBe(false);
 		expect([page.first.yes.disabled, page.first.keep.disabled]).toEqual([true, false]);
+		expect(page.fire("submit", page.first.form)).toBe(true);
+	});
+	it("works again after 20 seconds when the post never got there (a weak signal, and the browser's Stop)", async () => {
+		const page = await open();
+		page.fire("submit", page.first.form);
+		vi.advanceTimersByTime(15_000);
+		expect(page.fire("submit", page.first.form)).toBe(true);
+		vi.advanceTimersByTime(6_000);
+		expect([page.first.yes.disabled, page.first.form.dataset.sent]).toEqual([false, undefined]);
+		expect(page.fire("submit", page.first.form)).toBe(false);
+	});
+	it("a post made after Back keeps its own 20 seconds", async () => {
+		const page = await open();
+		page.fire("submit", page.first.form);
+		vi.advanceTimersByTime(15_000);
+		page.back(true);
+		page.fire("submit", page.first.form);
+		vi.advanceTimersByTime(10_000);
 		expect(page.fire("submit", page.first.form)).toBe(true);
 	});
 	it("Keep it closes the question and posts nothing", async () => {

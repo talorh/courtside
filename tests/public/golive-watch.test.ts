@@ -72,6 +72,24 @@ describe("Go live's watch on the phone: a recording that hands nothing over", ()
 		down = false;
 		expect(await logged()).toContain("camera stopped");
 	});
+	/** A stream whose packets are `counts`, a check at a time, on a break where `breaks` says so; what the filmer was told. */
+	async function hearing(counts: Array<{ audio: number; video: number } | null>, breaks: boolean[] = []) {
+		const said: string[] = [];
+		let n = -1;
+		watchPhone(media, 7, {
+			live: () => ({ sent: async () => counts[++n] ?? null }), rec: { quietFor: () => 1000 }, paused: () => Boolean(breaks[n]), health: () => "", onCameraLost: () => {},
+			onSoundLost: () => said.push(`lost at ${n}`), onSoundBack: () => said.push(`back at ${n}`),
+		});
+		await vi.advanceTimersByTimeAsync(counts.length * 10_000);
+		return said;
+	}
+	it("no sound is taken back when the microphone carries on, and told again if it stops again", async () => {
+		const at = (audio: number, video: number) => ({ audio, video });
+		expect(await hearing([at(10, 10), at(10, 20), at(10, 30), at(20, 40), at(30, 50), at(30, 60)])).toEqual(["lost at 1", "back at 3", "lost at 5"]);
+	});
+	it("a check just after Resume isn't compared with the break, when families had no sound", async () => {
+		expect(await hearing([{ audio: 10, video: 10 }, { audio: 10, video: 20 }, { audio: 10, video: 30 }, { audio: 20, video: 40 }], [false, true, false, false])).toEqual([]);
+	});
 	it("a check with the recording going says only the usual", async () => {
 		watching(() => 1000);
 		await vi.advanceTimersByTimeAsync(95_000); // the minute's check, then the next sending
