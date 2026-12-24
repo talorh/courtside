@@ -68,7 +68,7 @@ ${code("--dry-run")}. Migrations only ever add, and one that has run is never ed
 <li><b>One repository.</b> ${code("courtside-prod")} holds it (its ${code(".git")} folder); ${code("courtside-staging")} is a
 worktree of it, made with ${code("git worktree add")}. Commits, branches and ${code("refs/courtside/staging")} are shared, so a
 branch merged in one folder is there in the other at once, with nothing to push or pull between them.</li>
-<li><b>Each folder has its own files:</b> its own branch checked out, ${code("node_modules")} and
+<li><b>Each folder has its own files:</b> its own branch checked out, its own ${code("node_modules")} and
 local database. Neither needs a key: Setting up a computer says where the owner keeps them.</li>
 <li><b>${code("courtside-prod")} stays on ${code("main")}</b> and is never committed on: it's only fast-forwarded. Git won't
 check one branch out in both folders, which keeps ${code("main")} out of the working folder.</li>

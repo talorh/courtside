@@ -14,7 +14,7 @@ const families = "Smith\nBruce\nBrown\nLee\nPatel\nJones";
 async function weekend() {
 	const deps = createTestDeps();
 	const friday = await seedGame(deps, { startsAt: "2026-10-16T18:40" });
-	const sunday = await seedGame(deps, { startsAt: "2026-10-18T13:00", opponent: "Eltham" });
+	const sunday = await seedGame(deps, { startsAt: "2026-10-18T13:00", opponent: "Nuggets" });
 	await seedGame(deps, { startsAt: "2026-10-23T18:40", opponent: "Lakers" });
 	const manager = makeClient(deps);
 	await manager("/roster/families", familiesForm(families));
@@ -95,7 +95,7 @@ describe("an earlier week the site has since set to No video", () => {
 	async function unfilmed() {
 		const deps = createTestDeps(new Date("2026-10-01T00:00:00Z"));
 		const game = await seedGame(deps, { startsAt: "2026-10-09T18:40" });
-		await seedGame(deps, { startsAt: "2026-10-23T18:40", opponent: "Eltham" });
+		await seedGame(deps, { startsAt: "2026-10-23T18:40", opponent: "Nuggets" });
 		const manager = makeClient(deps);
 		await manager("/roster/families", familiesForm(families));
 		await manager("/roster/generate", form({}));
@@ -147,7 +147,7 @@ describe("Your duty", () => {
 		const deps = createTestDeps();
 		await deps.db.prepare("INSERT INTO members (team_id, email, name, role) VALUES (?, 'p@x.com', 'Sam Smith', 'watcher')").bind(deps.team.id).run();
 		const fri = await seedGame(deps, { startsAt: "2026-10-16T18:40" });
-		const sat = await seedGame(deps, { startsAt: "2026-10-17T09:00", opponent: "Eltham" });
+		const sat = await seedGame(deps, { startsAt: "2026-10-17T09:00", opponent: "Nuggets" });
 		const sun = await seedGame(deps, { startsAt: "2026-10-18T13:00", opponent: "Lakers" });
 		const manager = makeClient(deps);
 		await manager("/roster/families", familiesForm(families));

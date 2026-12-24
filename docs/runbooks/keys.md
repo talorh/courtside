@@ -35,16 +35,23 @@ npm run secrets:values                         # whether any key's real value is
 
 They print names, never values. Varlock's usage reporting is turned off in every call.
 
+The files are always read and written in the repository's own folder, `courtside-prod`, whichever folder you run these in,
+so there's one copy and nothing to link. If a plain file is there too with a different value, the commands stop and say
+so, rather than send the older one.
+
+**A new club:** the live Worker isn't there until something makes it. `npm run secrets:push -- production` does, holding
+only its keys and answering "Not set up yet", and the first `npm run release` puts the site on it. Staging's first
+`npm run staging` makes staging's.
+
 ## Encrypting the keys on this computer
 
 1. Save every value somewhere safe that isn't this computer, a password manager's vault say: only this computer can open
    the encrypted files, so they're no backup.
-2. In `courtside-prod`: `npm run secrets:encrypt -- production`, then `-- staging`. Each value is encrypted, read back
-   and compared before the command says it's done.
+2. `npm run secrets:encrypt -- production`, then `-- staging`. Each value is encrypted, read back and compared before
+   the command says it's done.
 3. `npm run secrets:push -- production --dry-run`, and the same for `staging`.
-4. Delete `.secrets.production.json` and `.secrets.staging.json`, and any links to them in `courtside-staging`.
-5. Link the encrypted files into the work folder: `ln -s ../../../courtside-prod/infra/keys/.env.production.local
-   ../../../courtside-prod/infra/keys/.env.staging.local ../courtside-staging/infra/keys/`.
+4. Delete `.secrets.production.json` and `.secrets.staging.json` in `courtside-prod`, and any links to them in
+   `courtside-staging`.
 
 The command says what holds the key that opens them: the computer's own security chip or keychain where it has one, or a
 file in your home folder. With a file, anything running as you could open them, an AI agent's shell included. That still
@@ -54,8 +61,9 @@ stronger.
 ## Using a password manager
 
 Varlock has plugins for several: 1Password, Bitwarden, Proton Pass, KeePass and others
-([the list](https://varlock.dev/plugins/overview/)). Courtside ships with none, so pick your own. Its page gives the
-exact lines; for 1Password they'd be:
+([the list](https://varlock.dev/plugins/overview/)). Courtside ships with none, so pick your own. It's a change like
+any other (a branch, staging, a release), as the commands read the schema in `courtside-prod`. The plugin's page gives
+the exact lines; for 1Password they'd be:
 
 1. `npm install -D @varlock/1password-plugin`, at an exact version.
 2. In `infra/keys/.env.schema`, above the `# ---`, the plugin's own comment lines:
@@ -73,7 +81,9 @@ exact lines; for 1Password they'd be:
 
 4. The four keys staging shares name production's place outright, as `staging` has no copy of them:
    `STREAM_API_TOKEN=op("op://Club site/production/STREAM_API_TOKEN")`.
-5. `npm run secrets:push -- production --dry-run`, the same for `staging`, then delete the files.
+5. Move any encrypted files (`infra/keys/.env.*.local`) out of the folder: Varlock would read them first, so the
+   commands refuse while both are there.
+6. `npm run secrets:push -- production --dry-run`, the same for `staging`, then delete the files.
 
 Don't put the password manager's own token in a file here: it would open the vault with nobody asked. Use its app, so a
 person approves each time.

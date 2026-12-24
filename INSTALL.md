@@ -172,7 +172,8 @@ a dry run first, then for real after your yes. Read-only commands need no yes. W
 9. **A read-only token** (Secrets) for the admin area's Platform and Costs pages: account analytics, the zone's
    analytics, Security Center insights and billing read.
 10. **The secrets** (Secrets): every key above written to the git-ignored `.secrets.production.json` and
-    `.secrets.staging.json` in `courtside-prod`, and set on the Worker with `cf workers secrets update`. Nothing printed.
+    `.secrets.staging.json` in `courtside-prod`, then `npm run secrets:push -- production`, with your yes, makes the live
+    Worker with its keys and no site yet (staging's is made in step 13). Nothing printed.
     Then, as we recommend, kept with Varlock instead (`docs/runbooks/keys.md`): you save the values in your password
     manager, `npm run secrets:encrypt -- production` and `-- staging` encrypt them for this computer, and with your yes
     the two plain files are deleted. Varlock can read them from the password manager instead, if you'd rather.
@@ -203,8 +204,8 @@ except that the ones marked (Terraform) come from one plan:
 2. Steps 1 and 2 as above, then staging's address in `deploy.config.ts` `staging.host` (step 6 says where it comes
    from).
 3. `npm run terraform -- plan`. The agent shows you the plan; after your yes, `npm run terraform -- apply`. The apply
-   writes the databases' ids and the two site keys into `deploy.config.ts`, and the Turnstile secrets into the
-   secrets files, without showing them.
+   writes the databases' ids and the two site keys into `deploy.config.ts`, and the Turnstile secrets into
+   `.secrets.production.json` and `.secrets.staging.json` in `courtside-prod`, without showing them.
 4. The migrations applied to both databases, then everything else as above, in order: the R2 token, Stream, Email
    Sending and Routing, the read-only token, the secrets, Artifacts, the joiner, the first deploy and the Stream event
    subscription after it (still a `cf` command: Terraform has made the queue) and the alerts.

@@ -64,8 +64,7 @@ const DAY_MS = 86_400_000;
 
 /** Costs' months already over are saved, so the team's rows can go: its minutes stored go with them, and the teams left
  * would carry its share. False means the next run tries again: Cloudflare's figures couldn't be read, or the date is in
- * its month's last hours (every season's is: 31 December ends in Melbourne 11 hours before it does in UTC, as the bill
- * counts it). A day past the date they go even if the figures can't be read. */
+ * its month's last hours (a season's is, in a time zone ahead of UTC, which the bill counts in). A day past the date they go even if the figures can't be read. */
 async function costsSaved(deps: AppDeps, team: Team): Promise<boolean> {
 	const now = deps.now(), due = Date.parse(team.deleteAfter!);
 	const late = now.getTime() - due > DAY_MS;
@@ -74,6 +73,9 @@ async function costsSaved(deps: AppDeps, team: Team): Promise<boolean> {
 	try {
 		const costs = await loadCosts(deps);
 		if (readFailed(costs)) return late;
+		// A bill copy from before this month hasn't last month's final hours: its next read has.
+		const billAt = costs.bill.savedAt, thisMonth = monthSpan(monthOf(now.toISOString())).start;
+		if (!late && billAt !== null && billAt < thisMonth) return false;
 		await saveSpentMonths(deps, costs, ended);
 		return true;
 	} catch (err) {

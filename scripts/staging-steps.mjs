@@ -42,7 +42,7 @@ export function deployPlan({ d1Id, dryRun, firstAdmins, now, secretsFile }) {
 }
 
 // Cloudflare's own code for a Worker that isn't there: any other 404 mustn't make a deploy send the keys.
-const NO_SUCH_WORKER = 10007;
+export const NO_SUCH_WORKER = 10007;
 
 /** Whether a deploy must send staging's keys (only when its Worker isn't there yet), or why it can't go. `reply`: Cloudflare's list of staging's secrets, by name. */
 export function stagingKeysPlan(config, reply) {
@@ -63,7 +63,7 @@ export function deployEnv(env, config) {
 /** Runs `remove` (the keys file's folder) when the process exits, and on Ctrl-C (SIGINT) or a stop (SIGTERM), then stops. */
 export function removeOnExit(proc, remove) {
 	proc.on("exit", remove);
-	for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) {
+	for (const [signal, code] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGTERM", 143]]) {
 		proc.on(signal, () => {
 			remove();
 			proc.exit(code);

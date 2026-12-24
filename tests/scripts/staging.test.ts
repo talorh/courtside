@@ -135,7 +135,7 @@ describe("npm run staging (docs/runbooks/staging.md)", () => {
 	});
 
 	it("removes the keys file when it exits, and on Ctrl-C or a stop, then stops", () => {
-		for (const [event, code] of [["exit", undefined], ["SIGINT", 130], ["SIGTERM", 143]] as const) {
+		for (const [event, code] of [["exit", undefined], ["SIGHUP", 129], ["SIGINT", 130], ["SIGTERM", 143]] as const) {
 			const proc = new EventEmitter() as EventEmitter & { exit: (code: number) => void };
 			const exits: number[] = [];
 			proc.exit = (c) => exits.push(c);

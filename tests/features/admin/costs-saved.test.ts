@@ -4,6 +4,7 @@ import { loadCosts } from "../../../src/features/admin/costs-load.ts";
 import type { MonthCost } from "../../../src/features/admin/costs-model.ts";
 import { fixedAMonth } from "../../../src/features/admin/costs-prices.ts";
 import { type CostTeam, saveMonths } from "../../../src/features/admin/costs-repository.ts";
+import { saveBill } from "../../../src/features/admin/costs-bill-repository.ts";
 import { saveSpentMonths } from "../../../src/features/admin/costs-saved.ts";
 import { deleteTeamsDue } from "../../../src/jobs/delete-teams.ts";
 import { createTestDeps } from "../../helpers/fakes.ts";
@@ -95,6 +96,20 @@ describe("Costs' spent months, saved", () => {
 		const down = { ...deps, cloudflare: cloudflare(async () => { throw new Error("down"); }) };
 		expect(await deleteTeamsDue(down)).toEqual({ deleted: 0, errors: [] });
 		expect(await deleteTeamsDue({ ...down, now: () => new Date("2026-12-03T16:05:00.000Z") })).toEqual({ deleted: 1, errors: [] });
+	});
+
+	it("a bill copy read before the month ended waits for a new read before the team goes, a day at most", async () => {
+		const { deps } = await twoTeams("2026-12-01T00:05:00.000Z");
+		await deps.db.prepare("UPDATE teams SET status = 'closed', closed_at = '2026-11-20T00:00:00.000Z', delete_after = '2026-11-30T13:00:00.000Z' WHERE id = ?").bind(G14_5.id).run();
+		vi.spyOn(console, "log").mockImplementation(() => {});
+		const readAt = async (at: string) => {
+			await saveBill(deps.db, [{ day: "2026-11-29", service: "Stream", family: "Stream", quantity: 1, billable: 0, unit: "minutes", billed: 0, periodStart: "2026-11-16" }], at, "2025-11-01");
+		};
+		const billing = { usage: async () => [] };
+		await readAt("2026-11-30T16:00:00.000Z");
+		expect(await deleteTeamsDue({ ...deps, billing })).toEqual({ deleted: 0, errors: [] });
+		await readAt("2026-12-01T00:01:00.000Z");
+		expect(await deleteTeamsDue({ ...deps, billing })).toEqual({ deleted: 1, errors: [] });
 	});
 
 	it("waits a week after a month ends, for Cloudflare's late figures, and never saves from a read that failed", async () => {

@@ -1,9 +1,9 @@
 // The site's keys, as plain functions (tests/scripts/keys.test.ts): read through Varlock (infra/keys/.env.schema), or from
 // the plain .secrets.*.json files until they've been encrypted. Values are held in memory and never printed: errors say
 // names only.
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { textOf } from "./secret-rules.mjs";
 import { declaredSecrets } from "./worker-secrets.mjs";
@@ -14,6 +14,13 @@ const TARGETS = ["production", "staging"];
 export const plainFile = (target) => `.secrets.${target}.json`;
 export const encryptedFile = (target) => `infra/keys/.env.${target}.local`;
 
+/** The one folder that holds the keys: the repository's own (courtside-prod), from any of its worktrees. */
+export function keysFolder() {
+	const dir = dirname(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).trim());
+	if (!existsSync(join(dir, KEYS_SCHEMA))) throw new Error(`${dir} has no ${KEYS_SCHEMA}: it's on a version from before it`);
+	return dir;
+}
+
 const USAGE = "npm run secrets:encrypt -- production|staging, npm run secrets:push -- production|staging [--dry-run], or npm run secrets:values";
 export function parseKeysArgs([command, ...rest]) {
 	const dryRun = command === "push" && rest.includes("--dry-run");
@@ -23,9 +30,14 @@ export function parseKeysArgs([command, ...rest]) {
 	return { error: `Use ${USAGE}.` };
 }
 
-/** Whether a site's keys come from Varlock: they've been encrypted here, or the schema says where a password manager has them. */
-export const fromVarlock = (target, dir = ".") => existsSync(join(dir, encryptedFile(target)))
-	|| /^(?!KEYS_FOR=)\w+=\S/m.test(readFileSync(join(dir, KEYS_SCHEMA), "utf8"));
+/** Whether a site's keys come from Varlock: they've been encrypted here, or the schema says where a password manager has
+ * them. Not both: Varlock would read the encrypted ones, and the password manager's would never be tried. */
+export function fromVarlock(target, dir = ".") {
+	const encrypted = existsSync(join(dir, encryptedFile(target)));
+	const managed = /^(?!KEYS_FOR=)\w+=\S/m.test(readFileSync(join(dir, KEYS_SCHEMA), "utf8"));
+	if (encrypted && managed) throw new Error(`${KEYS_SCHEMA} reads a password manager, but ${encryptedFile(target)} is there too and would be read instead: move it out of the folder`);
+	return encrypted || managed;
+}
 
 /** Runs Varlock with the keys' names taken out of the environment, so a shell's export can't take a key's place, and its
  * usage reporting off. */
@@ -50,7 +62,10 @@ export function readVarlock(target, names, env, dir = ".") {
 export function readPlain(target, dir = ".") {
 	const file = join(dir, plainFile(target));
 	if (!existsSync(file)) throw new Error(`there are no keys for ${target} on this computer (docs/runbooks/keys.md)`);
-	try { return JSON.parse(readFileSync(file, "utf8")); } catch { throw new Error(`${plainFile(target)} isn't valid JSON`); }
+	let keys;
+	try { keys = JSON.parse(readFileSync(file, "utf8")); } catch { throw new Error(`${plainFile(target)} isn't valid JSON`); }
+	if (!keys || typeof keys !== "object") throw new Error(`${plainFile(target)} isn't a list of names and values`);
+	return keys;
 }
 
 // Staging's keys: the live site's Stream ones (Stream is the account's, shared) and Insights' read-only token (the
@@ -62,7 +77,15 @@ export const ownNames = (target, names) => (target === "staging" ? names.filter(
 /** Every key a site's Worker needs, by name. */
 export function loadKeys(target, config, env, dir = ".") {
 	const names = declaredSecrets(config);
-	const read = (t) => (fromVarlock(t, dir) ? readVarlock(t, names, env, dir) : readPlain(t, dir));
+	const read = (t) => {
+		if (!fromVarlock(t, dir)) return readPlain(t, dir);
+		const keys = readVarlock(t, names, env, dir);
+		// A plain file left behind, or written since (Terraform, a changed key): the newer value mustn't be passed over.
+		const plain = existsSync(join(dir, plainFile(t))) ? readPlain(t, dir) : {};
+		const other = ownNames(t, names).filter((name) => plain[name] && plain[name] !== keys[name]);
+		if (other.length) throw new Error(`${plainFile(t)} has another ${other.join(", ")}: npm run secrets:encrypt -- ${t} if it's the newer (or save it in the password manager), then delete the file`);
+		return keys;
+	};
 	const own = read(target);
 	const live = target === "staging" ? read("production") : own;
 	const keys = Object.fromEntries(names.map((name) => [name, (ownNames(target, names).includes(name) ? own : live)[name]]));
@@ -92,6 +115,16 @@ export function pushCall(accountId, worker, keys) {
 	const secrets = Object.fromEntries(Object.entries(keys).map(([name, text]) => [name, { type: "secret_text", text }]));
 	return { what: `${Object.keys(keys).length} keys on ${worker}`, method: "PATCH", path: `/accounts/${accountId}/workers/scripts/${worker}/secrets-bulk`,
 		contentType: "application/merge-patch+json", body: { secrets } };
+}
+
+/** The call that makes a Worker that isn't there yet, with its keys and no site: a new club's live one, which the first
+ * release then deploys over (a deploy sends no keys, and keeps these). */
+export function firstWorkerCall(accountId, worker, keys) {
+	const body = new FormData();
+	const bindings = Object.entries(keys).map(([name, text]) => ({ type: "secret_text", name, text }));
+	body.set("metadata", new Blob([JSON.stringify({ main_module: "index.js", compatibility_date: "2026-01-01", bindings })], { type: "application/json" }));
+	body.set("index.js", new Blob(['export default { fetch: () => new Response("Not set up yet.", { status: 503 }) };\n'], { type: "application/javascript+module" }), "index.js");
+	return { what: `${worker}, made with its ${bindings.length} keys and nothing else yet`, method: "PUT", path: `/accounts/${accountId}/workers/scripts/${worker}`, body };
 }
 
 // An id says which key it is: it opens nothing without its secret.

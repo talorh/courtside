@@ -1,9 +1,9 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 // @ts-expect-error: a plain Node script, tested here on its own.
-import { badShapes, encryptedFile, fromVarlock, KEYS_SCHEMA, loadKeys, parseKeysArgs, plainFile, pushCall, valuesFound } from "../../scripts/keys-steps.mjs";
+import { badShapes, encryptedFile, firstWorkerCall, fromVarlock, KEYS_SCHEMA, loadKeys, parseKeysArgs, plainFile, pushCall, valuesFound } from "../../scripts/keys-steps.mjs";
 // @ts-expect-error: a plain Node script, tested here on its own.
 import { encryptKeys } from "../../scripts/keys-encrypt.mjs";
 // @ts-expect-error: a plain Node script, tested here on its own.
@@ -69,12 +69,22 @@ describe("reading and encrypting the keys", () => {
 		plain("staging", OWN);
 		encryptKeys("staging", CONFIG, env, dir);
 		plain("staging", { TURNSTILE_SECRET: `0x${"N".repeat(33)}` });
-		expect(encryptKeys("staging", CONFIG, env, dir).names).toEqual(["TURNSTILE_SECRET"]);
 		plain("production", LIVE);
+		expect(() => loadKeys("staging", CONFIG, env, dir)).toThrow(/has another TURNSTILE_SECRET: npm run secrets:encrypt -- staging/); // never the old one passed off as the newest
+		expect(encryptKeys("staging", CONFIG, env, dir)).toMatchObject({ names: ["TURNSTILE_SECRET"], missing: [] });
 		expect(loadKeys("staging", CONFIG, env, dir)).toEqual({ ...LIVE, ...OWN, TURNSTILE_SECRET: `0x${"N".repeat(33)}` });
-		expect(existsSync(join(dir, `${encryptedFile("staging")}.before`))).toBe(false);
+		expect(readdirSync(join(dir, "infra/keys")).sort()).toEqual([".env.schema", ".env.staging.local"]);
 	}, 60_000);
-	it("puts the old file back when a value doesn't read back the same", () => {
+	it("changes the file a link points to, not the link, and says which keys a site still needs", () => {
+		plain("staging", { TURNSTILE_SECRET: OWN.TURNSTILE_SECRET });
+		const real = join(root, "kept.local"), link = join(dir, encryptedFile("staging"));
+		writeFileSync(real, "");
+		symlinkSync(real, link);
+		expect(encryptKeys("staging", CONFIG, env, dir).missing.sort()).toEqual(["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]);
+		expect(lstatSync(link).isSymbolicLink()).toBe(true);
+		expect(readFileSync(real, "utf8")).toMatch(/^TURNSTILE_SECRET=varlock\(/);
+	}, 60_000);
+	it("leaves the old file as it was when a value doesn't read back the same", () => {
 		plain("staging", OWN);
 		encryptKeys("staging", CONFIG, env, dir);
 		const before = readFileSync(join(dir, encryptedFile("staging")), "utf8");
@@ -87,12 +97,16 @@ describe("reading and encrypting the keys", () => {
 		expect(fromVarlock("production", dir)).toBe(false);
 		write(KEYS_SCHEMA, SCHEMA.replace("STREAM_API_TOKEN=", 'STREAM_API_TOKEN=op("op://Club/${KEYS_FOR}/STREAM_API_TOKEN")'));
 		expect(fromVarlock("production", dir)).toBe(true);
+		write(encryptedFile("production"), "");
+		expect(() => fromVarlock("production", dir)).toThrow(/would be read instead: move it out/);
 	});
 	it("names what's missing, and never quotes a file that isn't valid JSON", () => {
 		expect(() => loadKeys("production", CONFIG, env, dir)).toThrow(/no keys for production.*keys.md/);
 		plain("production", { ...LIVE, TURNSTILE_SECRET: "" });
 		expect(() => loadKeys("production", CONFIG, env, dir)).toThrow(/production has no TURNSTILE_SECRET/);
 		write(plainFile("production"), '{"A": FAKEVALUE1"}');
+		write(plainFile("staging"), "null");
+		expect(() => loadKeys("staging", CONFIG, env, dir)).toThrow(/isn't a list of names and values/);
 		let message = "";
 		try { loadKeys("production", CONFIG, env, dir); } catch (e) { message = String(e); }
 		expect(message).toContain("isn't valid JSON");
@@ -117,6 +131,16 @@ describe("npm run secrets:encrypt, secrets:push and secrets:values", () => {
 		const call = pushCall("acct", "courtside", LIVE);
 		expect([call.method, call.path, call.what]).toEqual(["PATCH", "/accounts/acct/workers/scripts/courtside/secrets-bulk", "7 keys on courtside"]);
 		expect(call.body.secrets.TURNSTILE_SECRET).toEqual({ type: "secret_text", text: LIVE.TURNSTILE_SECRET });
+	});
+	it("makes a new club's live Worker with its keys and no site, for the first release to deploy over", async () => {
+		const call = firstWorkerCall("acct", "courtside", LIVE);
+		expect([call.method, call.path]).toEqual(["PUT", "/accounts/acct/workers/scripts/courtside"]);
+		const metadata = JSON.parse(await (call.body.get("metadata") as Blob).text());
+		expect(metadata.main_module).toBe("index.js");
+		expect(metadata.bindings).toContainEqual({ type: "secret_text", name: "TURNSTILE_SECRET", text: LIVE.TURNSTILE_SECRET });
+		expect(metadata.bindings).toHaveLength(7);
+		expect(await (call.body.get("index.js") as Blob).text()).toContain("status: 503");
+		expect(call.what).not.toContain(LIVE.TURNSTILE_SECRET);
 	});
 	it("finds a key's value in a file by line and name, never showing it, and passes over the key ids", () => {
 		const read = (file: string) => Buffer.from(file === "a.md" ? `one\nkey ${LIVE.STREAM_API_TOKEN}\n${LIVE.STREAM_KEY_ID}` : "nothing");

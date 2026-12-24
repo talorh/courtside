@@ -72,7 +72,7 @@ A release with a new migration needs it on the live database first, right before
 ### Working in two folders
 
 - **One repository.** `courtside-prod` holds it (its `.git` folder); `courtside-staging` is a worktree of it, made with `git worktree add`. Commits, branches and `refs/courtside/staging` are shared, so a branch merged in one folder is there in the other at once, with nothing to push or pull between them.
-- **Each folder has its own files:** its own branch checked out, `node_modules` and local database. Neither needs a key: Setting up a computer says where the owner keeps them.
+- **Each folder has its own files:** its own branch checked out, its own `node_modules` and local database. Neither needs a key: Setting up a computer says where the owner keeps them.
 - **`courtside-prod` stays on `main`** and is never committed on: it's only fast-forwarded. Git won't check one branch out in both folders, which keeps `main` out of the working folder.
 - **The stash is shared too**, so set work aside with a commit on its branch rather than `git stash`.
 - **Only `main` leaves the computer**, pushed by the release. Work not yet released lives only here, so it's released, or at least merged into `staging`, before a computer is retired.

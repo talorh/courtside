@@ -88,7 +88,10 @@ for (const db of databasesFromConfig(config)) {
 	if (unapplied.length) stop(`${db.name}'s database (${db.d1Id}) hasn't had ${unapplied.join(", ")}: apply it first (cf d1 migrations apply, --dry-run first).`);
 }
 step("every secret the config names is on the Worker (a deploy sends none)");
-const listed = cfRun(["workers", "secrets", "list", "--worker", site.name], site.accountId);
+let listed;
+try { listed = cfRun(["workers", "secrets", "list", "--worker", site.name], site.accountId); } catch {
+	stop(`Couldn't list ${site.name}'s secrets. On a new install its Worker isn't there yet: npm run secrets:push -- production makes it, with its keys (docs/runbooks/keys.md).`);
+}
 const missing = missingSecrets(readFileSync("cloudflare.config.ts", "utf8"), JSON.parse(listed.slice(listed.indexOf("["))));
 if (missing.length) stop(`The live Worker hasn't got ${missing.join(", ")}: the admin puts it on first (docs/runbooks/keys.md).`);
 const behindMaintenance = process.argv.includes("--maintenance");

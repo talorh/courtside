@@ -52,7 +52,7 @@ git worktree list
 
 ### 6. The keys (the owner only)
 
-Releases, staging deploys and local development need no keys: each Worker has its own. The owner keeps the originals, to set staging up and to change one. We recommend Varlock, which the install brings: it encrypts them for this computer alone, or reads them from a password manager, so none is on the computer in plain text. The install writes `.secrets.production.json` and `.secrets.staging.json` first. Save the values in a password manager, then:
+Releases, staging deploys and local development need no keys: each Worker has its own. The owner keeps the originals, to set staging up and to change one, in `courtside-prod` alone. We recommend Varlock, which the install brings: it encrypts them for this computer alone, or reads them from a password manager, so none is on the computer in plain text. The install writes `.secrets.production.json` and `.secrets.staging.json` first. Save the values in a password manager, then:
 
 ```
 cd ~/git/courtside-prod

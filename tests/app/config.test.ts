@@ -40,5 +40,4 @@ describe("loadConfig", () => {
 	it("keeps a dev email when set", () => {
 		expect(loadConfig({ ...full, DEV_AUTH_EMAIL: "t@x.y" }).devAuthEmail).toBe("t@x.y");
 	});
-
 });

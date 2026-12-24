@@ -221,7 +221,6 @@ For a fix that will take a while, switch the maintenance page on first (`docs/ru
 ## 6. Local development
 
 ```bash
-
 npm run dev:db && npm run dev:seed
 npm run dev                                              # http://localhost:5173, signed in as DEV_AUTH_EMAIL
 rm -rf .cloudflare/state                                 # reset local data (then re-run the migrations)

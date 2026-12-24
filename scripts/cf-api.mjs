@@ -15,7 +15,7 @@ export function cfApi(env, fail) {
 		}
 		const headers = { Authorization: `Bearer ${token}`, ...(contentType ? { "Content-Type": contentType } : {}) };
 		let res;
-		try { res = await fetch(`https://api.cloudflare.com/client/v4${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); } catch {
+		try { res = await fetch(`https://api.cloudflare.com/client/v4${path}`, { method, headers, body: body === undefined || body instanceof FormData ? body : JSON.stringify(body) }); } catch {
 			return fail(`couldn't reach Cloudflare.${method === "GET" ? "" : " The change may or may not have gone through."} Run it again.`);
 		}
 		const reply = await res.json().catch(() => ({}));

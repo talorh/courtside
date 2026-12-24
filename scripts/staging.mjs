@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { cfApi } from "./cf-api.mjs";
 import { keepLoginInFile } from "./deploy-config.mjs";
 import { firstAdminEmails } from "./first-admin.mjs";
-import { loadKeys } from "./keys-steps.mjs";
+import { keysFolder, loadKeys } from "./keys-steps.mjs";
 import { headMoved, siteFromConfig, STAGING_REF } from "./release-checks.mjs";
 import { deployedSince, deployEnv, deployPlan, liveWorkerChecks, parseArgs, removeOnExit, setupCalls, stagingFromConfig, stagingKeysPlan, switchRefusal } from "./staging-steps.mjs";
 
@@ -39,7 +39,7 @@ try {
 const env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: site.accountId };
 // Staging's keys (docs/runbooks/keys.md): only setup and staging's first deploy read them.
 const keys = () => {
-	try { return loadKeys("staging", readFileSync("cloudflare.config.ts", "utf8"), process.env); } catch (e) { return fail(`${e.message}.`); }
+	try { return loadKeys("staging", readFileSync("cloudflare.config.ts", "utf8"), process.env, keysFolder()); } catch (e) { return fail(`${e.message}.`); }
 };
 const api = cfApi(env, fail);
 
