@@ -30,7 +30,7 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  plain from the code. Never who asked for it or when: no "<name>, <date>:...", no quoted requests, no review,
  sweep, scrub, backlog or plan tags ("(review R7)", "(sweep 3)", "(multi-team, Phase 3)", "(v3 Phase 1)"), and no
  history. The same goes for test names, test
- comments and migration notes. That history lives in git, `CHANGELOG.md` and the review notes. A date stays only
+ comments and migration notes. That history lives in git and `CHANGELOG.md`. A date stays only
  where the code needs it (a test's clock, a date format's example). `npm run check` refuses it.
 
 ## 2. Dependencies and composition
@@ -212,11 +212,11 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  strings `YYYY-MM-DDTHH:MM`, and when a photo was taken `YYYY-MM-DDTHH:MM:SS` (`shared/time.ts`); conversion,
  seasons (October to September, `seasonOf`) and retention (`seasonEndDeadline`; a team's videos and photos all go
  with its own season, `footageDue` in `teams/team-code.ts`) are only done with `shared/time.ts`.
-- Migrations are numbered `NNNN_name.sql` (`migrations/0001_init.sql` onwards, one a change), never edited
+- Migrations are numbered `NNNN_name.sql` (`migrations/0001_schema.sql` onwards, one a change), never edited
  once applied, and start with a comment saying what and why. New tables have `team_id … REFERENCES teams(id)`,
  `CHECK` for every enum column, and a (partial) unique index for every "only one" rule
- (`videos_one_per_game`, `live_streams_one_open_per_game`). Changing a `CHECK` rebuilds the table (`0003`,
- `0007`, `0008`). Each migration is applied to the live database before code that needs it is deployed (`npm run
+ (`videos_one_per_game`, `live_streams_one_open_per_game`). Changing a `CHECK` rebuilds the table (`0002`,
+  `0022`). Each migration is applied to the live database before code that needs it is deployed (`npm run
  release` checks every database the config names).
 - **Migrations are additive.** The live Worker keeps running on the database for the minutes between a migration and
  the release that follows it, and a rollback leaves the data as the migration made it. So a migration never changes a
@@ -282,7 +282,7 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
 - A closed team's pages offer nothing that adds (`team.status`): its writes are refused unless the route is marked
  `closedTeams` (or is a delete), and a page that writes when it's opened doesn't.
 - Site copy names the team and who to ask through `teamCopy(team)` (`features/teams/team-copy.ts`; page scripts through
- `public/team.js`), never a name or a team written in: "the site owner" only comes from B12.1's ask name.
+ `public/team.js`), never a name or a team written in: who to ask comes from the team's own ask name.
 - Wording is Australian English for non-technical parents: plain words, no dashes as punctuation, no "e.g.",
  12-hour times ("6:40pm", `shared/time.ts`), "Round" not "Rd".
 
@@ -425,15 +425,13 @@ put. The Cloudflare platform rules are in `docs/cloudflare-standards.md`.
  refuses unless the page is on, and waits 2 quiet minutes rather than 15 or 60, as nobody can start an upload or a stream
   behind it (a file's last batch of parts may still be on its way to R2, which a deploy doesn't touch); every other step runs. The maintenance Worker itself (`maintenance/`) deploys through its own Workers
  Builds trigger on `main` when `maintenance/` changes, so a release deploys it; `npm run maintenance` turns the page on
- and off, and `-- deploy` deploys it by hand, its tests and a dry run first. There have been no exceptions since the move
- to Courtside; the move's own steps (the rehearsals, retiring the original copy, the first deploy
- there) were the only ones, each after `npm run check` and `npm run e2e`.
+ and off, and `-- deploy` deploys it by hand, its tests and a dry run first. There are no other exceptions.
 - **The browser suite must pass before any deploy** (`npm run e2e`, `tests/e2e/`). It runs the real
  pages and `public/` scripts on Chromium as an Android phone, WebKit as an iPhone (no element full screen, as on game
  night) and Firefox, in the podman Playwright 1.56.1 image, against a stand-in for the site's API and storage, with a
  second browser answering the live picture. The pages carry the site's own Content Security Policy, so a script it
- would block fails there too. It began as the tests that found the game-night bug and covers:
- - every Go live path since: upright and sideways, full screen missing or stuck, a refused camera (in the browser and
+ would block fails there too. It covers:
+  - every Go live path: upright and sideways, full screen missing or stuck, a refused camera (in the browser and
  the Home Screen app), a refused or lost start, the screen kept on from Start camera, a camera that stops before or
  during the stream, Pause, Stop (a test, or saved with every part in order), parts that fail and are sent again,
  being signed out, the live connection dropping, Saving's last word, saving a recording from another page, and the

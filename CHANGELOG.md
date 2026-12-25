@@ -10,6 +10,8 @@ Builds) sends the top line, in plain words, as its message.
 
 ## 25 Dec 2026
 
+- [Fix] **Documentation:** Every page and runbook was read through: commands renamed in Cloudflare's tool are right again, placeholders and one row that had lost their words show them, and the running costs match a real bill.
+- [Enhancement] **Agents:** AGENTS.md now says how to keep the site's keys with Varlock, step by step.
 - [Fix] **Go live:** Saving or carrying on after a closed page no longer gives up when one request is lost on a weak signal, No sound goes once the sound is back, and Go live starts again after its recording was deleted from another phone.
 - [Fix] **Videos:** A video can no longer be moved onto a game an app is streaming, and a game can't be deleted while a phone is still filming it.
 - [Fix] **Photos:** Deleting several photos no longer stops because one of them had already gone.

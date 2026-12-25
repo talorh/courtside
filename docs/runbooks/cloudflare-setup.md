@@ -53,7 +53,7 @@ cf auth whoami                            # your email, this account
 
 The owner's originals are kept as `docs/runbooks/keys.md` says, through Varlock. Set with `npm run secrets:push`, or one
 at a time with `cf workers secrets update`. Editing a token keeps its value; rolling one gives it a new value, which breaks the site until the secret is
-updated, so a token in use is never rolled. `cf accounts tokens create` is refused for the CLI login, so tokens are
+updated, so a token in use is never rolled, unless it has leaked (`docs/runbooks/incident.md` §6). `cf accounts tokens create` is refused for the CLI login, so tokens are
 made with `cf user tokens create --name <name> --policies @<git-ignored file>` or in the dashboard.
 
 ### Protection at the edge (zone rules in `infra/zone/`)
@@ -124,20 +124,20 @@ file first, then `npm run terraform -- plan` and `-- apply` (`docs/runbooks/terr
 
 ```bash
 d=infra/zone
-cf rulesets entrypoint update http_request_firewall_managed -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/waf-managed.json)" --dry-run
-cf rulesets entrypoint update http_request_firewall_custom -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/waf-custom-rules.json)" --dry-run
-cf rulesets entrypoint update http_ratelimit -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/rate-limit-rules.json)" --dry-run
-cf rulesets entrypoint update http_request_dynamic_redirect -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/redirect-rules.json)" --dry-run
-cf rulesets entrypoint update http_request_cache_settings -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/cache-rules.json)" --dry-run   # a subdomain only
+cf rulesets entrypoint replace http_request_firewall_managed -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/waf-managed.json)" --dry-run
+cf rulesets entrypoint replace http_request_firewall_custom -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/waf-custom-rules.json)" --dry-run
+cf rulesets entrypoint replace http_ratelimit -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/rate-limit-rules.json)" --dry-run
+cf rulesets entrypoint replace http_request_dynamic_redirect -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/redirect-rules.json)" --dry-run
+cf rulesets entrypoint replace http_request_cache_settings -z $z --body "$(sed "s/<domain>/$DOMAIN/g; s/<worker>/$WORKER/g" $d/cache-rules.json)" --dry-run   # a subdomain only
 cf bot-management update -z $z --body "$(cat $d/bot-management.json)" --dry-run   # send enable_js too: a bare update turns it on
 cf zones settings edit security_header -z $z --body "$(cat $d/security-header.json)" --dry-run
 cf zones settings edit min_tls_version -z $z --body "$(cat $d/min-tls.json)" --dry-run
 cf zones settings edit browser_cache_ttl -z $z --body "$(cat $d/browser-cache-ttl.json)" --dry-run
 cf zones settings edit always_use_https -z $z --body "$(cat $d/always-use-https.json)" --dry-run
 cf zones settings edit email_obfuscation -z $z --body "$(cat $d/email-obfuscation.json)" --dry-run
-cf r2 buckets lifecycle update <worker>-originals --rules @infra/r2-lifecycle.json --dry-run
-cf r2 buckets cors update <worker>-originals --rules "$(sed "s/<domain>/$DOMAIN/g" infra/r2-cors.json)" --dry-run
-cf r2 buckets locks update <worker>-originals --body "$(cat infra/r2-lock.json)" --dry-run   # replaces the lock rules: --force to confirm
+cf r2 buckets lifecycle replace <worker>-originals --body "$(cat infra/r2-lifecycle.json)" --dry-run
+cf r2 buckets cors replace <worker>-originals --body "$(sed "s/<domain>/$DOMAIN/g" infra/r2-cors.json)" --dry-run
+cf r2 buckets locks replace <worker>-originals --body "$(cat infra/r2-lock.json)" --dry-run   # replaces the lock rules: --force to confirm
 cf images variants create --body "$(cat infra/images-variant-thumb.json)" --dry-run
 cf d1 migrations apply <d1 id> --dir migrations --dry-run    # before the release that needs it
 cf workers secrets update <NAME> --worker <worker> --dry-run
@@ -191,7 +191,8 @@ check` and `npm run deploy:builds` (the newest `CHANGELOG.md` line as the messag
 
 ```bash
 cf artifacts namespaces create <worker>; cf artifacts namespaces repos create <worker> --name <worker>   # once, at install
-cf builds triggers list                                   # the three triggers, each on main
+cf workers scripts search                                 # each Worker's tag: its id here
+cf builds workers get <a Worker's tag>                    # what it builds from and on which changes; once for each of the three
 cf artifacts namespaces tokens create <worker> --repo <worker> --scope read --ttl 600   # a 10-minute read token, to fetch by hand
 git -c http.extraHeader="Authorization: Bearer <token>" fetch https://<account id>.artifacts.cloudflare.net/git/<worker>/<worker>.git main
 cf artifacts namespaces repos tokens list --namespace <worker> --name <worker> --state active   # tidy: revoke leftovers
@@ -273,7 +274,7 @@ same way (`docs/runbooks/maintenance.md`).
 once), the container's `jobs.mjs` runs it (one at a time, those waiting one team at a time in turn with their latest ask's links, stopped at 90 minutes) and PUTs the joined file to R2, and a
 later run finds that file and makes it the video. The file in R2 is the only proof the site trusts; a join that
 failed or was lost (the container restarted) is begun again ten minutes after the last began, six times at most. The
-container sleeps ten minutes after the last ask, and the site asks every run while a video waits, so it stays awake
+container sleeps 30 minutes after the last ask, and the site asks every run while a video waits, so it stays awake
 through a join. The admin Log says `video_joined` for each (parts, size, minutes). The container's own lines go to its
 standard output and standard error: `join_done` (with `took`, the seconds to read, join and store) to standard output,
 and `join_failed` (its reason's signed links cut to their address) to standard error. Neither is in Workers Logs: the

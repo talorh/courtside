@@ -12,7 +12,7 @@ Cloudflare bills the club's account monthly, in US dollars. The admin area's Cos
 | Stream watching | US$1 for each 1,000 minutes watched | Nine families watching a game twice is about 1,000 minutes a game |
 | R2 originals | US$0.015 a GB a month past the free 10 GB | Originals are kept 30 days, so a few games' worth at a time |
 | The domain | About US$14 a year | saints.example, renewing by itself |
-| Containers (the video joiner) | Inside Workers Paid: 25 GiB-hours of memory, 375 vCPU-minutes and 200 GB-hours of disk a month, then about US$0.04 for each hour it's awake | Awake about ten minutes a night for its test (about 20 of the 25 GiB-hours a month) and about a quarter of an hour for each game joined, so a busy month costs a few cents |
+| Containers (the video joiner) | Inside Workers Paid: 25 GiB-hours of memory, 375 vCPU-minutes and 200 GB-hours of disk a month, then about US$0.04 for each hour it's awake | It sleeps after 30 quiet minutes, so its nightly test keeps it awake about half an hour: about 60 GiB-hours a month, past the 25 included. With a few games joined, a month costs about US$0.60 |
 | Queues (Stream's events) | Inside Workers Paid: 1,000,000 operations a month, then US$0.40 a million | A message is about 3 operations. One queue, the live site's. About 2,000 events a month, staging's included (an estimate), is about 6,000 operations, so US$0 (Cloudflare's Queues pricing). No charge is stated for Stream's event subscription |
 | Everything else | US$0 | D1, the WAF, Turnstile, Email Routing, Workers AI's daily free allowance and Artifacts all sit inside free tiers |
 

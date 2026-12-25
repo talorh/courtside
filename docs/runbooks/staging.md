@@ -22,8 +22,8 @@ flowchart LR
  Turnstile widget. No queue of Stream's events either: Stream allows one event subscription an account, and it's the
  live site's. Its logs: `npm run logs -- --staging`.
 - **Who can sign in:** whoever is on staging's teams' lists or its admins table: the site owner's email and four test
- addresses that land in the same inbox (`the admin's address with +watcher, +filmer, +coach and +manager, one a role), by the
- site's own email code (staging's code emails say `[Staging]`). An admin can also try any role with View as. The
+  addresses that land in the same inbox (the admin's address with +watcher, +filmer, +coach and +manager, one a role), by the
+  site's own email code (staging's code emails say `[Staging]`). An admin can also try any role with View as. The
  first admins are `deploy.config.ts` `firstAdmins`, made by the first `npm run staging`.
 - **Every page says so:** an orange "Staging: test data, not the live site." strip, and its emails' subjects start
  `[Staging]`.

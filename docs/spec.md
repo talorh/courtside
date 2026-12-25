@@ -5,12 +5,11 @@ a change to what the site does changes this file in the same commit. Where the s
 file wins. How it's built is in `docs/architecture.md`.
 
 Kept current with every change.
-Multi-team arrived (the design notes).
 
 ## In short
 
-saints.example is a private site where Saints teams' families keep each season's game footage. Saints B12.1 was
-first; it carries any number of teams, each seeing only its own.
+saints.example is a private site where Saints teams' families keep each season's game footage. It carries
+any number of teams, each seeing only its own.
 
 - A parent films a game with their phone's ordinary camera app and uploads it at home, or streams it live from the
  site's Go live page, in the phone's browser with no app.
@@ -45,8 +44,8 @@ The site says Watch only, Watch and film, Coach and Team manager; in the code an
  own team.
 - **Site admins** run the site. They can open every team, as its team manager,
  through a hidden membership that's never listed or counted, and they manage teams and admins in the admin area.
-- **the site owner** (`the admin's email`) is B12.1's team manager and a site admin. Everyone else is added on their
- team's Manage team page.
+- **The site owner** is the first site admin (`deploy.config.ts` `firstAdmins`), and can be a team's manager too. Everyone
+  else is added on their team's Manage team page.
 - **No limit on a team's people**. Manage
  team, the admin area's Teams and Insights still show each team's count. Nor is there a limit on people across teams: the site's own sign-in has no per-person cost.
 - **Each team's pages name it and who to ask**: the team's own name to ask, else "your team manager". Help's helper is Virtual Team Manager, named the same way
@@ -92,7 +91,7 @@ first on Help), then round buttons for light or dark and for signing out. The si
 computer, whatever its own setting; a switch to light (or back) is kept on that device. A closed
 team's top bar has nothing that adds, so no Upload video or Go live.
 
-**On a computer** everyone sees the same pages laid out like the admin area: the top bar becomes a bottle-green sidebar with the team's name, every link one under
+**On a computer** everyone sees the same pages laid out like the admin area: the top bar becomes a sidebar in the club's colour with the team's name, every link one under
 another (Manage team and Notifications after a thin line), and Help, light or dark and sign out at its
 foot, with the page beside it. It's one stylesheet, `public/desktop.css`, loaded on every team page, and all of it
 inside one media query: a window at least 1024px wide, a pointer as fine as a mouse, and real hover. A phone or a tablet
@@ -104,7 +103,7 @@ choice is kept on that device (`public/view.js`), and the two buttons show on a 
 **Home** is the landing page after sign-in: the court picture, big Upload and Go live (for those who film) and Watch
 games buttons, smaller Roster, Fixture, Photos, Manage team and Notifications (team managers) and Help buttons, a link to
 the latest game (with its score), and the squad. **The squad** lists the players in number order: a drawing of the
-green home singlet (the club's name across the chest, their number) on the left and "Jordan #9" on the right (made-up names after
+club's home singlet (the club's name across the chest, their number) on the left and "Jordan #9" on the right (made-up names after
 NBA players in every example: no current player is named outside the team's own pages).
 
 ### Upload
@@ -135,7 +134,7 @@ is streaming), else the next one coming up.
 1. **Start camera.** The phone asks for the camera **and** the microphone, and both must be Allow: the page won't go
  live without picture and sound.
 2. **Go live**, during the warm-up. The camera fills the screen (real full screen and landscape where the browser allows).
-3. **Pause** and **Resume** for whatever isn't filmed (the warm-up, half-time). Families see a Game Break card (the club head on bottle green with court lines,
+3. **Pause** and **Resume** for whatever isn't filmed (the warm-up, half-time). Families see a Game Break card (the club head on the club's colour with court lines,
  "Live stream will resume shortly") and no sound, the recording leaves the break out, and the filming phone shows a yellow frame until Resume.
 4. **End game**, a big red button. It asks **Yes, end game** or **Keep streaming**, so a bump can't end the game.
  Ending the game is final: nothing can stream to that game again, and the page shows **Saving the video** with progress until
@@ -167,12 +166,11 @@ opens on a filmer's own game still to save, whatever day it was filmed.
  live's, renamed) streams and records into a second segment of the same recording: two taps, as Go live is, so the
  recording's sound is set up after the camera's permission prompt, never interrupted by it. The minutes the page was
  closed aren't in the video; families see "Live stream will resume shortly" over the frozen picture meanwhile. End game is as always, and the site joins the segments into one video afterwards (a small container with
- ffmpeg, the joiner: the design notes), so the game stays one video. The same
+ ffmpeg, the joiner), so the game stays one video. The same
  phone only (another phone's recording couldn't be joined without re-encoding); the alternatives on every phone are
  **Save what was recorded** (now "End game and save what was recorded" while carrying on is possible) and delete it
  and start again. If the joiner can't join the parts after six tries in an hour, the team manager sees **Keep the
- first part** on the game's page and finishes without an admin; the admins get the joiner alert. Until 9 Nov 2026
- carrying on wasn't built.
+ first part** on the game's page and finishes without an admin; the admins get the joiner alert.
 - **Data:** 2 to 3 GB a game (an iPhone records at about 4.5 Mbps whatever is asked for).
 - **From an external app (RTMPS):** under Start camera, a smaller green **Use an external app instead** puts the
  game's RTMPS details in the camera card's place: the Server and the Stream key (each with Copy), a line on what RTMPS
@@ -372,10 +370,9 @@ families scoring, one on lollies and one on video. There's no video duty when ev
  (including why a No video week has fewer video turns), a table of each family's scoring, lollies and video with their
  total, and a week-by-week chart of who's on. Only families on the roster now are counted (one taken off keeps their
  duty on the week they did). The chart keeps one square size for the whole season (October to September), with month
- names, slides sideways on a narrow screen and opens at this week (`public/roster.js`). Percentage rings and duty-mix
- bars were tried and dropped.
+ names, slides sideways on a narrow screen and opens at this week (`public/roster.js`).
 - **The WhatsApp message**:
- the match day message for the team chat in the site owner's layout ("Hi all,", "Please see below game details.", then "Opponent: …", the venue and time, and the uniform, from the club's list in
+ the match day message for the team chat in a set layout ("Hi all,", "Please see below game details.", then "Opponent: …", the venue and time, and the uniform, from the club's list in
  `src/club.ts`: chosen each time when there's more than one, packing the other, the clash uniform, "Navy uniform, pack
  White just in case."; a club with one kit or a reversible singlet gets "Uniform: Reversible singlet." and no choice), then 💻 Scorers, 🍬 Lollies and 🎥 Video
  from the roster, with **Copy** and **Open WhatsApp**.
@@ -384,15 +381,15 @@ families scoring, one on lollies and one on video. There's no video duty when ev
  then the team manager's WhatsApp message and Change on one row. The next six weeks show; **Later weeks** folds the
  rest of the season, as **Earlier weeks** folds the ones played, and a link to a folded week opens it.
 - **Duties per game**:
- every game has its own two scorers, and its own lollies and video where the team has them (`roster_slots.game_id`,
- migrations 0036 and 0037), rotating fairly across games. A weekend whose games are all a tournament's starts as
+ every game has its own two scorers, and its own lollies and video where the team has them (`roster_slots.game_id`),
+  rotating fairly across games. A weekend whose games are all a tournament's starts as
  scorers only (no lollies; its games are usually No video from the fixture) until the team manager taps **All duties
  this week**. A weekend with several games shows each game's duties under that game, in Change (a field a slot, named
  for the game), in its own WhatsApp message and in the Excel export (a line a game). A family still gets at most one duty a week, unless a weekend has more slots than families: then a family
  takes a second game: never the same game twice, not straight before or after its own game while another family can
  take it, then fewest duties and fewest of that duty first, then the family whose own game is furthest away. Slots from before slots knew their game are
  their week's one game's; a week that had several keeps them as the week's.
-- **Export to Excel** (Watch and film people, coaches and team managers, not Watch only): the season's weeks as an.xlsx, a
+- **Export to Excel** (Watch and film people, coaches and team managers, not Watch only): the season's weeks as an .xlsx, a
  row a week (week of, games, venues, scoring, lollies, video or No video), with a bold, frozen header row.
 
 ### Photos
@@ -429,8 +426,7 @@ them.
 
 ### Manage team
 
-Called Members, at `/manage`; the old
-address, `/members`, goes there. For team managers: add a person, edit names and roles, remove people, handle removal requests
+At `/manage` (`/members` goes there too). For team managers: add a person, edit names and roles, remove people, handle removal requests
 (videos, clips, and photos with the photo shown), and the squad (**Players**: number and name, a first name or a full name, at most 10; Home's
 squad and the clips' player tags read it).
 
@@ -442,8 +438,7 @@ four roles, and Families and duties (when the team has video duty).
 **Add a person** is one row at the foot of the People list, as
 Add a player is under the squad: their email, name and role (Watch and film unless another is picked), then **Add a
 person**; the page reads People, Who's using the site, then End of season. A name with no email, or an address that
-isn't one, is refused and nothing is added. An email already on the list never changes that person. Before that it was an Add people box above the list with a row a person and + Add another, which Add families on the
-Roster still has; before that, one box of pasted addresses with one role for all.
+isn't one, is refused and nothing is added. An email already on the list never changes that person.
 
 **Add from a spreadsheet**, under Add a person: a template to download (Name, Email, Role, with
 made-up people), filled in and saved as CSV. Every row is shown first: new, on the team already (left exactly as they
@@ -605,7 +600,7 @@ counts beside Insights (alerts that aren't ok) and Support (tickets waiting). An
  on a phone), one section at a time with a breadcrumb and cards to the sections either side, and "On this page" down
  the right on a wide screen. The search finds words in any heading, paragraph, table row or caption and goes to the
  place. It is written for a
- new admin, numbered 1 to 29 in groups: Getting
+ new admin, numbered 1 to 30 in groups: Getting
  started (Start here: the admin pages, the routine, the rules, what to read; the site at a glance), The platform
  (Cloudflare setup, where the code lives: Artifacts and Workers Builds), How it works (requests, signing in, teams and
  roles, people and players, the fixture and PlayHQ, the roster, videos and live streaming, watching, clips and coaches'
@@ -615,7 +610,7 @@ counts beside Insights (alerts that aren't ok) and Support (tickets waiting). An
  something goes wrong, where things are in the code; setting up a computer step by step by hand, including the clone
  from Artifacts and the courtside-staging worktree, and working with an AI coding agent, with its instructions,
  `docs/agent-setup.md`, to copy into an AI coding agent, another agent or similar) and Reference (a glossary of Cloudflare's words
- in plain English), with thirty-two diagrams; the **Documentation AI assistant** at its top, which answers an admin's question
+  in plain English, and the technology decisions), with thirty-three diagrams; the **Documentation AI assistant** at its top, which answers an admin's question
  from the sections it's about, names them with links, and takes 50 questions an admin a day; and carries the **fair use policy**: one video a game, a few clips, photos of the team's own games and events, downloads for the household only,
  the daily Ask and Support limits and the $200 season budget, each beside the limit the code enforces. Written for
  teams and to be shared with them later; admins only for now.
@@ -658,7 +653,7 @@ and record of the team, except what the download log names (kept its two years).
 - **Not on the list:** a friendly page for an email that got past sign-in but isn't on any team's list ("Ask your team
  manager to sub you in"), with Try again.
 - **On the Home Screen:** the site can be added to a phone's Home Screen as "Courtside" and opens full screen like
- an app, on a the club's deep colour launch screen rather than a white one: the club's mark, the club's name and a basketball
+ an app, on a launch screen in the club's colour rather than a white one: the club's mark, the club's name and a basketball
  bouncing (drawn in SVG), gone the moment Home arrives. Help's "How to install as an app" has the iPhone
  (Safari's Share menu) and Android (Chrome's menu) steps with mock screens, and an Install button where the browser
  offers one (not on iPhones: Apple doesn't allow it). It must keep working both ways, in the app and in Safari or
@@ -760,41 +755,41 @@ resolves itself when it clears. There are no reminders.
 
 | Topic | Decision |
 | --- | --- |
-| Address | saints.example, its own zone. The old an earlier address redirected here until it was retired. |
-| Sign-in | The site's own: a six-digit code by email, only for an address on a team's list or an admin's (anyone else is told to ask their team manager, and gets no code), then a fixed 30-day session per device, several devices at once. Limits per address, per IP address and site-wide. The sign-in page has the club's logo and colours. Cloudflare Access did this from 15 to 31 Oct 2026 (the team `courtside` from 28 Oct). |
+| Address | saints.example, its own zone. |
+| Sign-in | The site's own: a six-digit code by email, only for an address on a team's list or an admin's (anyone else is told to ask their team manager, and gets no code), then a fixed 30-day session per device, several devices at once. Limits per address, per IP address and site-wide. The sign-in page has the club's logo and colours. |
 | Who gets in | The sign-in checks the teams' lists and the admins table before sending a code, and the site checks them again on every request, so removal is instant. A person sees their current team (remembered for a year on each phone or computer); someone in several teams picks on Which team?; anyone on no list sees "Ask your team manager to sub you in". Someone not on a list can raise an access request from the sign-in page (name, team, email), a ticket for the admins; nothing is emailed to the address typed, and it's limited like the sign-in (10 tries in 15 minutes from one internet address), so it can't be used to find out who is on a list. |
 | Filming | The phone's camera app, 1080p at 30 frames a second (High Efficiency on an iPhone: about 4 GB a game, a third of 4K), landscape on a tripod. Help and the Upload page say so. Stadiums have no Wi-Fi, so upload at home. |
 | Live streaming | From the Go live page's camera, the same on every phone. Phone apps as the usual way were dropped: Moblin on iPhone, and no Android app was good enough (Larix, IRL Pro, PRISM, LifeStreamer, Streamlabs). An external app over RTMPS came back as the quiet second way, for AI tracking cameras only (XbotGo's app could, at the time of writing): Stream's recording, a 10-minute reconnect window and a 20-minute wait, as before. A page closed mid-game carries on from the same phone, the segments joined into one video by a Cloudflare container (the joiner). |
 | Downloads | Stream's HD MP4 only. No agreement to click. |
 | Photos | Kept in Cloudflare Images, and not linked to games. |
-| Teams | Every table has `team_id`. Other Saints teams asked to join, and multi-team went live. The same addresses for every team (`saints.example/games/12`), the site remembering each person's team. Codes like `b12.1` (boys U12 1s) and `g14.5`. Team managers run their own team; site admins onboard and close teams. |
+| Teams | Every table has `team_id`. The same addresses for every team (`saints.example/games/12`), the site remembering each person's team. Codes like `b12.1` (boys U12 1s) and `g14.5`. Team managers run their own team; site admins onboard and close teams. |
 | Consent | Each team manager collects it outside the site, on the club's form; the site's Help and the welcome email take it as done. |
 | Support | A ticket desk answered on the site and emailed both ways. |
 | Monitoring | Tickets only when there's something to do, one email when it starts, one if it gets worse, none when it clears, and no reminders. |
-| Branding | the club's deep colour, white and black, and the club's logo (approved). |
-| Cloudflare plan | **No Enterprise-only features**, ever. Everything works on Free and self-serve plans. Paid add-ons like Stream are fine; Workers Paid was bought. |
-| Accounts | Everything is in the club's Cloudflare account. Nothing Saints-related goes in no other account.org), and nothing there changes. |
+| Branding | The club's colours and logo (`src/club.ts`, `public/`). |
+| Cloudflare plan | **No Enterprise-only features**, ever. Everything works on Free and self-serve plans. Paid add-ons like Stream and Workers Paid are fine. |
+| Accounts | Everything is in the club's Cloudflare account. Nothing to do with the site goes in any other. |
 | Not doing | Live scores. Watching from the start while a game is still live. Renaming Highlights to Moments. Comments, chat and stats. |
 
 ## Cost (rough, US dollars)
 
-For one team: about 40 games a year at about 60 minutes each, and about 25 viewers. Each team adds roughly its own
-Stream storage and viewing. These were the first sums; the admin area's **Costs** now shows each team's real costs
-and its season estimated, in Australian or US dollars.
+For one team: a season of about 30 games at about 60 minutes each, watched by about nine families twice. The admin
+area's **Costs** shows each team's real costs and its season estimated, from Cloudflare's own bill; its Documentation,
+Costs and billing, says how. Prices are Cloudflare's list prices.
 
 | Item | Roughly |
 | --- | --- |
-| Stream storage, steady from the second year (about 4,800 minutes) | $24 a month |
-| Stream viewing (about 60,000 minutes a year) | $60 a year |
-| R2 originals (about 6 GB × 80 games, each kept 30 days) | $7 a month |
-| Workers Paid, on Courtside | $5 a month |
-| The Images and Stream bundle ($5 a month: the first 1,000 minutes of the storage above, and 100,000 photos) | In the storage |
-| D1, WAF (free tiers); the site's own sign-in (no Zero Trust seats) | $0 |
-| Workers AI for Ask Virtual Team Manager (about 40 of the free 10,000 neurons a day a question, so about 250 free a day) | $0 |
-| Cloudflare Images for photos (the account's Images and Stream bundle includes 100,000 stored and 100,000 deliveries a month) | $0 extra |
-| Email Sending (Workers Paid includes 3,000 a month) | $0 |
-| Queues for Stream's events (Workers Paid includes 1,000,000 operations a month; one queue, the live site's; about 2,000 events a month, about 3 operations each, so about 6,000: estimated) | $0 |
-| **Steady total** | **About $36 a month, plus about $60 a year** |
+| Workers Paid | $5 a month |
+| The Images and Stream bundle (the first 1,000 minutes stored, and 100,000 photos) | $5 a month |
+| Stream storage past the bundle (a season is about 1,800 minutes, all deleted on 31 December of the year it ends) | $5 a month for each further 1,000 minutes |
+| Stream viewing (about 1,000 minutes a game) | $1 a game |
+| R2 originals (3 to 4 GB a game, each kept 30 days; the first 10 GB are free) | Under $1 a month |
+| The video joiner's container | Under $1 a month |
+| The domain | $14 a year |
+| D1, WAF, Turnstile, Workers AI, Email Sending, Queues and Artifacts, at one club's use | $0 |
+| **One team** | **About $10 to $17 a month, plus about $30 a season for watching** |
+
+The two plans are the site's, however many teams it carries: each further team adds only its own storage and viewing.
 
 ## Later, not now
 

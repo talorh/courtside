@@ -46,7 +46,7 @@ ${branchesDiagram()}
 <h3>A change, start to finish</h3>
 <p>Every change takes the same path, in the ${code("courtside-staging")} folder until the release. A branch's name says what
 it is: ${code("feature/<name>")} for something new, ${code("fix/<name>")} for a repair.</p>
-${cmd(`cd ~/git/personal/courtside-staging
+${cmd(`cd ~/git/courtside-staging
 git switch -c feature/<name> staging     # a branch off staging
 # the test first, watched failing; then the code
 npm run check                            # types, every unit test, the line and rule checks

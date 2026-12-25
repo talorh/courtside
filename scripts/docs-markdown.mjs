@@ -9,7 +9,7 @@ const text = (html) => decode(html.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ")
 /** Inline markup: bold, code and links; everything else is stripped. */
 function inline(html) {
 	return decode(html
-		.replace(/<code>([\s\S]*?)<\/code>/g, (_, c) => `\`${c.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")}\``)
+		.replace(/<code>([\s\S]*?)<\/code>/g, "`$1`")
 		.replace(/<b>([\s\S]*?)<\/b>/g, "**$1**")
 		.replace(/<a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, "[$2]($1)")
 		.replace(/<br\s*\/?>/g, " ")

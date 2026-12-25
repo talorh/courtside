@@ -28,25 +28,23 @@ step runs as a dry run first; each line says what it did, in local time.
 | --- | --- |
 | Is it on? | `npm run maintenance -- status` |
 | Switch on | `npm run maintenance -- on` (deploys the Worker with its route; the maintenance tests run first) |
-| Switch off | `npm run maintenance -- off` (deploys the Worker with no route; if the route is somehow still there, deletes it through the API) |
+| Switch off | `npm run maintenance -- off` (deploys the Worker with no route, then deletes the route through the API if it is still there: a deploy with no triggers can leave it) |
 | A new version (page wording, the admin list) | Release it: Workers Builds deploys `main` when `maintenance/` changes, keeping it on or off as it is (`scripts/deploy-from-builds.mjs maintenance`). By hand: `npm run maintenance -- deploy` (the same) |
 | A release behind it | `npm run release -- --maintenance` (refuses unless it's on; 2 quiet minutes instead of 15, or 60 for a file upload) |
 
 `maintenance/` is its own `cf` project (`package.json`, `vite.config.ts`, `cloudflare.config.ts`); its `node_modules`
-is a git-ignored link to the repo's, made by the script. It has its own Workers Builds trigger on `main` (`docs/runbooks/cloudflare-setup.md`,
-Recorded values), which builds only when `maintenance/`, its tests or the deploy script change, runs `npm ci && npm run check` and
+is a git-ignored link to the repo's, made by the script. It has its own Workers Builds trigger on `main` (`docs/runbooks/cloudflare-setup.md` §4), which builds only when `maintenance/`, its tests or the deploy script change, runs `npm ci && npm run check` and
 deploys it as it stands: with its route if maintenance is on at that moment, without one if not. Switching on and off
 stays a command from a computer. The page also uses two of the site's own files, `src/app/respond.ts` (its headers) and
 `src/shared/html.ts`, which the trigger doesn't watch: after a change to either, deploy it by hand (`npm run
 maintenance -- deploy`), or it waits for the next change in `maintenance/`.
-`cf` picks its login by folder: `courtside-prod` and `courtside-staging` are both bound to the login that reaches Saints Team
-Site (`cf auth activate <profile> <folder>`; from a folder that isn't, a deploy fails with "Authentication error").
+On a computer with several Cloudflare logins, `CF_PROFILE` names the club's; without it a deploy can fail with
+"Authentication error".
 
 ## When to use it
 
-- **Planned:** a deploy with migrations old code can't run on, such as the multi-team switchover
- (the design notes). Pick a weekday daytime with no game; the release still checks
- nothing is uploading or streaming.
+- **Planned:** a deploy with migrations old code can't run on, such as one that changes what the
+  database already holds. Pick a weekday daytime with no game; the release still checks nothing is uploading or streaming.
 - **An emergency:** the site is broken and a fix will take a while. Switch on (the page always says we'll be back soon, with no time), fix, release with
  `--maintenance`, check as an admin, switch off. It works even when the site's Worker is broken: it only calls it for
  admins and the sign-in.
@@ -61,14 +59,4 @@ As an admin: the site with the yellow strip. As a member who isn't one: the page
 
 `cf workers deployments list --worker courtside-maintenance` shows its versions; `cf workers deployments create` puts one
 back at 100% (run in `maintenance/`, `--dry-run` first). The same commands roll back the site's Worker (`--worker
-courtside`): see `cloudflare-setup.md`, Rollback.
-
-## Deployed and rehearsed
-
-- 3:51am: first deploy, no route (version `b49f898d`): nothing changed for anyone.
-- 3:52am: on (`--back "4am"`), the route in place; with no sign-in, `/api/uploads` still went to Access's sign-in page and
- `/` to the human check: Access stays in front, nothing public.
-- 3:52am: off. **Applying no triggers left the route in place**, so the script's fallback deleted it through the API and
- status read off straight after. That fallback is how off works; keep it. On for about a minute, at an hour nobody uses
- the site.
-- Still to see with eyes: the page itself as a Watch only account and as the site owner (the switchover's first step does it).
+courtside`): see `cloudflare-setup.md` §5.

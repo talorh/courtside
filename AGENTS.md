@@ -79,15 +79,13 @@ site's own email-code sign-in, all in the club's own Cloudflare account. The clu
   Magic #15) and the fictional Saints club. Never a real child, family, email address or phone number.
 - **Nothing about a club or an account outside its two files.** The club's name, colours and words are in
   `src/club.ts`; the account, zone, database, bucket and Worker names in `deploy.config.ts`; keys in Worker secrets and, on
-  the owner's computer, git-ignored (`docs/runbooks/keys.md`). No id, address, token or key anywhere else, in code, docs or tests.
+  the owner's computer, git-ignored (Keys and Varlock, below). No id, address, token or key anywhere else, in code, docs or tests.
 - Use the **`cf` CLI**, not wrangler. Find commands with `cf cli search "<task>"` and keep queries anonymous.
 - Commit after each completed task with a clear message. Ask before pushing anything other than `npm run release`'s
   push of `main`, creating remotes, or anything destructive.
-- **Keys never go in git, and are never printed.** They live only in Worker secrets and, on the owner's
-  computer, in what Varlock reads (`infra/keys/.env.schema`, `docs/runbooks/keys.md`): encrypted git-ignored files, or
-  the club's password manager. The plain `.secrets.*.json` files the install writes are encrypted, then deleted. An agent
-  never opens, prints or copies a keys file, and asks the owner's yes before `npm run secrets:push` (Terraform's state, saved plan and `courtside.auto.tfvars.json` hold secrets too, and are git-ignored). The
-  secret guard (`scripts/secret-scan.mjs`) runs in `npm run check`, in git's hooks on every commit, its message and
+- **Keys never go in git, and are never printed.** They live only in Worker secrets and, on the owner's computer, in what
+  Varlock reads (Keys and Varlock, below). Terraform's state, saved plan and `courtside.auto.tfvars.json` hold secrets
+  too, and are git-ignored. The secret guard (`scripts/secret-scan.mjs`) runs in `npm run check`, in git's hooks on every commit, its message and
   every push (`.githooks/`, set by `npm install`), and in `npm run release`. Never skip it (`--no-verify`, `-n`,
   `-c core.hooksPath=`), and never add `secret-scan: allow`, set `SECRET_SCAN_ALLOW` or edit its rules to get past a
   finding: ask the admin. A leaked key is rotated first (`docs/runbooks/incident.md` §6).
@@ -103,6 +101,32 @@ site's own email-code sign-in, all in the club's own Cloudflare account. The clu
   `docs/development-standards.md` §1. `npm run check` refuses the common forms.
 - Source files are 140 lines at most (hard cap 160). No barrel files, no `import * as` in `src/`, no swallowed errors,
   and dependencies passed explicitly (`AppDeps`). Every query filters by `team_id`.
+
+## Keys and Varlock
+
+[Varlock](https://varlock.dev) is how we recommend keeping the site's keys: no plain text on the computer. It comes with
+`npm install`. No password manager is needed or shipped. The full steps are in `docs/runbooks/keys.md`.
+
+- **What's where.** `infra/keys/.env.schema` lists each key by name and is committed: comments, bare names, or a name and
+  its place in a password manager, never a value. `infra/keys/.env.production.local` and `.env.staging.local` hold the
+  values, encrypted for this computer, and are git-ignored. Both are read in `courtside-prod`, whichever folder you're in.
+- **You rarely need them.** `npm run dev`, `check`, `e2e`, `staging` and `release` run with no keys here. If one asks for
+  a key, read its message; don't go looking for the value. The exceptions are staging's setup and first deploy.
+- **Plain files are temporary.** If `.secrets.production.json` or `.secrets.staging.json` is there (the install and
+  Terraform write them), suggest encrypting them, in this order:
+  1. Ask the owner whether every value is saved somewhere else, a password manager say: only this computer can open the
+     encrypted files.
+  2. `npm run secrets:encrypt -- production`, then `-- staging`.
+  3. `npm run secrets:push -- production --dry-run`, then `-- staging --dry-run`: each must say every key looks right.
+  4. Delete the plain files only on the owner's yes.
+- **A password manager instead:** the owner picks it. Add its Varlock plugin at an exact version and put each name's
+  reference in the schema, as the runbook shows. Never write the password manager's own token to a file.
+- **A new or changed key:** the owner makes it and saves it; it never goes through the chat. `npm run secrets:push` needs
+  their yes each time, a `--dry-run` doesn't. A new name goes in `cloudflare.config.ts` (`bindings.secret`) and in the
+  schema together; a test fails while they differ.
+- **Never** open, print, copy or commit a keys file, encrypted or not; run a `varlock` command that shows values
+  (`printenv`, `reveal`, or `load` with a `--format`); put a key on a command line; or make a `.dev.vars` file (`npm run
+  dev` refuses to start with one). If the owner's password manager asks for approval, they run the command themselves.
 
 ## Commands
 

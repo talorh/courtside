@@ -1,7 +1,7 @@
 # Installing Courtside for your club
 
 This guide is written for an AI coding agent to follow with you. You answer its questions and say yes to each step
-that changes your Cloudflare account; it does the rest. It takes an afternoon. If you'd rather do it by hand, the same
+that changes your Cloudflare account; it does the rest. It takes a couple of hours. If you'd rather do it by hand, the same
 steps are here in order, and `docs/runbooks/cloudflare-setup.md` has each command.
 
 There are two ways to the same site, and the agent does the work either way:
@@ -182,7 +182,7 @@ a dry run first, then for real after your yes. Read-only commands need no yes. W
     then `npm run deploy:builds`. From here on the club's code is in its own account, and a push of `main` is a deploy.
 12. **The joiner** (§7): `npm run join -- image` to build and push the ffmpeg container's image (podman), then
     `npm run join -- deploy`.
-13. **The first deploy** (`docs/runbooks/staging.md`, §4): commits your config on a branch, merges it into `staging`,
+13. **The first deploy** (`docs/runbooks/staging.md`, Setting it up): commits your config on a branch, merges it into `staging`,
     `npm run staging -- setup` and `npm run staging` put the site on staging and make the admins
     (`firstAdmins`) its first admins. You sign in there and try it (a test video turns ready with Platform's Run the
     5-minute job now), then in
@@ -231,8 +231,9 @@ With the agent, after the last step:
 
 ## 7. Keeping it generic in your copy
 
-Your club's details belong in `src/club.ts`, `deploy.config.ts`, the images in `public/` and the git-ignored secrets
-files, and nowhere else. The tests describe the example Saints club and keep passing however you fill the config in,
+Your club's details belong in `src/club.ts`, `deploy.config.ts`, the images in `public/` and its keys
+(`docs/runbooks/keys.md`: Worker secrets and, on your computer, git-ignored files or your password manager), and nowhere
+else. The tests describe the example Saints club and keep passing however you fill the config in,
 so `npm run check` stays green and later improvements to Courtside can be merged into your copy from GitHub, then
 released the usual way.
 

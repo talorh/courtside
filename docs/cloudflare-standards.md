@@ -12,12 +12,12 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
 
 ## Tooling
 
-- Use the **`cf` CLI** (v1 beta) for everything: scaffolding, dev, types, D1 migrations, provisioning, deploy.
+- Use the **`cf` CLI** for everything: scaffolding, dev, types, D1 migrations, provisioning, deploy.
  Don't use `wrangler` or the dashboard unless `cf` has no command for the job; if so, record it in the runbook.
 - Discover commands with `cf cli search "<task>"`, then `<command> --help`. Keep search text anonymous: no
  names, emails, domains or IDs.
 - Every mutating `cf` command is run with `--dry-run` first, then for real. Record resulting IDs in
- `docs/runbooks/cloudflare-setup.md`.
+  `deploy.config.ts`, never in a doc.
 - Nothing is created, changed or deployed on Cloudflare without the site owner's explicit go-ahead for that step.
 - A club may apply its setup with **Terraform** instead (`infra/terraform/`, `docs/runbooks/terraform.md`): the same
  `infra/` files, a saved plan in place of `--dry-run`, and the owner's yes before each apply. One resource has one
@@ -75,9 +75,11 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
 - One container, the video joiner (`join/`): a Durable Object (`Joiner`) in its own Worker, `courtside-join`, carrying an
  Alpine image with ffmpeg and four small Node programs. Instance type `standard-1` (1/2 vCPU, 4 GiB, 8 GB disk: a join
  holds the parts and the joined file on disk at once), one instance,
- placed wherever Cloudflare has room (Oceania alone is refused as limited capacity), asleep after 10 idle minutes: a game joins by stream copy in minutes (two 589 MB parts in under three, measured). Workers
- Paid includes 25 GiB-hours of memory, 375 vCPU-minutes and 200 GB-hours of disk a month; the nightly self-test's ten
- awake minutes use about 20 of the 25 GiB-hours, and an awake hour beyond the allowance costs about US$0.04.
+ placed wherever Cloudflare has room (Oceania alone is refused as limited capacity), asleep after 30 idle minutes, so
+  a long re-encode outlives two late 5-minute runs: a game joins by stream copy in minutes (two 589 MB parts in under
+  three, measured). Workers Paid includes 25 GiB-hours of memory, 375 vCPU-minutes and 200 GB-hours of disk a month. The
+  nightly self-test keeps it awake half an hour, about 60 GiB-hours a month, and an awake hour past the allowance costs
+  about US$0.04: US$0.60 on one real month's bill, a few joins included.
 - It holds no data, has no database, secrets, route or domain, and knows nothing of teams: the site hands it links good
  for two hours (the segments to read, one object to write; a join can wait behind another game's) and nothing else. Staging shares it, as it shares Stream and
  Images.
@@ -151,9 +153,8 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
  ends, `footageDue`) when that's more than 31 days away, as Stream needs at least 30; closer than that, the daily
  retention job deletes it.
 - Stream is reached through its REST API (`src/platform/stream-*.ts`), not a binding, with its own token,
- `courtside-stream-clips`: Stream Edit only (the API calls it Stream Write), on Courtside only; the runbook lists
- its scope. Stream began in an account of its own, so its account is configured apart from the
- Worker's; since the move they're the same one. Clips stay on the REST API: the binding's `clip()` takes only the
+ `courtside-stream-clips`: Stream Edit only (the API calls it Stream Write), on the club's account only; the
+  runbook lists its scope. Clips stay on the REST API: the binding's `clip()` takes only the
  start and end, with no `requireSignedURLs` and no `meta`.
 - Every copy (`/copy`) sends `encodingMode: "previewFirst"` and logs Stream's `previewStatus` (`stream_copy`). A
  length read while Stream is still encoding (`pctComplete` under 100) may be a preview's, so it never decides that a
@@ -176,8 +177,7 @@ disagree, unless a rule here says otherwise). The commands and ids are in `docs/
 - Trigger settings live in `cloudflare.config.ts`: batches of 10 or 5 seconds, `maxConcurrency` 1, `maxRetries` 3,
  `retryDelay` 60. Every message is acked once its teams have run; only a database failure retries the batch.
 - Live input events aren't subscribed: saving a live recording isn't built to run beside the 5-minute job.
-- A new queue or subscription is an account change: `cf` with `--dry-run` first and the site owner's yes, recorded in
- `docs/runbooks/cloudflare-setup.md`. With `cloudflareSetup: "terraform"` the queue is Terraform's
+- A new queue or subscription is an account change: `cf` with `--dry-run` first and the site owner's yes. With `cloudflareSetup: "terraform"` the queue is Terraform's
  (`infra/terraform/queues.tf`) and the subscription still `cf`'s. The subscription is made in the same step as the
  release that brings its consumer, so events don't pile up unread.
 

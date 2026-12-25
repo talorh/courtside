@@ -87,7 +87,7 @@ with JavaScript after it loads, and the site says so rather than asking the mode
 <li><b>The model:</b> Workers AI's ${code(MODEL)}, the site's one model (the same as Ask's), with its thinking
 off, in JSON mode (a schema of date, time, round, phase, opponent and venue for each game), at temperature 0, with
 up to 4,000 tokens to answer in: under a hundred of the account's free daily neurons a page. It's told today's date in
-local, so a page that leaves out the year gets the one that puts the game closest after today, and the names a
+the club's time zone, so a page that leaves out the year gets the one that puts the game closest after today, and the names a
 draw may give the team: b12.1 is "${CLUB.fixtureName} U12 Boys 1", which a page may write "${CLUB.fixtureName} U12 Boys 1",
 "${CLUB.fixtureName} U12B1", or just "${CLUB.fixtureName} 1" on a page for U12 Boys alone. Its instructions say to list only that team's
 games, to leave out byes, results, ladders and other teams' games, and: Never make up a game, date or time.</li>
