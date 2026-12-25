@@ -143,8 +143,9 @@ npm ci && npm run check                                                       # 
    starts with a test that reproduces it.
 3. **Keys never go in git.** They live only in Worker secrets and, on the owner's computer, in what Varlock reads
    (`docs/runbooks/keys.md`): encrypted git-ignored files, or their password manager. Everyday work needs none of them.
-   Never open a keys file, and ask the owner's yes before `npm run secrets:push`. Never print one or put one in a file, command, test or message; stage files by name. The secret guard checks every commit, its
-   message and every push. If it stops you, take the secret out. Never `--no-verify`, `-n` or `-c core.hooksPath=`.
+   Never open a keys file, and ask the owner's yes before `npm run secrets:push` (`AGENTS.md`, Keys and Varlock). Never
+   print a key or put one in a file, command, test or message; stage files by name. The secret guard checks every commit,
+   its message and every push. If it stops you, take the secret out. Never `--no-verify`, `-n` or `-c core.hooksPath=`.
    Never add `secret-scan: allow`, set `SECRET_SCAN_ALLOW`, or edit `scripts/secret-rules.mjs` to get past a finding:
    ask the admin.
 4. Run `npm run check` until it passes. For anything a page script or the phone does, also run the browser scenario:
@@ -201,7 +202,8 @@ agent list) to the `skills` script in `package.json` and its folder to `.gitigno
 - `workers-best-practices`, `cloudflare`, `cf-cli` and `cloudflare-email-service` (github.com/cloudflare/skills):
   Cloudflare's best practices for Workers, the platform's products, the `cf` CLI and Email Sending.
 - `terraform-style-guide` and `terraform-test` (github.com/hashicorp/agent-skills): HashiCorp's style and
-  `terraform test`, for `infra/terraform/` (`docs/runbooks/terraform.md`). The project's §12 rules win over them: one
+  `terraform test`, for `infra/terraform/` (`docs/runbooks/terraform.md`). The rules in
+  `docs/development-standards.md` §12 win over them: one
   root module, values from `infra/` and `deploy.config.ts`, tests on a mock provider.
 
 Where a skill and this project's rules differ (`cf`, never wrangler; `cloudflare.config.ts`, not a Wrangler file), the

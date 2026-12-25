@@ -138,8 +138,7 @@ flowchart TD
 
 ## Signing in
 
-The site's own sign-in. Like for like with the Access page it replaced: type your
-email, get a six-digit code, type it, and you're in for 30 days on that device.
+The site's own sign-in: type your email, get a six-digit code, type it, and you're in for 30 days on that device.
 
 ```mermaid
 flowchart TD
@@ -240,16 +239,15 @@ the app, and in Safari or Chrome.
 - **Except Go live**: in the app, an iPhone locked for a moment
  loses its microphone for good (a new one gives nothing either), and the recording breaks with it; in Safari it carries
  on. So in the app the Go live page says to go live from Safari or Chrome, with an Open in Safari
- (`x-safari-https://`) or Open in Chrome button, and offers no Start camera (`golive-check.js`). Tried and taken out
- that day: the microphone through a Web Audio mixer, and a new recorder after the lock in the same upload.
+ (`x-safari-https://`) or Open in Chrome button, and offers no Start camera (`golive-check.js`).
 
-- **The manifest** (`public/manifest.webmanifest`): "Courtside", opening `/?app` (the spinner, then Home) full
- screen with a the club's deep colour launch screen. The spinner's look is in the page itself (`ui/launch-style.ts`, allowed by
+- **The manifest** (`/manifest.webmanifest`, made from `src/club.ts` by `src/app/club-files.ts`): the site's name,
+  opening `/?app` (the spinner, then Home) full screen with a launch screen in the club's colour. The spinner's look is in the page itself (`ui/launch-style.ts`, allowed by
  its hash in that page's CSP), as is the club's mark, so it needs no file to look right. Its `id` stays `/`, so apps installed before the spinner carry on. It never
  locks the phone upright, as Go live needs it sideways. The logo comes at 192 and 512 px, plus a padded one Android
  crops to its own shape. `layout.ts` links it with `crossorigin="use-credentials"`: every file is behind the
- sign-in, so it's fetched with the site's cookies; the human check leaves `webmanifest` files alone too (review, 31 Oct
- 2026), for a phone adding the sign-in page itself to its Home Screen. iPhones use `apple-mobile-web-app-title` and `apple-touch-icon.png` (also served as `apple-touch-icon-precomposed.png`, the name iOS asks for first for a link preview).
+ sign-in, so it's fetched with the site's cookies; the human check leaves `webmanifest` files alone too, for a phone
+  adding the sign-in page itself to its Home Screen. iPhones use `apple-mobile-web-app-title` and `apple-touch-icon.png` (also served as `apple-touch-icon-precomposed.png`, the name iOS asks for first for a link preview).
 - **Installing** (`public/webapp.js`, on every page): the install banner Chrome, Edge and Samsung Internet pop up by
  themselves is held back, as it could cover Go live's buttons, and Help shows an Install button while the browser
  offers one. A page can't offer it on an iPhone, so Help shows Safari's Share steps with mock screens
@@ -432,7 +430,7 @@ sequenceDiagram
  no End game, once a recording is 12 hours old and has been quiet that long (the night for the phone to reach Wi-Fi
  or better signal and send the rest).
 - **Carrying on after the page closed** (`browser-live-continue.ts`, `recording-segments-*.ts`, `join-service.ts`,
- `public/golive-recover.js`, `golive-stream.js`; design: the design notes): the same
+ `public/golive-recover.js`, `golive-stream.js`): the same
  phone, reopening Go live while the stream is open and not ended, is offered **Carry on streaming** (the panel sits
  above the page's steps and is brought on screen, clear of the bar that stays at the top of a phone's page, so there's
  nothing to scroll for mid-game; on a screen too short for all of it, the button is what stays on screen). `POST
@@ -452,7 +450,7 @@ sequenceDiagram
  10-second check's line also says what the recording is made of (the recorder's state, the sound context's, and each
  recorded track).
  `part-urls` and `complete` take `segment`, 1 by default. **The recording is kept on the phone** meanwhile
- (`public/golive-store.js`, IndexedDB; design: the design notes): each part
+ (`public/golive-store.js`, IndexedDB): each part
  cut until storage confirms it, and the tail since the last cut piece by piece (every write and clear in the order
  asked, so a tail cleared after a piece was kept never keeps that piece twice); the next page sends what a dead page
  left (the parts never confirmed, then the tail as the segment's last part) before Save what was recorded asks the
@@ -554,7 +552,6 @@ sequenceDiagram
 `app-live-service.ts`, `app-live-sync.ts`, `app-live-routes.ts`, `views/app-live-card.ts`, `public/golive-app.js`,
 `platform/stream-live-app.ts`. For an AI tracking camera, whose own app has to hold the camera (XbotGo and Trackd are two examples
 of many, as they stood at the time of writing: XbotGo's app can stream to a custom RTMPS server, Trackd's can't yet).
-Design and plan: the design notes.
 
 - **Choosing it:** Go live's green Use an external app instead (`POST /live/:gameId/app`, the same checks as Go
  live's start) sets `live_streams.source` to `app` and the input's `recording.timeoutSeconds` to 600, so a drop or a
@@ -664,8 +661,8 @@ too; everyone sees and downloads them. They aren't linked to games.
  menu with them all (Save Images). `POST /photos/delete` deletes them together, all or none: every one must be the
  member's to delete (`photos-pick-routes.ts`).
 4. **Removal:** whoever added a photo, or a team manager, deletes it (Images first, then the row, closing its requests;
- it's final; `deleted_reason` 'admin' either way). Anyone else asks for it to be removed.
- Anyone else asks (`photo_removal_requests`, as for clips); requests show on Manage team with the photo and count in
+ it's final; `deleted_reason` 'admin' either way). Anyone else asks
+   for it to be removed (`photo_removal_requests`, as for clips); requests show on Manage team with the photo and count in
  Notifications.
 5. **Retention:** the 5-minute job deletes photos past `delete_after`, 50 a run. The nightly sweep removes images no
  team's live row points to, once they're two days old.
@@ -846,8 +843,7 @@ fails the run, and Platform shows the last backup, warning when it's missing, mo
 
 If most of Stream or Images looks unused (an empty or wrong database), it deletes nothing and fails loudly. The 20
 deletes a night are shared by all three. How it went (when, what it found and removed, or why it failed) is written
-over `backups/sweep.json` each night, and Platform shows it under the backup line: Workers Logs dropped the whole
-24 Oct 2026 run, so the logs alone can't say. R2 needs no sweep, as its lifecycle rules delete every object after 30
+over `backups/sweep.json` each night, and Platform shows it under the backup line: Workers Logs can drop a run's lines, so the logs alone can't say. R2 needs no sweep, as its lifecycle rules delete every object after 30
 days and unfinished uploads after 7.
 
 **The sign-in's leftovers** (`src/jobs/daily.ts` `purgeSignIn`): sessions that are over (signed out, or past their 30
@@ -959,7 +955,7 @@ on the team manager, resolved, and all. A ticket's page (`/admin/support/:id`) h
 reply, reply and resolve, or add a private note, and beside it the status, owner, who asked and their team. The team
 manager sees their own tickets on Support (`/support/:id`), never the private notes.
 
-A ticket is one of two types (`kind`, migration 0052): a support question, or a **feature request** (Feature request
+A ticket is one of two types (`kind`): a support question, or a **feature request** (Feature request
 in the form's dropdown; saved as about something else). Each type has its own queue, as a tab with how many need an
 answer (`?type=feature`). A feature request has a stage instead of a status (`feature-requests-service.ts`): under
 consideration, planned, shipped or not planned, each emailed to the team manager; setting one leaves the next word to
@@ -1003,7 +999,7 @@ codes to an address that bounces (kind `bounced:<email>`).
 
 ### Monitoring
 
-`alerts-service.ts`, `usage-checks.ts`, the `platform_alerts` table. the site owner wanted "only actionable tickets": something
+`alerts-service.ts`, `usage-checks.ts`, the `platform_alerts` table. Only actionable tickets: something
 to buy or something to fix, and no spam. Two checks of one kind at once (a job's run and Check again) tell its news
 once: a level is saved only while it still stands as that check read it, and a ticket the other check opened at the
 same moment (the unique index refusing a second) counts as opened.
@@ -1168,7 +1164,7 @@ section and keeps one More menu open at a time.
  words, only warnings, device views hidden, all combined), each filter offering what the others leave with how many
  lines; a person, team, event, device or address in the table filters to it; `/admin/log.xlsx` is the lines the
  filters show.
-- **Problems** (`problem-log.ts`, `problems-repository.ts`, migration 0062): anything that failed, a line each,
+- **Problems** (`problem-log.ts`, `problems-repository.ts`): anything that failed, a line each,
  written beside the Worker log line where it happens: a request answered 5xx (`app/request-errors.ts`, with who and
  their device), each job failure (`jobs/job-problems.ts`, under its team, its detail starting with its step, as `processing: …`; the 5-minute run's closing checks are
  wrapped like its steps, so a check that fails never loses the others), an email that didn't send, an alert that
@@ -1189,7 +1185,7 @@ section and keeps one More menu open at a time.
  dark, no inline styles). Nothing is read from the database. A change to how the site works or is set up changes
  that page too, in the same commit. Its sections are listed once, in `views/docs-groups.ts`. "Working with an AI
  coding agent" shows `docs/agent-setup.md` as it is in the repository (through `agent-setup-text.ts`, which `npm run docs` writes), with a Copy button, so the
- page and the file can't differ; `AGENTS.md` points other agents to `AGENTS.md` and that file.
+  page and the file can't differ; `AGENTS.md` points any agent to that file.
  - **The Documentation AI assistant**, at the top of the page (`docs-assistant.ts`, `docs-knowledge.ts`,
  `public/docs-ask.js`; `POST /admin/docs/ask`): each section as plain text (a table's rows kept as rows, a diagram
  as its description and caption), the sections a question is about picked by their words (a word counts more the
@@ -1242,7 +1238,7 @@ erDiagram
 | game_scores | team_id, game_id (one row per game), ours, opponent (0 to 300), source (playhq/manual), entered_by, entered_at | The final score; Clear score hard-deletes a typed one. Never replaced by PlayHQ |
 | game_lines | team_id, kind (upcoming, away, rivals_upcoming, playing, rivals_playing, played, rivals_played, won, won_by_one, lost, drew; one row each), lines (one a row, up to 20), updated_at | A team's own lines for a group its team manager changed on Manage team, Game lines; a group with no row uses the club's (`games/game-lines-club.ts`). Saving the club's lines, or an empty box, deletes the row. Deleted with the team |
 | playhq_fixtures | team_id, competition (the league or Tournament), playhq_team_id, url, name, auto_check, game_count, checked_at, last_error, no_video | Hard delete on Remove (its games stay) |
-| recording_segments | team_id, video_id, n (2 up), r2_key, r2_upload_id (NULL once complete), created_at, completed_at: a carried-on recording's later segments; videos also carry join_tries, join_tried_at, join_failed_at |
+| recording_segments | team_id, video_id, n (2 up), r2_key, r2_upload_id (NULL once complete), created_at, completed_at: a carried-on recording's later segments; videos also carry join_tries, join_tried_at, join_failed_at | Deleted once joined, or with the video |
 | live_streams | team_id, game_id, live_input_uid, started_by, status (open/saved/cancelled), source (camera/app), last_live_at, end_requested_at, end_kept_minutes (minutes still only on the phone at End game, as its page said), kept_email_at (when its filmer was emailed about them), recording_video_id, cancel_reason, created_at, finished_at | One open per game (unique index); a test's row is reopened for the next Go live, with its input; closed rows are kept. started_by is whoever's phone is streaming (set when it starts; until then whoever opened Go live for the game) |
 | videos | team_id, game_id, status, stream_uid, r2_key, r2_upload_id, original_name, original_bytes, duration_seconds, failure_reason, uploaded_by, delete_after, deleted_at, deleted_reason, purge_after, hd_ready_at, hd_failed_at, processing_at, join_tries, join_tried_at, join_failed_at, repair_tried_at (a Go live recording Stream refused, sent to be repaired once), carried_on_at (a Go live recording carried on after its page closed: never a test), parts_asked_at (when a phone last asked where to send a part) | One active (not failed) video per game; soft delete (a person's delete keeps the media a day, until `purge_after`; `status` stays as it was when deleted); the row goes 90 days after, unless the download log or a removal request names it |
 | downloads | team_id, video_id, member_id, kind (hd/original), created_at | Audit log, hard-deleted after 2 years |
@@ -1290,7 +1286,7 @@ are restrictive, with no cascades: a team's rows are deleted child first.
 
 ### Migrations
 
-`migrations/0001_init.sql` onwards, numbered, never edited once applied, each starting with a comment saying what and
+`migrations/0001_schema.sql` onwards, numbered, never edited once applied, each starting with a comment saying what and
 why. A change to a `CHECK` rebuilds the table. Each one goes on the live database before the release that needs it, and
 `npm run release` checks they're all there. Each is additive (`docs/development-standards.md` §5): the live Worker runs
 on the database between the migration and the release, so a migration adds the new beside the old, the release reads
@@ -1329,7 +1325,7 @@ There's no team in the config: each request and job step gets its team (`TeamDep
   after a key changes (`docs/runbooks/keys.md`).
 - **Observability:** Workers Logs, with query strings hidden (signed links carry credentials in them), traces (each
  request's and job run's D1, R2, outside and Durable Object calls, timed), and Issues, so Cloudflare emails the site
- owner when the Worker starts failing in a new way (`docs/runbooks/cloudflare-setup.md`, §7), in all three Workers. Log
+ owner when the Worker starts failing in a new way (`docs/runbooks/cloudflare-setup.md` §1), in all three Workers. Log
  lines are JSON with an `event`, the team and the ids of what they're about. A failed request is one line in
  `app/request-errors.ts`: `request_error` (a 5xx: method, path, member, Ray ID, status, the error, its cause and stack)
  or `request_refused` (a signed-in person's 403, 409 and the like: its status and code), and the error page shows the
@@ -1373,14 +1369,16 @@ join/ the video joiner, courtside-join: a Durable Object carrying an ffmpeg cont
  npm run join (scripts/join.mjs; docs/runbooks/cloudflare-setup.md §7)
 public/ app.css and admin.css, the page scripts (upload*.js, golive*.js, watch.js, whep.js, live.js, ask.js,
  roster.js, photos.js, help-search.js, admin.js...), webapp.js, pull-refresh.js and signout.js on every
- page, manifest.webmanifest, fonts/, images
-migrations/ 0001_init.sql onwards, one a change
+               page, fonts/, images (the manifest is made by src/app/club-files.ts)
+migrations/    0001_schema.sql onwards, one a change
 infra/ JSON bodies for cf provisioning (R2 lifecycle and CORS, Images variants, the zone's rules,
  staging/), and terraform/: the same files applied with Terraform (one root module, tests/ on a mock provider)
 scripts/ release.mjs (+ release-checks.mjs, release-push.mjs), staging.mjs (+ staging-steps.mjs),
  deploy-from-builds.mjs (Workers Builds' deploy step: the site, or maintenance | join), e2e.mjs, check-loc.mjs, check-rules.mjs
  (+ rules.mjs), restore-d1.mjs, maintenance.mjs (+ maintenance-steps.mjs, maintenance-logo.mjs),
- terraform.mjs (+ terraform-steps.mjs, terraform-setup.mjs), join-clips.mjs, live-real.mjs, make-court.py
+ terraform.mjs (+ terraform-steps.mjs, terraform-setup.mjs), join-clips.mjs, make-court.py,
+               the keys (keys*.mjs, worker-secrets.mjs, cf-api.mjs), dev.mjs, logs.mjs, club.mjs, export-docs.mjs, and the
+               secret guard (secret-*.mjs, install-hooks.mjs)
 tests/ helpers/ (the D1 stand-in on node:sqlite, fakes, seed, two-teams), e2e/ (the browser suite), isolation/
  (two teams, every route), and folders that mirror src/
 ```
@@ -1391,16 +1389,16 @@ Hundreds of teams fit as built. Each job runs in one invocation, inside D1's 1,0
 5-minute job runs every busy team (about 18 trips to the database each) plus a turn of 12 quiet ones, so a run's cost is
 set by how many teams are busy at once (about 50 on one night), not by how many teams there are; the 3am job reads
 every team's records in one batch. The admin pages make the same few queries whatever the number of teams.
-`tests/jobs/scaling.test.ts` fails before the site outgrows this (120 teams with 20 on a game night in a run), and
-the review notes has the numbers, what runs out next, and what a team costs.
+`tests/jobs/scaling.test.ts` fails before the site outgrows this (120 teams with 20 on a game night in a run), and the
+admin area's Costs shows what a team costs.
 
 ## What was kept simple, and what was turned down
 
 | Chosen | Turned down | Why |
 | --- | --- | --- |
-| One video per game (a partial unique index) | Several videos per game, with a "main" one | the site owner confirmed a second video isn't useful; it removes the main-video rules and a switcher |
+| One video per game (a partial unique index) | Several videos per game, with a "main" one | A second video isn't useful to families, and one a game needs no main-video rules or switcher |
 | Live from the browser (WHIP), recorded on the phone and uploaded as it goes, the same on every phone (an external app over RTMPS only for an AI tracking camera) | Phone apps as the usual way: Moblin (iPhone), Larix, IRL Pro, PRISM, LifeStreamer, Streamlabs | Stream can't record WebRTC, so the phone records (full quality, and it survives signal drops). No free Android app was as easy as Moblin without a watermark or a time limit |
-| The site's own email-code sign-in, sessions in D1 | Cloudflare Access (used until then), or a sign-in library or service | Access is US$7 a person a month past 50 people, most of a team's cost; a library was more than the site needs, and a service would hold members' emails elsewhere. Removal stays instant: the teams' lists are checked on every request |
+| The site's own email-code sign-in, sessions in D1 | Cloudflare Access, or a sign-in library or service | Access is US$7 a person a month past 50 people, most of a team's cost; a library was more than the site needs, and a service would hold members' emails elsewhere. Removal stays instant: the teams' lists are checked on every request |
 | Stream's events through a queue, with polling every 5 minutes as the backstop | Stream webhooks, or polling alone | A queue in the account needs no public webhook path, no way around the sign-in and no signing secret; the poll catches any event that never comes. Polling alone left a finished video waiting up to 5 minutes |
 | Pre-signed R2 links (`aws4fetch`) | Uploads and downloads through the Worker | No Worker body limits or long streams; R2 handles resuming and ranges |
 | Server-rendered HTML and small page scripts | A single-page app framework | A few simple screens, fewer moving parts |
@@ -1410,4 +1408,4 @@ the review notes has the numbers, what runs out next, and what a team costs.
 | Photos sorted by when they were taken | Picking a game for each photo | Nothing to choose when adding them, and the date comes from the photo itself |
 | The phone makes each photo smaller and drops its metadata, and the Worker checks and strips again | Images resizing the original | A full-size photo, and where it was taken, never leaves the phone; uploads are a fraction of the size |
 | Tickets on the site, emailed both ways | Support by email only | The conversation is kept in one place, and nothing is lost in an inbox |
-| Monitoring that raises a ticket only when something needs doing, with no reminders | An email for every check, or a daily summary | the site owner: "I don't want to get spammed" |
+| Monitoring that raises a ticket only when something needs doing, with no reminders | An email for every check, or a daily summary | An email that needs nothing done teaches people to ignore the ones that do |

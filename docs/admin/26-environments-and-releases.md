@@ -40,7 +40,7 @@ Staging is the same code deployed as its own Worker, `staging-courtside`, told i
 
 ### Branches
 
-One repository, two working folders: one for `staging` and the branches, one for `main`. A change is built on its own branch, `feature/` or `fix/`, off `staging`, its tests written first. When it's ready it's merged into `staging`, the staging environment's branch, and `npm run staging` puts that branch on the staging site: it checks the code, applies staging's migrations, makes `firstAdmins` (`deploy.config.ts`) admins while staging has never had one, deploys staging's Worker and records the commit it deployed as `refs/courtside/staging` (nothing, if HEAD moved meanwhile). `main` is production. Nothing is committed on it directly: it's only ever fast-forwarded to `staging` for a release, so what goes live is exactly what was tried. A merged branch is deleted.
+One repository, two working folders: one for `staging` and the branches, one for `main`. A change is built on its own branch, `feature/<name>` or `fix/<name>`, off `staging`, its tests written first. When it's ready it's merged into `staging`, the staging environment's branch, and `npm run staging` puts that branch on the staging site: it checks the code, applies staging's migrations, makes `firstAdmins` (`deploy.config.ts`) admins while staging has never had one, deploys staging's Worker and records the commit it deployed as `refs/courtside/staging` (nothing, if HEAD moved meanwhile). `main` is production. Nothing is committed on it directly: it's only ever fast-forwarded to `staging` for a release, so what goes live is exactly what was tried. A merged branch is deleted.
 
 ![The branches](diagrams/26-3.svg)
 
@@ -48,10 +48,10 @@ One repository, two working folders: one for `staging` and the branches, one for
 
 ### A change, start to finish
 
-Every change takes the same path, in the `courtside-staging` folder until the release. A branch's name says what it is: `feature/` for something new, `fix/` for a repair.
+Every change takes the same path, in the `courtside-staging` folder until the release. A branch's name says what it is: `feature/<name>` for something new, `fix/<name>` for a repair.
 
 ```
-cd ~/git/personal/courtside-staging
+cd ~/git/courtside-staging
 git switch -c feature/<name> staging     # a branch off staging
 # the test first, watched failing; then the code
 npm run check                            # types, every unit test, the line and rule checks
@@ -67,7 +67,7 @@ npm run release                          # the browser suite, then main to Artif
 cd ../courtside-staging && git branch -d feature/<name>
 ```
 
-A release with a new migration needs it on the live database first, right before: `npx cf d1 migrations apply --dir migrations --dry-run`, then the same without `--dry-run`. Migrations only ever add, and one that has run is never edited.
+A release with a new migration needs it on the live database first, right before: `npx cf d1 migrations apply <live database id> --dir migrations --dry-run`, then the same without `--dry-run`. Migrations only ever add, and one that has run is never edited.
 
 ### Working in two folders
 

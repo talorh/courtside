@@ -86,7 +86,8 @@ the same order INSTALL.md gives:
 2. `npm run terraform -- plan`, read it with the owner, their yes, `npm run terraform -- apply`. The apply writes the
    databases' ids and the two site keys into `deploy.config.ts` (commit it), and the Turnstile secrets into the
    git-ignored `.secrets.production.json` and `.secrets.staging.json`, without showing them. They're always in
-   `courtside-prod`, whichever folder it ran in. If the keys are encrypted already, `npm run secrets:encrypt` takes the new values in and the plain files go. From there INSTALL.md's
+   `courtside-prod`, whichever folder it ran in. If the keys are encrypted already,
+   `npm run secrets:encrypt` takes the new values in and the plain files go. From there INSTALL.md's
    secrets step puts the live one on the Worker, and `npm run staging -- setup` staging's. The apply also makes the
    Stream events queue, which must be there before the first deploy.
 3. Everything else in INSTALL.md section 5 as it stands: the migrations, Stream, Email Sending and Routing, the tokens,

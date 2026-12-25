@@ -98,7 +98,7 @@ export async function listSignInEvents(db: D1Database, limit: number, range: Log
 	return results;
 }
 
-/** An address's hold (migration 0035): no codes until `until`; its counts start at `countFrom`, the moment a team manager
+/** An address's hold: no codes until `until`; its counts start at `countFrom`, the moment a team manager
  * last let them in (the start of time if never), as a hold ending doesn't start them afresh (auth/sign-in-limits.ts). */
 export interface SignInHold { until: string; countFrom: string }
 

@@ -21,6 +21,16 @@ describe("the admin Documentation as Markdown (docs/admin/, npm run docs)", () =
 		].join("\n\n"));
 	});
 
+	it("keeps a placeholder in angle brackets, in a command, a table or plain words", () => {
+		expect(sectionMarkdown("<p>Run <code>cf builds logs &lt;build uuid&gt;</code> for &lt;the build&gt;.</p>")).toBe("Run `cf builds logs <build uuid>` for <the build>.");
+		expect(sectionMarkdown('<div class="tablewrap"><table><tbody><tr><th>x</th><td><code>&lt;tag&gt;</code></td></tr></tbody></table></div>')).toContain("`<tag>`");
+	});
+
+	it("has no block that turned into [object Object] on the page", () => {
+		const files = docsFiles(GROUPS, CLUB.siteName, readFileSync("public/docs.css", "utf8"), CLUB.colors.light) as Map<string, string>;
+		for (const [name, body] of files) expect(body, name).not.toContain("[object Object]");
+	});
+
 	it("writes each diagram as its own SVG, styled as the page styles it in the club's colours, and shows it in the Markdown", () => {
 		const files = new Map<string, string>();
 		const style = diagramStyle(".dg text{font-family:var(--body)}\n.k-worker rect{fill:var(--bar);stroke:var(--club)}\n.dg{margin:4px}\n", { bar: "#111111", button: "#222222", soft: "#333333" });

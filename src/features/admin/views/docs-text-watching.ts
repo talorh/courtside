@@ -72,7 +72,7 @@ way; the top bar becomes a sidebar and Go live is left out, as nobody streams fr
 turns it back on. The choice is kept on that device in its browser's storage until it's switched back
 (${code("public/view.js")}); a cookie, renewed for 30 days on every page, tells the site which view each device uses:
 the Log notes it when it's first seen or changes, and Insights counts them.</li>
-<li><b>On a phone's Home Screen</b> the site opens full screen like an app, on a green launch screen. A page can be
+<li><b>On a phone's Home Screen</b> the site opens full screen like an app, on a launch screen in the club's colour. A page can be
 pulled down to refresh, except mid Go live, mid upload or while photos are being added. Go live opens in Safari or
 Chrome instead, as a phone locked for a moment in the Home Screen app can lose its microphone for good. Export to
 Excel and a game's coaches' notes go through the share menu in the app, not a download.</li>
