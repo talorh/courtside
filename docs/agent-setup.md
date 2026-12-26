@@ -47,7 +47,8 @@ Your tool may load `AGENTS.md` by itself. Read these anyway, in this order:
 
 1. `AGENTS.md`: the project's hard rules. They override anything else, this file included.
 2. `README.md`, then `docs/README.md` (what each doc is for).
-3. `docs/spec.md`: what the site does and why (the source of truth), and `docs/architecture.md`: how it works.
+3. `docs/spec.md`: what the site does and why (the source of truth), with its Anti-features: what it doesn't do on
+   purpose, and never will unless the admin says so. Then `docs/architecture.md`: how it works.
 4. `docs/development-standards.md` and `docs/cloudflare-standards.md`: the rules code must follow.
 5. `docs/runbooks/cloudflare-setup.md`, `docs/runbooks/staging.md` and `docs/runbooks/maintenance.md` before touching
    Cloudflare, staging or the maintenance page.

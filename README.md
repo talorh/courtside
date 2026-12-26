@@ -158,11 +158,21 @@ More in [Privacy and child safety](docs/admin/16-privacy-and-child-safety.md) an
 
 <br>
 
-## What it doesn't do
+## Anti-features
+
+Things Courtside doesn't do, on purpose. They're choices, not gaps.
 
 - **Stats.** Download the game and use something like [Superstat](https://superstat.com.au) for that.
 - **Live scores.** PlayHQ and My Hoops already do this well.
-- **Chat.** Your team's WhatsApp group is still the place for that.
+- **Chat or comments.** Your team's WhatsApp group is still the place for that.
+- **An app.** Everything works in the phone's browser, so there's nothing to install.
+- **Anything public.** Nothing is posted to social media, and no page or video can be seen without signing in.
+- **Keeping things forever.** Videos and photos go at the end of the season's year, and any family can ask for one to
+  be removed sooner.
+- **Passwords.** People sign in with a code sent to their email.
+- **Ads.** It's open source and not for profit.
+
+The full list, with the reasons, is in [the spec](docs/spec.md#anti-features).
 
 <br>
 

@@ -19,7 +19,7 @@ any number of teams, each seeing only its own.
 - Coaches keep private notes on each game. Team managers run the fixture, the members, the squad and the roster, and
  get a Notifications page.
 
-What it isn't: there are no stats, live scores, comments or chat. WhatsApp stays the team chat in most teams (the
+What it isn't: there are no stats, live scores, comments or chat (Anti-features, below, lists all the site won't do). WhatsApp stays the team chat in most teams (the
 Roster's WhatsApp message is pasted into it), and game analysis is for Superstat (superstat.com.au), to which a team
 manager or coach can send a game's HD download; Help's "What is the aim here?" says both. Who gets access is each team manager's call. A family gets its sign-in code by email,
 and the parent who filmed a game an email if part of it is still on their phone an hour after End game. Players' names appear only on highlight clips and the home page's squad.
@@ -751,6 +751,26 @@ there, the video joiner answering, the 5-minute job running and no other alert u
 a ticket from the site saying what to do, emailed to the admins once; it emails again only if it gets worse, and
 resolves itself when it clears. There are no reminders.
 
+## Anti-features
+
+Things the site doesn't do, on purpose. Each is a choice, not a gap waiting to be filled. A feature request for one is
+answered with this list. Only the site owner can change one, and when they do, this list changes in the same commit.
+
+| It doesn't | Why | Instead |
+| --- | --- | --- |
+| Keep stats or analyse games | It's a place for the footage, not the numbers | Superstat (superstat.com.au) or similar, from a game's HD download |
+| Show live scores, the ladder or results | The league's scoring app already has them, with the full fixtures | The league's own app. The site only reads each game's final score from the fixture |
+| Have chat or comments | Teams already talk in WhatsApp or similar | The Roster's WhatsApp message, pasted into the team's chat |
+| Need an app | Uploading and Go live must stay dead simple for non-technical parents: no apps, nothing typed, one phone | The phone's browser, added to the Home Screen if they like. An AI tracking camera's own app, over RTMPS, is the one exception |
+| Show anything in public or post to social media | Footage of children stays with the families on the team | Every page behind the sign-in, links that expire, and downloads for the household only (the fair use policy) |
+| Name players across the site | Child safety | Players' names appear only on highlight clips and the home page's squad |
+| Keep things forever | Videos and photos are deleted at the end of the year the team's season ends, and any family can ask for one to be removed | Download what's worth keeping, or Manage team's End of season: keep it all |
+| Use passwords | Nothing to remember or reuse, and only an address a team manager added can get in | A six-digit code by email, then 30 days signed in on that device |
+| Keep more than one video of a game | A second video isn't useful to families, and one a game needs no main-video rules | A game filmed in parts is joined into one video |
+| Send emails that need nothing done | An email that needs nothing done teaches people to ignore the ones that do | A monitoring ticket only when something needs doing, and no reminders |
+| Show ads or sell anything | It's open source and not for profit | |
+| Use Cloudflare's Enterprise-only features | Everything has to work on Free and self-serve plans | Paid add-ons like Stream and Workers Paid are fine |
+
 ## Settled decisions
 
 | Topic | Decision |
@@ -769,7 +789,7 @@ resolves itself when it clears. There are no reminders.
 | Branding | The club's colours and logo (`src/club.ts`, `public/`). |
 | Cloudflare plan | **No Enterprise-only features**, ever. Everything works on Free and self-serve plans. Paid add-ons like Stream and Workers Paid are fine. |
 | Accounts | Everything is in the club's Cloudflare account. Nothing to do with the site goes in any other. |
-| Not doing | Live scores. Watching from the start while a game is still live. Renaming Highlights to Moments. Comments, chat and stats. |
+| Not doing | Everything in Anti-features, above. Also watching from the start while a game is still live, and renaming Highlights to Moments. |
 
 ## Cost (rough, US dollars)
 
