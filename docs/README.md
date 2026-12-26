@@ -10,7 +10,7 @@ These change in the same commit as the code they describe.
 
 | File | What it's for |
 | --- | --- |
-| `spec.md` | What the site does and why: the source of truth for how it behaves, page by page, with the settled decisions |
+| `spec.md` | What the site does and why: the source of truth for how it behaves, page by page, with the settled decisions and the anti-features (what it doesn't do on purpose) |
 | `architecture.md` | How it works, with diagrams: a request's path, uploads, Go live, photos, the jobs, the support desk and monitoring, the admin area, the data model, configuration, and what was turned down |
 | `admin/` | The admin area's Documentation (`/admin/docs` on the site) as Markdown, one file a section, written by `npm run docs` from `src/features/admin/views/docs-text-*.ts`: the current state of the site and its Cloudflare setup, for people. The deployment guide is its Environments and releases section; a test fails while the export is stale |
 | `development-standards.md` | The rules the code follows, each taken from the code. §11 is how changes are checked, put on staging and deployed; §12 is the Terraform config's |

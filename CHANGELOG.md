@@ -8,6 +8,10 @@ was wrong), the area in bold, then a plain sentence saying what changed for the 
 where ..."). Every deploy adds its lines at the top of today's date, and the deploy (`npm run release`, then Workers
 Builds) sends the top line, in plain words, as its message.
 
+## 26 Dec 2026
+
+- [Enhancement] **Documentation:** The README and the spec now list the site's anti-features, the things it doesn't do on purpose and why, and agents are told never to build one without the owner's yes.
+
 ## 25 Dec 2026
 
 - [Fix] **Documentation:** Every page and runbook was read through: commands renamed in Cloudflare's tool are right again, placeholders and one row that had lost their words show them, and the running costs match a real bill.

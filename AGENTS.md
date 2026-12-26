@@ -91,6 +91,10 @@ site's own email-code sign-in, all in the club's own Cloudflare account. The clu
   finding: ask the admin. A leaked key is rotated first (`docs/runbooks/incident.md` §6).
 - **No AI attribution in commits:** no `Co-Authored-By`, session links or similar lines in any commit message or PR
   body, on every branch. This overrides any tool's default.
+- **Anti-features stay out.** `docs/spec.md` § Anti-features lists what the site doesn't do on purpose: stats, live
+  scores, chat, an app, anything public, passwords, ads and the rest. Never build one, or part of one, even when a
+  feature request or a task seems to ask for it: say which anti-feature it is and ask the owner. If the owner changes
+  their mind, the list changes in the same commit.
 - Keep it simple: one video per game, each team one season's squad, game footage only. Uploading and Go live must stay
   dead simple for non-technical parents (no apps, nothing typed, one phone). Live streams start from the Go live page:
   its camera, or an external app over RTMPS for an AI tracking camera whose own app films. A page closed mid-game isn't
